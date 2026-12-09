@@ -96,25 +96,12 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       anim(pattern, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
       await anim(nd, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
 
-      // 2. Центральный ND загорается белым (с коротким мерцанием, как неон)
-      await anim(
-        nd,
-        [
-          { opacity: ALPHA, filter: 'drop-shadow(0 0 0 rgb(255 255 255 / 0))' },
-          { opacity: 0.85, filter: 'drop-shadow(0 0 18px rgb(255 255 255 / 0.55))', offset: 0.3 },
-          { opacity: 0.4, filter: 'drop-shadow(0 0 6px rgb(255 255 255 / 0.2))', offset: 0.45 },
-          { opacity: 1, filter: 'drop-shadow(0 0 14px rgb(255 255 255 / 0.35))' },
-        ],
-        { duration: 750, easing: 'ease-out' },
-      );
+      // 2. Центральный ND плавно становится белым — без мерцания и свечения
+      await anim(nd, [{ opacity: ALPHA }, { opacity: 1 }], { duration: 600, easing: EASE_OUT });
 
       // 3. Паттерн гаснет, логотип собирается вокруг ND и встаёт по центру
       anim(pattern, [{ opacity: ALPHA, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.04)' }], {
         duration: 700,
-        easing: EASE_OUT,
-      });
-      anim(nd, [{ filter: 'drop-shadow(0 0 14px rgb(255 255 255 / 0.35))' }, { filter: 'drop-shadow(0 0 0 rgb(255 255 255 / 0))' }], {
-        duration: 900,
         easing: EASE_OUT,
       });
       anim(logo, [{ transform: `translateX(${ND_OFFSET}px)` }, { transform: 'translateX(0)' }], {

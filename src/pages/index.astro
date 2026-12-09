@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import Loader from '../components/Loader.astro';
+---
+
+<Base>
+  <Loader />
+
+  <!-- ВРЕМЕННО: заглушка первого экрана, чтобы видеть переход после загрузки. Заменим настоящим hero. -->
+  <main class="temp">
+    <p class="temp__eyebrow" data-intro>Никита Деменко — веб-дизайнер</p>
+    <h1 class="temp__title" data-intro>Сайты, которые продают</h1>
+    <p class="temp__note" data-intro>Здесь будет первый экран. Обнови страницу, чтобы посмотреть загрузку ещё раз.</p>
+  </main>
+</Base>
+
+<script is:inline>
+  // Появление контента синхронно с уходом загрузочного экрана
+  addEventListener('loader:exit', () => {
+    document.querySelectorAll('[data-intro]').forEach((el, i) => {
+      el.animate(
+        [
+          { opacity: 0, transform: 'translateY(40px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 1000, delay: 350 + i * 90, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' },
+      );
+    });
+  });
+</script>
+
+<style>
+  .temp {
+    min-height: 100dvh;
+    display: grid;
+    place-content: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .temp__eyebrow,
+  .temp__note {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 0.95rem;
+  }
+
+  .temp__title {
+    margin: 0;
+    font-size: clamp(2.5rem, 8vw, 7rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+</style>

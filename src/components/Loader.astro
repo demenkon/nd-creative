@@ -1,0 +1,276 @@
+---
+/**
+ * Загрузочный экран.
+ * 1. Чёрный фон, проявляется паттерн из знаков ND (едва заметный белый).
+ * 2. Центральный знак ND «загорается» белым.
+ * 3. Паттерн гаснет, вокруг ND собирается логотип: иконка слева, «Creative» справа.
+ * 4. Ждём загрузку страницы, логотип улетает вверх, экран уезжает.
+ *
+ * Анимации — только transform / opacity / clip-path через Web Animations API:
+ * работают на GPU и не дёргаются, пока страница догружается.
+ */
+import paths from '../assets/brand/logo-paths.json';
+import patternTile from '../assets/brand/pattern-tile.svg?url';
+---
+
+<div class="loader" id="loader" aria-hidden="true" style={`--pattern-url: url("${patternTile}")`}>
+  <div class="loader__pattern" data-l="pattern"></div>
+
+  <div class="loader__logo" data-l="logo">
+    <span class="l-icon" data-l="icon">
+      <svg viewBox="0 0 158.517 160.66" fill="currentColor">
+        <path fill-rule="evenodd" d={paths.iconRing}></path>
+        <path d={paths.iconNd}></path>
+      </svg>
+    </span>
+    <span class="l-nd" data-l="nd">
+      <svg viewBox="215.98 42.76 111.17 74.63" fill="currentColor"><path d={paths.nd}></path></svg>
+    </span>
+    <span class="l-creative" data-l="creative">
+      <svg viewBox="355.4 41.8 388 77" fill="currentColor"><path d={paths.creative}></path></svg>
+    </span>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const loader = document.getElementById('loader');
+    if (!loader || !loader.animate) {
+      root.classList.remove('is-loading');
+      loader?.remove();
+      return;
+    }
+
+    const $ = (n) => loader.querySelector(`[data-l="${n}"]`);
+    const pattern = $('pattern');
+    const logo = $('logo');
+    const icon = $('icon');
+    const nd = $('nd');
+    const creative = $('creative');
+
+    const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+    const ALPHA = parseFloat(getComputedStyle(loader).getPropertyValue('--pattern-alpha')) || 0.08;
+    const U = parseFloat(getComputedStyle(logo).getPropertyValue('--u')) || 0.5;
+    // Насколько сдвинуть логотип, чтобы его «ND» стоял ровно в центре экрана (в единицах SVG)
+    const ND_OFFSET = 100.13 * U;
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const anim = (el, frames, opts) => el.animate(frames, { fill: 'both', ...opts }).finished;
+
+    // Страница готова: шрифты + картинки первого экрана. Не ждём дольше 3 с.
+    const pageReady = Promise.race([
+      Promise.all([
+        document.fonts ? document.fonts.ready : null,
+        document.readyState === 'complete'
+          ? null
+          : new Promise((r) => addEventListener('load', r, { once: true })),
+      ]),
+      wait(3000),
+    ]);
+
+    const finish = () => {
+      root.classList.remove('is-loading');
+      loader.remove();
+      dispatchEvent(new CustomEvent('loader:done'));
+    };
+
+    async function playReduced() {
+      icon.style.opacity = creative.style.opacity = nd.style.opacity = '1';
+      pattern.style.opacity = '0';
+      await anim(logo, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+      await pageReady;
+      dispatchEvent(new CustomEvent('loader:exit'));
+      await anim(loader, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
+      finish();
+    }
+
+    async function play() {
+      // Начальное состояние: логотип сдвинут так, что ND — в центре, иконка и «Creative» скрыты
+      logo.style.transform = `translateX(${ND_OFFSET}px)`;
+
+      // 1. Паттерн и центральный ND проявляются вместе, лёгкий «наезд» камеры
+      const intro = { duration: 1100, easing: EASE_OUT, delay: 150 };
+      anim(pattern, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
+      await anim(nd, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
+
+      // 2. Центральный ND загорается белым (с коротким мерцанием, как неон)
+      await anim(
+        nd,
+        [
+          { opacity: ALPHA, filter: 'drop-shadow(0 0 0 rgb(255 255 255 / 0))' },
+          { opacity: 0.85, filter: 'drop-shadow(0 0 18px rgb(255 255 255 / 0.55))', offset: 0.3 },
+          { opacity: 0.4, filter: 'drop-shadow(0 0 6px rgb(255 255 255 / 0.2))', offset: 0.45 },
+          { opacity: 1, filter: 'drop-shadow(0 0 14px rgb(255 255 255 / 0.35))' },
+        ],
+        { duration: 750, easing: 'ease-out' },
+      );
+
+      // 3. Паттерн гаснет, логотип собирается вокруг ND и встаёт по центру
+      anim(pattern, [{ opacity: ALPHA, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.04)' }], {
+        duration: 700,
+        easing: EASE_OUT,
+      });
+      anim(nd, [{ filter: 'drop-shadow(0 0 14px rgb(255 255 255 / 0.35))' }, { filter: 'drop-shadow(0 0 0 rgb(255 255 255 / 0))' }], {
+        duration: 900,
+        easing: EASE_OUT,
+      });
+      anim(logo, [{ transform: `translateX(${ND_OFFSET}px)` }, { transform: 'translateX(0)' }], {
+        duration: 1000,
+        easing: EASE_IN_OUT,
+        delay: 80,
+      });
+      anim(
+        icon,
+        [
+          { opacity: 0, transform: 'translateX(35%) scale(0.85) rotate(-60deg)', filter: 'blur(6px)' },
+          { opacity: 1, transform: 'none', filter: 'blur(0)' },
+        ],
+        { duration: 1000, easing: EASE_OUT, delay: 200 },
+      );
+      await anim(
+        creative,
+        [
+          { clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-4%)' },
+          { clipPath: 'inset(0 0% 0 0)', transform: 'translateX(0)' },
+        ],
+        { duration: 1000, easing: EASE_IN_OUT, delay: 160 },
+      );
+
+      // 4. Ждём, пока страница догрузится, короткая пауза — и логотип улетает
+      await Promise.all([pageReady, wait(350)]);
+      dispatchEvent(new CustomEvent('loader:exit'));
+
+      anim(
+        logo,
+        [
+          { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'blur(0)' },
+          { transform: 'translateY(-38vh) scale(0.72)', opacity: 0, filter: 'blur(8px)' },
+        ],
+        { duration: 900, easing: EASE_IN_OUT },
+      );
+      await anim(loader, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
+        duration: 1000,
+        easing: EASE_IN_OUT,
+        delay: 180,
+      });
+      finish();
+    }
+
+    (reduced ? playReduced() : play()).catch(finish);
+  })();
+</script>
+
+<style>
+  .loader {
+    /* Прозрачность паттерна — подстройка в одном месте */
+    --pattern-alpha: 0.08;
+
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: #fff;
+    will-change: transform;
+  }
+
+  :global(html.js) .loader {
+    display: grid;
+    place-items: center;
+    /* Страховка: если скрипт по какой-то причине не отработал, экран исчезнет сам */
+    animation: loader-failsafe 0s linear 9s forwards;
+  }
+
+  @keyframes loader-failsafe {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* Размер логотипа: 1 единица SVG = --u пикселей */
+  .loader__logo {
+    --u: 0.4px;
+    display: flex;
+    align-items: center;
+    will-change: transform;
+  }
+
+  @media (min-width: 768px) {
+    .loader__logo {
+      --u: 0.5px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .loader__logo {
+      --u: 0.58px;
+    }
+  }
+
+  .loader__logo span {
+    display: block;
+    line-height: 0;
+  }
+
+  .loader__logo svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .l-icon {
+    width: calc(158.517 * var(--u));
+    margin-right: calc(57.46 * var(--u));
+    opacity: 0;
+  }
+
+  .l-nd {
+    width: calc(111.17 * var(--u));
+    opacity: 0;
+  }
+
+  .l-creative {
+    width: calc(388 * var(--u));
+    margin-left: calc(28.3 * var(--u));
+    clip-path: inset(0 100% 0 0);
+  }
+
+  /*
+   * Паттерн: плитка 460×410 с двумя знаками ND «кирпичиком».
+   * Масштаб подобран так, что знак в паттерне = размер ND в логотипе,
+   * а один из знаков стоит ровно в центре экрана, под ND логотипа.
+   * Слой 200vmax × 200vmax с центром в центре экрана — можно масштабировать без пустых краёв.
+   */
+  .loader__pattern {
+    --u: 0.4px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 200vmax;
+    height: 200vmax;
+    margin: -100vmax 0 0 -100vmax;
+    opacity: 0;
+    background-image: var(--pattern-url);
+    background-repeat: repeat;
+    background-size: calc(255.73 * var(--u)) calc(227.94 * var(--u));
+    background-position: calc(100vmax - 55.58 * var(--u)) calc(100vmax - 37.52 * var(--u));
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  @media (min-width: 768px) {
+    .loader__pattern {
+      --u: 0.5px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .loader__pattern {
+      --u: 0.58px;
+    }
+  }
+</style>

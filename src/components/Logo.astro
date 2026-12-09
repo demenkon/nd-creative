@@ -1,0 +1,50 @@
+---
+/**
+ * Логотип ND Creative из двух частей: знак (квадрат с кругом и ND) + надпись «ND Creative».
+ * Части разделены, чтобы в свёрнутой шапке знак мог исчезнуть, а надпись остаться.
+ * Пропорции те же, что у логотипа на загрузочном экране — поэтому он туда «садится».
+ */
+import paths from '../assets/brand/logo-paths.json';
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<span class:list={['logo', className]} data-logo>
+  <svg class="logo__icon" viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true">
+    <path fill-rule="evenodd" d={paths.iconRing}></path>
+    <path d={paths.iconNd}></path>
+  </svg>
+  <svg class="logo__word" viewBox="215.98 41.8 527.4 77" fill="currentColor" aria-hidden="true">
+    <path d={paths.nd}></path>
+    <path d={paths.creative}></path>
+  </svg>
+</span>
+
+<style>
+  /* 1 единица SVG = --u пикселей. Ширина всего логотипа = 743.4 × --u */
+  .logo {
+    --u: 0.19px;
+    display: inline-flex;
+    align-items: center;
+    color: currentColor;
+  }
+
+  .logo__icon {
+    width: calc(158.517 * var(--u));
+    height: auto;
+    margin-right: calc(57.46 * var(--u));
+    transition:
+      opacity 300ms var(--ease-out),
+      transform 400ms var(--ease-out);
+    transform-origin: left center;
+  }
+
+  .logo__word {
+    width: calc(527.4 * var(--u));
+    height: auto;
+    transition: transform 400ms var(--ease-out);
+  }
+</style>

@@ -1,0 +1,622 @@
+---
+/**
+ * Первый экран.
+ * Экран-«карточка» со скруглёнными углами, мягкий свет и зерно на фоне,
+ * двухцветный заголовок, огромное NIKITA DEMENKO внизу: N и D — из камня.
+ * Курсор работает как фонарик: подсвечивает камень и слегка наклоняет буквы.
+ */
+import nAvif from '../assets/hero/stone-n.avif';
+import nWebp from '../assets/hero/stone-n.webp';
+import nLitAvif from '../assets/hero/stone-n-lit.avif';
+import nLitWebp from '../assets/hero/stone-n-lit.webp';
+import dAvif from '../assets/hero/stone-d.avif';
+import dWebp from '../assets/hero/stone-d.webp';
+import dLitAvif from '../assets/hero/stone-d-lit.avif';
+import dLitWebp from '../assets/hero/stone-d-lit.webp';
+import { NAME, stats } from '../data/site';
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+const words = [
+  {
+    stone: { avif: nAvif, webp: nWebp, litAvif: nLitAvif, litWebp: nLitWebp, w: 526 },
+    rest: 'IKITA',
+  },
+  {
+    stone: { avif: dAvif, webp: dWebp, litAvif: dLitAvif, litWebp: dLitWebp, w: 531 },
+    rest: 'EMENKO',
+  },
+];
+---
+
+<section class="hero" id="top" data-hero>
+  <div class="hero__card" data-hero-card>
+    <div class="hero__bg" aria-hidden="true">
+      <div class="hero__light hero__light--a"></div>
+      <div class="hero__light hero__light--b"></div>
+      <div class="hero__grain"></div>
+    </div>
+
+    <div class="hero__top mono" data-intro>
+      <span><i class="hero__dot"></i>Веб-дизайн и разработка</span>
+      <span class="hero__top-mid">Сайты — магазины — бренды</span>
+      <span class="hero__top-end">Болгария · работаю удалённо</span>
+    </div>
+
+    <div class="hero__main">
+      <h1 class="hero__title">
+        <span class="hero__line"><span data-line>Сайты, которые</span></span>
+        <span class="hero__line hero__line--muted"><span data-line>продают.</span></span>
+      </h1>
+
+      <div class="hero__side" data-intro>
+        <p>
+          Проектирую и запускаю сайты для бизнеса под ключ — от структуры до первой заявки. Дизайн и
+          разработку делаю сам.
+        </p>
+        <div class="hero__ctas">
+          <a class="pill pill--light" href="#contact">
+            Обсудить проект
+            <span class="pill__icon" set:html={arrow} />
+          </a>
+          <a class="pill pill--ghost" href="#work">Смотреть работы</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero__bar mono" data-intro>
+      {
+        stats.map((s) => (
+          <span>
+            <b>{s.value}</b> {s.label}
+          </span>
+        ))
+      }
+      <span class="hero__scroll">(Скролл ↓)</span>
+    </div>
+
+    <p class="hero__name" data-name>
+      <span class="sr-only">{NAME}</span>
+      {
+        words.map(({ stone, rest }) => (
+          <span class="hero__word" aria-hidden="true">
+            <span class="ch stone">
+              <span class="stone__inner" data-stone>
+              <picture>
+                <source srcset={stone.avif.src} type="image/avif" />
+                <img src={stone.webp.src} width={stone.w} height="640" alt="" decoding="async" />
+              </picture>
+              <picture class="stone__lit">
+                <source data-srcset={stone.litAvif.src} type="image/avif" />
+                <img data-src={stone.litWebp.src} width={stone.w} height="640" alt="" decoding="async" />
+              </picture>
+              </span>
+            </span>
+            {[...rest].map((c) => (
+              <span class="ch">{c}</span>
+            ))}
+          </span>
+        ))
+      }
+    </p>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const card = document.querySelector<HTMLElement>('[data-hero-card]');
+  const nameEl = document.querySelector<HTMLElement>('[data-name]');
+  const stones = [...document.querySelectorAll<HTMLElement>('[data-stone]')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+  /* ---------- 1. Имя на всю ширину ---------- */
+  // Подбираем размер шрифта так, чтобы каждая строка ровно заполняла ширину карточки
+  function fitName() {
+    if (!nameEl) return;
+    const words = [...nameEl.querySelectorAll<HTMLElement>('.hero__word')];
+    const twoLines = innerWidth < 700;
+    nameEl.toggleAttribute('data-two-lines', twoLines);
+    nameEl.style.fontSize = '100px';
+    const avail = nameEl.clientWidth;
+    const widths = words.map((w) => w.getBoundingClientRect().width);
+    const gap = parseFloat(getComputedStyle(nameEl).columnGap) || 0;
+    const widest = twoLines ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0) + gap;
+    nameEl.style.fontSize = `${Math.floor((100 * avail) / widest * 0.995 * 10) / 10}px`;
+  }
+
+  /* ---------- 2. Появление после загрузочного экрана ---------- */
+  function intro() {
+    if (reduced) return;
+    const anim = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) =>
+      el.animate(frames, { fill: 'both', easing: EASE_OUT, ...opts });
+
+    nameEl?.querySelectorAll('.ch').forEach((ch, i) =>
+      anim(ch, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+        duration: 1300,
+        delay: 450 + i * 45,
+      }),
+    );
+    document.querySelectorAll('[data-line]').forEach((line, i) =>
+      anim(line, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+        duration: 1100,
+        delay: 650 + i * 120,
+      }),
+    );
+    document.querySelectorAll('.hero [data-intro]').forEach((el, i) =>
+      anim(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 900,
+        delay: 900 + i * 90,
+      }),
+    );
+  }
+
+  /* ---------- 3. Фонарик и наклон каменных букв ---------- */
+  function loadLit() {
+    document.querySelectorAll<HTMLElement>('.stone__lit [data-srcset]').forEach((s) => {
+      s.setAttribute('srcset', s.dataset.srcset!);
+    });
+    document.querySelectorAll<HTMLImageElement>('.stone__lit img[data-src]').forEach((img) => {
+      img.src = img.dataset.src!;
+    });
+  }
+
+  function light() {
+    if (!hero || !stones.length || reduced) return;
+    let tx = -9999, ty = -9999; // цель (курсор)
+    let x = tx, y = ty;
+    let radius = 0, targetRadius = 0;
+    let raf = 0;
+    let visible = true;
+    let t0 = performance.now();
+
+    const frame = (now: number) => {
+      raf = 0;
+      if (!finePointer) {
+        // На телефоне свет сам медленно плавает по буквам
+        const t = (now - t0) / 1000;
+        const r = hero.getBoundingClientRect();
+        tx = r.width * (0.5 + 0.42 * Math.sin(t * 0.35));
+        ty = r.bottom - r.height * (0.12 + 0.06 * Math.sin(t * 0.7)) - r.top;
+        targetRadius = 1;
+      }
+      x += (tx - x) * 0.12;
+      y += (ty - y) * 0.12;
+      radius += (targetRadius - radius) * 0.08;
+
+      const heroRect = hero.getBoundingClientRect();
+      for (const s of stones) {
+        const r = s.getBoundingClientRect();
+        const lx = x + heroRect.left - r.left;
+        const ly = y + heroRect.top - r.top;
+        s.style.setProperty('--mx', `${lx}px`);
+        s.style.setProperty('--my', `${ly}px`);
+        s.style.setProperty('--r', `${radius * r.height * 0.75}px`);
+        if (finePointer) {
+          // Наклон к курсору, но не больше 10°
+          const dx = Math.max(-1, Math.min(1, (lx - r.width / 2) / (r.width * 2)));
+          const dy = Math.max(-1, Math.min(1, (ly - r.height / 2) / (r.height * 2)));
+          s.style.transform = `perspective(600px) rotateY(${dx * 10 * radius}deg) rotateX(${-dy * 10 * radius}deg)`;
+        }
+      }
+
+      const settled = Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5 && Math.abs(targetRadius - radius) < 0.005;
+      if (visible && (!finePointer || !settled)) raf = requestAnimationFrame(frame);
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    if (finePointer) {
+      hero.addEventListener('pointermove', (e) => {
+        const r = hero.getBoundingClientRect();
+        if (x < -9000) {
+          x = e.clientX - r.left;
+          y = e.clientY - r.top;
+        }
+        tx = e.clientX - r.left;
+        ty = e.clientY - r.top;
+        targetRadius = 1;
+        kick();
+      });
+      hero.addEventListener('pointerleave', () => {
+        targetRadius = 0;
+        kick();
+      });
+    }
+
+    // Не тратим ресурсы, когда первый экран не виден
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        t0 = performance.now() - 1000;
+        kick();
+      }
+    }).observe(hero);
+    kick();
+  }
+
+  /* ---------- 4. Скролл: карточка чуть уменьшается, имя уезжает ---------- */
+  function scrollFx() {
+    if (!card || !nameEl || reduced) return;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const p = Math.min(1, Math.max(0, scrollY / innerHeight));
+      card.style.transform = `scale(${1 - p * 0.08})`;
+      card.style.setProperty('--dim', String(p * 0.6));
+      nameEl.style.transform = `translateY(${-p * 12}%)`;
+    };
+    addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true },
+    );
+    update();
+  }
+
+  /* ---------- Запуск ---------- */
+  fitName();
+  addEventListener('resize', fitName);
+  document.fonts?.ready.then(fitName);
+  scrollFx();
+
+  const start = () => {
+    intro();
+    light();
+  };
+  if (document.documentElement.classList.contains('is-loading')) {
+    addEventListener('loader:exit', start, { once: true });
+    addEventListener('loader:done', loadLit, { once: true });
+  } else {
+    start();
+    loadLit();
+  }
+</script>
+
+<style>
+  /* Первый экран прилипает, а следующая секция наезжает на него сверху */
+  .hero {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 600px;
+    z-index: 0;
+  }
+
+  .hero__card {
+    --pad-x: var(--gutter);
+    position: absolute;
+    inset: var(--inset);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    padding: 0 var(--pad-x);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg);
+    transform-origin: 50% 0%;
+    will-change: transform;
+  }
+
+  /* Затемнение карточки при скролле */
+  .hero__card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: var(--dim, 0);
+    pointer-events: none;
+  }
+
+  /* ---------- Фон: мягкий свет + зерно ---------- */
+  .hero__bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .hero__light {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+  }
+
+  .hero__light--a {
+    width: 90vmax;
+    height: 90vmax;
+    left: -30vmax;
+    bottom: -55vmax;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04) 55%, transparent);
+    animation: drift-a 22s ease-in-out infinite alternate;
+  }
+
+  .hero__light--b {
+    width: 70vmax;
+    height: 70vmax;
+    right: -25vmax;
+    top: -30vmax;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.025) 55%, transparent);
+    animation: drift-b 28s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift-a {
+    to {
+      transform: translate(18vmax, -6vmax) scale(1.15);
+    }
+  }
+
+  @keyframes drift-b {
+    to {
+      transform: translate(-14vmax, 10vmax) scale(0.9);
+    }
+  }
+
+  .hero__grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Верхняя строка ---------- */
+  .hero__top {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 24px;
+    padding-top: clamp(92px, 12vh, 120px);
+    color: var(--grey-1);
+  }
+
+  .hero__top-end {
+    justify-self: end;
+  }
+
+  .hero__dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--white);
+    vertical-align: 1px;
+  }
+
+  /* ---------- Заголовок и текст ---------- */
+  .hero__main {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    align-items: end;
+    gap: 48px;
+    padding: 40px 0 36px;
+    align-self: end;
+  }
+
+  .hero__title {
+    margin: 0;
+    font-size: clamp(44px, 6.4vw, 112px);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    text-transform: uppercase;
+  }
+
+  .hero__line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.04em;
+  }
+
+  .hero__line > span {
+    display: block;
+  }
+
+  .hero__line--muted {
+    color: rgb(244 243 240 / 0.38);
+  }
+
+  .hero__side p {
+    margin: 0 0 24px;
+    font-size: clamp(16px, 1.25vw, 19px);
+    line-height: 1.45;
+    color: var(--grey-1);
+  }
+
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* ---------- Строка с цифрами ---------- */
+  .hero__bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, auto) 1fr;
+    gap: clamp(24px, 6vw, 96px);
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    color: var(--grey-1);
+  }
+
+  .hero__bar b {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .hero__scroll {
+    justify-self: end;
+  }
+
+  /* ---------- Огромное имя ---------- */
+  .hero__name {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    column-gap: 0.2em;
+    margin: 0 0 clamp(4px, 1vw, 14px);
+    font-size: 15vw;
+    font-weight: 700;
+    line-height: 0.78;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+    color: var(--white);
+    will-change: transform;
+  }
+
+  .hero__name[data-two-lines] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.06em;
+  }
+
+  .hero__word {
+    display: inline-flex;
+    align-items: baseline;
+    overflow: hidden;
+    /* справа запас под отрицательный трекинг, иначе край «O» обрезается */
+    padding: 0.06em 0.06em 0 0;
+  }
+
+  .hero__word,
+  .ch {
+    flex-shrink: 0;
+  }
+
+  .ch {
+    display: inline-block;
+  }
+
+  /* Каменная буква: высота = высота заглавной Inter (0.727em) */
+  .stone {
+    height: 0.727em;
+    margin: 0 0.075em 0 0.02em;
+  }
+
+  .stone__inner {
+    position: relative;
+    display: block;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .stone picture,
+  .stone img {
+    display: block;
+    height: 100%;
+    width: auto;
+  }
+
+  /* Подсвеченная копия камня видна только в круге вокруг курсора */
+  .stone__lit {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, -999px) var(--my, -999px), #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 100%);
+    mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, -999px) var(--my, -999px), #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 100%);
+  }
+
+  /* Пока идёт загрузка — элементы первого экрана скрыты, их покажет анимация появления */
+  :global(html.is-loading) .hero [data-intro] {
+    opacity: 0;
+  }
+
+  :global(html.is-loading) .hero .ch,
+  :global(html.is-loading) .hero [data-line] {
+    transform: translateY(105%);
+  }
+
+  /* ---------- Телефон ---------- */
+  @media (max-width: 899px) {
+    .hero__top {
+      grid-template-columns: 1fr auto;
+      padding-top: 76px;
+    }
+
+    .hero__top-mid {
+      display: none;
+    }
+
+    .hero__main {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      padding: 24px 0;
+    }
+
+    .hero__title {
+      font-size: clamp(38px, 11vw, 64px);
+    }
+
+    .hero__side p {
+      margin-bottom: 20px;
+    }
+
+    .hero__ctas .pill {
+      height: 48px;
+    }
+
+    .hero__bar {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px 0;
+      font-size: 11px;
+    }
+
+    .hero__bar b {
+      display: block;
+      margin-bottom: 2px;
+      font-family: var(--font-sans);
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero__scroll {
+      display: none;
+    }
+
+    .hero__ctas .pill {
+      flex: 1 1 auto;
+      justify-content: space-between;
+    }
+  }
+
+  /* Низкие экраны телефонов: первый экран растёт по содержимому и не прилипает,
+     иначе огромное имя обрезалось бы снизу */
+  @media (max-width: 899px) and (max-height: 760px) {
+    .hero {
+      position: relative;
+      height: auto;
+      min-height: 100svh;
+    }
+
+    .hero__card {
+      position: relative;
+      inset: auto;
+      margin: var(--inset);
+      min-height: calc(100svh - var(--inset) * 2);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hero__top-end {
+      display: none;
+    }
+
+    .hero__ctas .pill--ghost {
+      justify-content: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__light {
+      animation: none;
+    }
+  }
+</style>

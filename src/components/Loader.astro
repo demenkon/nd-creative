@@ -14,7 +14,9 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
 ---
 
 <div class="loader" id="loader" aria-hidden="true" style={`--pattern-url: url("${patternTile}")`}>
-  <div class="loader__pattern" data-l="pattern"></div>
+  <div class="loader__bg" data-l="bg">
+    <div class="loader__pattern" data-l="pattern"></div>
+  </div>
 
   <div class="loader__logo" data-l="logo">
     <span class="l-icon" data-l="icon">
@@ -43,6 +45,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
     }
 
     const $ = (n) => loader.querySelector(`[data-l="${n}"]`);
+    const bg = $('bg');
     const pattern = $('pattern');
     const logo = $('logo');
     const icon = $('icon');
@@ -130,18 +133,22 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       await Promise.all([pageReady, wait(350)]);
       dispatchEvent(new CustomEvent('loader:exit'));
 
-      anim(
-        logo,
-        [
-          { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'blur(0)' },
-          { transform: 'translateY(-38vh) scale(0.72)', opacity: 0, filter: 'blur(8px)' },
-        ],
-        { duration: 900, easing: EASE_IN_OUT },
-      );
-      await anim(loader, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
+      // Логотип «садится» на своё место в шапке, а чёрный экран уезжает вверх
+      const target = document.querySelector('.hdr__logo');
+      const from = logo.getBoundingClientRect();
+      const to = target ? target.getBoundingClientRect() : null;
+      logo.style.transformOrigin = '0 0';
+      const fly = to
+        ? `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`
+        : 'translateY(-45vh) scale(0.3)';
+      anim(logo, [{ transform: 'translate(0, 0) scale(1)' }, { transform: fly }], {
         duration: 1000,
         easing: EASE_IN_OUT,
-        delay: 180,
+      });
+      await anim(bg, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
+        duration: 1000,
+        easing: EASE_IN_OUT,
+        delay: 120,
       });
       finish();
     }
@@ -160,8 +167,15 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
     inset: 0;
     z-index: 1000;
     overflow: hidden;
-    background: var(--bg-deep);
     color: #fff;
+    pointer-events: none;
+  }
+
+  .loader__bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--black);
     will-change: transform;
   }
 
@@ -181,6 +195,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
   /* Размер логотипа: 1 единица SVG = --u пикселей */
   .loader__logo {
     --u: 0.4px;
+    position: relative;
     display: flex;
     align-items: center;
     will-change: transform;

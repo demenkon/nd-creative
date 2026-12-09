@@ -1,16 +1,15 @@
 ---
-// Inter хранится в проекте (node_modules → собирается в /_astro), без Google Fonts.
-// Браузер скачивает только нужные наборы символов (кириллица + латиница) благодаря unicode-range.
-import '@fontsource-variable/inter';
+import '../styles/global.css';
 
 interface Props {
   title?: string;
   description?: string;
 }
 const {
-  title = 'ND Creative — веб-дизайн и разработка сайтов',
-  description = 'Никита Деменко — веб-дизайнер. Проектирую и запускаю сайты для бизнеса под ключ.',
+  title = 'Nikita Demenko — веб-дизайн и разработка сайтов',
+  description = 'Никита Деменко — веб-дизайнер. Проектирую и запускаю сайты для бизнеса под ключ: от структуры до первой заявки.',
 } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -22,45 +21,15 @@ const {
     <meta name="theme-color" content="#0a0b0c" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/favicon.svg`} />
-    <!-- Ставится до первой отрисовки: включает загрузочный экран только при работающем JS -->
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <script is:inline>
+      // До первой отрисовки: включаем загрузочный экран (только при работающем JS)
+      // и всегда начинаем с верха страницы — так появление первого экрана выглядит как задумано.
       document.documentElement.classList.add('js', 'is-loading');
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     </script>
   </head>
   <body>
     <slot />
   </body>
 </html>
-
-<style is:global>
-  :root {
-    --bg: #0e1011;
-    --bg-deep: #0a0b0c;
-    --fg: #f2f1ee;
-    --fg-muted: rgb(242 241 238 / 0.55);
-
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  }
-
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
-  html,
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  html.is-loading,
-  html.is-loading body {
-    overflow: hidden;
-  }
-</style>

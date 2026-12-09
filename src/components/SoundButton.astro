@@ -1,0 +1,147 @@
+---
+/**
+ * Кнопка музыки. По умолчанию звук выключен — включает только сам посетитель.
+ * Аудио не грузится вообще, пока кнопку не нажали: на скорость сайта не влияет.
+ */
+---
+
+<button class="snd" type="button" aria-pressed="false" aria-label="Включить музыку" data-sound>
+  <span class="snd__label" data-sound-label>Включить звук</span>
+  <span class="snd__round" aria-hidden="true">
+    <span class="snd__bars">
+      <i></i><i></i><i></i><i></i>
+    </span>
+  </span>
+</button>
+
+<script>
+  import { createPlayer } from '../scripts/sound';
+
+  const btn = document.querySelector<HTMLButtonElement>('[data-sound]');
+  if (btn) {
+    const label = btn.querySelector<HTMLElement>('[data-sound-label]')!;
+    const bars = [...btn.querySelectorAll<HTMLElement>('.snd__bars i')];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let player: Awaited<ReturnType<typeof createPlayer>> | null = null;
+    let raf = 0;
+
+    // Столбики эквалайзера двигаются в такт реальной музыке
+    const draw = () => {
+      if (!player) return;
+      const levels = player.levels(bars.length);
+      bars.forEach((bar, i) => {
+        bar.style.transform = `scaleY(${0.25 + levels[i] * 0.75})`;
+      });
+      raf = requestAnimationFrame(draw);
+    };
+
+    const setUi = (playing: boolean) => {
+      btn.setAttribute('aria-pressed', String(playing));
+      btn.setAttribute('aria-label', playing ? 'Выключить музыку' : 'Включить музыку');
+      label.textContent = playing ? 'Звук включён' : 'Включить звук';
+      btn.toggleAttribute('data-playing', playing);
+      cancelAnimationFrame(raf);
+      if (playing && !reduced) raf = requestAnimationFrame(draw);
+      else bars.forEach((bar) => (bar.style.transform = ''));
+    };
+
+    btn.addEventListener('click', async () => {
+      player ??= await createPlayer();
+      if (player.playing) {
+        setUi(false);
+        player.pause();
+      } else {
+        setUi(true);
+        player.play();
+      }
+    });
+
+    // Вкладка скрыта — музыка затихает, вернулись — продолжается
+    let resumeOnShow = false;
+    document.addEventListener('visibilitychange', () => {
+      if (!player) return;
+      if (document.hidden && player.playing) {
+        resumeOnShow = true;
+        player.pause();
+        setUi(false);
+      } else if (!document.hidden && resumeOnShow) {
+        resumeOnShow = false;
+        player.play();
+        setUi(true);
+      }
+    });
+  }
+</script>
+
+<style>
+  .snd {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .snd__label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition:
+      opacity 300ms var(--ease-out),
+      transform 400ms var(--ease-out);
+  }
+
+  .snd__round {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1.5px solid #fff;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .snd:active .snd__round {
+    transform: scale(0.94);
+  }
+
+  .snd__bars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 16px;
+  }
+
+  .snd__bars i {
+    width: 2px;
+    height: 16px;
+    border-radius: 2px;
+    background: #fff;
+    transform: scaleY(0.18);
+    transition: transform 120ms linear;
+  }
+
+  /* Выключено: столбики-точки. Наведение — лёгкий намёк на «волну» */
+  @media (hover: hover) and (pointer: fine) {
+    .snd:not([data-playing]):hover .snd__bars i:nth-child(1) { transform: scaleY(0.4); }
+    .snd:not([data-playing]):hover .snd__bars i:nth-child(2) { transform: scaleY(0.75); }
+    .snd:not([data-playing]):hover .snd__bars i:nth-child(3) { transform: scaleY(0.55); }
+    .snd:not([data-playing]):hover .snd__bars i:nth-child(4) { transform: scaleY(0.3); }
+  }
+
+  :global(.hdr[data-collapsed]) .snd__label {
+    opacity: 0;
+    transform: translateX(8px);
+    pointer-events: none;
+  }
+
+  @media (max-width: 899px) {
+    .snd__label {
+      display: none;
+    }
+
+    .snd__round {
+      width: 44px;
+      height: 44px;
+    }
+  }
+</style>

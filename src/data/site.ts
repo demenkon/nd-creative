@@ -25,3 +25,10 @@ export const stats = [
   { value: '29', label: 'проектов' },
   { value: '14', label: 'сайтов и магазинов' },
 ];
+
+/** Языки сайта. Пока работает только русский, остальные помечены «скоро». */
+export const languages = [
+  { code: 'RU', label: 'Русский', ready: true },
+  { code: 'BG', label: 'Български', ready: false },
+  { code: 'EN', label: 'English', ready: false },
+];

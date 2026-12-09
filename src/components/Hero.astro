@@ -1,39 +1,32 @@
 ---
 /**
  * Первый экран.
- * Экран-«карточка» со скруглёнными углами, мягкий свет и зерно на фоне,
- * двухцветный заголовок, огромное NIKITA DEMENKO внизу: N и D — из камня.
- * Курсор работает как фонарик: подсвечивает камень и слегка наклоняет буквы.
+ * Карточка со скруглёнными углами, внутри — живой фон (WebGL, медленно течёт, дышит в такт музыке),
+ * заголовок, цифры и огромное NIKITA DEMENKO, все буквы которого вырезаны из одного камня.
+ * Курсор работает как фонарик: подсвечивает камень.
  */
-import nAvif from '../assets/hero/stone-n.avif';
-import nWebp from '../assets/hero/stone-n.webp';
-import nLitAvif from '../assets/hero/stone-n-lit.avif';
-import nLitWebp from '../assets/hero/stone-n-lit.webp';
-import dAvif from '../assets/hero/stone-d.avif';
-import dWebp from '../assets/hero/stone-d.webp';
-import dLitAvif from '../assets/hero/stone-d-lit.avif';
-import dLitWebp from '../assets/hero/stone-d-lit.webp';
+import texAvif from '../assets/hero/stone-texture.avif';
+import texWebp from '../assets/hero/stone-texture.webp';
 import { NAME, stats } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 
-const words = [
-  {
-    stone: { avif: nAvif, webp: nWebp, litAvif: nLitAvif, litWebp: nLitWebp, w: 526 },
-    rest: 'IKITA',
-  },
-  {
-    stone: { avif: dAvif, webp: dWebp, litAvif: dLitAvif, litWebp: dLitWebp, w: 531 },
-    rest: 'EMENKO',
-  },
-];
+// Каждая буква берёт свой кусок камня — смещения фиксированные, чтобы картинка не «прыгала» между загрузками
+const offsets = [0.08, 0.62, 0.31, 0.9, 0.47, 0.18, 0.74, 0.39, 0.97, 0.12, 0.55, 0.83, 0.26];
+let n = 0;
+const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offsets[n++ % offsets.length] })));
 ---
 
 <section class="hero" id="top" data-hero>
-  <div class="hero__card" data-hero-card>
+  <div
+    class="hero__card"
+    data-hero-card
+    style={`--tex-avif: url("${texAvif.src}"); --tex-webp: url("${texWebp.src}")`}
+  >
     <div class="hero__bg" aria-hidden="true">
       <div class="hero__light hero__light--a"></div>
       <div class="hero__light hero__light--b"></div>
+      <canvas class="hero__canvas" data-hero-canvas></canvas>
       <div class="hero__grain"></div>
     </div>
 
@@ -72,28 +65,17 @@ const words = [
           </span>
         ))
       }
-      <span class="hero__scroll">(Скролл ↓)</span>
     </div>
 
     <p class="hero__name" data-name>
       <span class="sr-only">{NAME}</span>
       {
-        words.map(({ stone, rest }) => (
+        words.map((chars) => (
           <span class="hero__word" aria-hidden="true">
-            <span class="ch stone">
-              <span class="stone__inner" data-stone>
-              <picture>
-                <source srcset={stone.avif.src} type="image/avif" />
-                <img src={stone.webp.src} width={stone.w} height="640" alt="" decoding="async" />
-              </picture>
-              <picture class="stone__lit">
-                <source data-srcset={stone.litAvif.src} type="image/avif" />
-                <img data-src={stone.litWebp.src} width={stone.w} height="640" alt="" decoding="async" />
-              </picture>
+            {chars.map(({ c, k }) => (
+              <span class="ch" style={`--k: ${k}`}>
+                {c}
               </span>
-            </span>
-            {[...rest].map((c) => (
-              <span class="ch">{c}</span>
             ))}
           </span>
         ))
@@ -103,16 +85,18 @@ const words = [
 </section>
 
 <script>
+  import { startHeroBackground } from '../scripts/hero-bg';
+
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const card = document.querySelector<HTMLElement>('[data-hero-card]');
   const nameEl = document.querySelector<HTMLElement>('[data-name]');
-  const stones = [...document.querySelectorAll<HTMLElement>('[data-stone]')];
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  const chars = [...document.querySelectorAll<HTMLElement>('.hero__name .ch')];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
   /* ---------- 1. Имя на всю ширину ---------- */
-  // Подбираем размер шрифта так, чтобы каждая строка ровно заполняла ширину карточки
   function fitName() {
     if (!nameEl) return;
     const words = [...nameEl.querySelectorAll<HTMLElement>('.hero__word')];
@@ -123,7 +107,25 @@ const words = [
     const widths = words.map((w) => w.getBoundingClientRect().width);
     const gap = parseFloat(getComputedStyle(nameEl).columnGap) || 0;
     const widest = twoLines ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0) + gap;
-    nameEl.style.fontSize = `${Math.floor((100 * avail) / widest * 0.995 * 10) / 10}px`;
+    nameEl.style.fontSize = `${Math.floor(((100 * avail) / widest) * 0.995 * 10) / 10}px`;
+
+    // Куда «пристать» плееру у верха страницы, чтобы не закрывать имя:
+    // над именем на десктопе, справа от короткого NIKITA на телефоне
+    const dockY = twoLines
+      ? words[0].getBoundingClientRect().bottom + scrollY
+      : nameEl.getBoundingClientRect().top + scrollY - 6;
+    document.documentElement.style.setProperty('--hero-dock-y', `${Math.round(dockY)}`);
+    dispatchEvent(new Event('hero:fit'));
+
+    // Запоминаем, где стоит каждая буква: свет фонарика считается от неё
+    const base = nameEl.getBoundingClientRect();
+    for (const ch of chars) {
+      const r = ch.getBoundingClientRect();
+      const t = getComputedStyle(ch).transform;
+      const shift = t && t !== 'none' ? new DOMMatrix(t).m42 : 0;
+      ch.style.setProperty('--ox', `${r.left - base.left}px`);
+      ch.style.setProperty('--oy', `${r.top - shift - base.top}px`);
+    }
   }
 
   /* ---------- 2. Появление после загрузочного экрана ---------- */
@@ -132,14 +134,14 @@ const words = [
     const anim = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) =>
       el.animate(frames, { fill: 'both', easing: EASE_OUT, ...opts });
 
-    nameEl?.querySelectorAll('.ch').forEach((ch, i) =>
+    chars.forEach((ch, i) =>
       anim(ch, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
         duration: 1300,
         delay: 450 + i * 45,
       }),
     );
     document.querySelectorAll('[data-line]').forEach((line, i) =>
-      anim(line, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+      anim(line, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
         duration: 1100,
         delay: 650 + i * 120,
       }),
@@ -152,56 +154,38 @@ const words = [
     );
   }
 
-  /* ---------- 3. Фонарик и наклон каменных букв ---------- */
-  function loadLit() {
-    document.querySelectorAll<HTMLElement>('.stone__lit [data-srcset]').forEach((s) => {
-      s.setAttribute('srcset', s.dataset.srcset!);
-    });
-    document.querySelectorAll<HTMLImageElement>('.stone__lit img[data-src]').forEach((img) => {
-      img.src = img.dataset.src!;
-    });
-  }
-
-  function light() {
-    if (!hero || !stones.length || reduced) return;
-    let tx = -9999, ty = -9999; // цель (курсор)
+  /* ---------- 3. Фонарик по камню ---------- */
+  function flashlight() {
+    if (!hero || !nameEl || reduced) return;
+    let tx = -9999, ty = -9999;
     let x = tx, y = ty;
-    let radius = 0, targetRadius = 0;
+    let power = 0, targetPower = 0;
     let raf = 0;
     let visible = true;
     let t0 = performance.now();
 
     const frame = (now: number) => {
       raf = 0;
+      const r = nameEl.getBoundingClientRect();
       if (!finePointer) {
-        // На телефоне свет сам медленно плавает по буквам
+        // На телефоне свет сам медленно гуляет по буквам
         const t = (now - t0) / 1000;
-        const r = hero.getBoundingClientRect();
-        tx = r.width * (0.5 + 0.42 * Math.sin(t * 0.35));
-        ty = r.bottom - r.height * (0.12 + 0.06 * Math.sin(t * 0.7)) - r.top;
-        targetRadius = 1;
+        tx = r.width * (0.5 + 0.45 * Math.sin(t * 0.4));
+        ty = r.height * (0.5 + 0.3 * Math.sin(t * 0.9));
+        targetPower = 1;
       }
-      x += (tx - x) * 0.12;
-      y += (ty - y) * 0.12;
-      radius += (targetRadius - radius) * 0.08;
-
-      const heroRect = hero.getBoundingClientRect();
-      for (const s of stones) {
-        const r = s.getBoundingClientRect();
-        const lx = x + heroRect.left - r.left;
-        const ly = y + heroRect.top - r.top;
-        s.style.setProperty('--mx', `${lx}px`);
-        s.style.setProperty('--my', `${ly}px`);
-        s.style.setProperty('--r', `${radius * r.height * 0.75}px`);
-        if (finePointer) {
-          // Наклон к курсору, но не больше 10°
-          const dx = Math.max(-1, Math.min(1, (lx - r.width / 2) / (r.width * 2)));
-          const dy = Math.max(-1, Math.min(1, (ly - r.height / 2) / (r.height * 2)));
-          s.style.transform = `perspective(600px) rotateY(${dx * 10 * radius}deg) rotateX(${-dy * 10 * radius}deg)`;
-        }
+      if (x < -9000) {
+        x = tx;
+        y = ty;
       }
+      x += (tx - x) * 0.14;
+      y += (ty - y) * 0.14;
+      power += (targetPower - power) * 0.08;
+      nameEl.style.setProperty('--mx', `${x}px`);
+      nameEl.style.setProperty('--my', `${y}px`);
+      nameEl.style.setProperty('--lr', `${(0.1 + power * 0.9) * r.height * 0.9}px`);
 
-      const settled = Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5 && Math.abs(targetRadius - radius) < 0.005;
+      const settled = Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5 && Math.abs(targetPower - power) < 0.005;
       if (visible && (!finePointer || !settled)) raf = requestAnimationFrame(frame);
     };
     const kick = () => {
@@ -210,23 +194,18 @@ const words = [
 
     if (finePointer) {
       hero.addEventListener('pointermove', (e) => {
-        const r = hero.getBoundingClientRect();
-        if (x < -9000) {
-          x = e.clientX - r.left;
-          y = e.clientY - r.top;
-        }
+        const r = nameEl.getBoundingClientRect();
         tx = e.clientX - r.left;
         ty = e.clientY - r.top;
-        targetRadius = 1;
+        targetPower = 1;
         kick();
       });
       hero.addEventListener('pointerleave', () => {
-        targetRadius = 0;
+        targetPower = 0;
         kick();
       });
     }
 
-    // Не тратим ресурсы, когда первый экран не виден
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) {
@@ -266,17 +245,16 @@ const words = [
   addEventListener('resize', fitName);
   document.fonts?.ready.then(fitName);
   scrollFx();
+  if (canvas && hero && startHeroBackground(canvas, hero)) card?.setAttribute('data-gl', '');
 
   const start = () => {
     intro();
-    light();
+    flashlight();
   };
   if (document.documentElement.classList.contains('is-loading')) {
     addEventListener('loader:exit', start, { once: true });
-    addEventListener('loader:done', loadLit, { once: true });
   } else {
     start();
-    loadLit();
   }
 </script>
 
@@ -315,17 +293,35 @@ const words = [
     pointer-events: none;
   }
 
-  /* ---------- Фон: мягкий свет + зерно ---------- */
+  /* ---------- Фон ---------- */
   .hero__bg {
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
 
+  .hero__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  .hero__card[data-gl] .hero__canvas {
+    opacity: 1;
+  }
+
+  /* Запасной фон, если WebGL недоступен */
   .hero__light {
     position: absolute;
     border-radius: 50%;
     will-change: transform;
+  }
+
+  .hero__card[data-gl] .hero__light {
+    display: none;
   }
 
   .hero__light--a {
@@ -334,7 +330,7 @@ const words = [
     left: -30vmax;
     bottom: -55vmax;
     background: radial-gradient(closest-side, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04) 55%, transparent);
-    animation: drift-a 22s ease-in-out infinite alternate;
+    animation: drift-a 14s ease-in-out infinite alternate;
   }
 
   .hero__light--b {
@@ -343,7 +339,7 @@ const words = [
     right: -25vmax;
     top: -30vmax;
     background: radial-gradient(closest-side, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.025) 55%, transparent);
-    animation: drift-b 28s ease-in-out infinite alternate;
+    animation: drift-b 18s ease-in-out infinite alternate;
   }
 
   @keyframes drift-a {
@@ -358,10 +354,18 @@ const words = [
     }
   }
 
+  /* Низ карточки темнее — имя из камня контрастнее на фоне */
+  .hero__bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 38%);
+  }
+
   .hero__grain {
     position: absolute;
     inset: 0;
-    opacity: 0.09;
+    opacity: 0.07;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -402,17 +406,18 @@ const words = [
 
   .hero__title {
     margin: 0;
-    font-size: clamp(44px, 6.4vw, 112px);
+    font-size: clamp(44px, 6.6vw, 116px);
     font-weight: 600;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-    text-transform: uppercase;
+    line-height: 1;
+    letter-spacing: -0.035em;
   }
 
+  /* Запас сверху и снизу, чтобы маска появления не срезала «й» и хвосты «р», «д» */
   .hero__line {
     display: block;
     overflow: hidden;
-    padding-bottom: 0.04em;
+    padding: 0.16em 0.06em 0.14em 0;
+    margin: -0.16em 0 -0.14em;
   }
 
   .hero__line > span {
@@ -456,7 +461,7 @@ const words = [
     justify-self: end;
   }
 
-  /* ---------- Огромное имя ---------- */
+  /* ---------- Огромное имя из камня ---------- */
   .hero__name {
     position: relative;
     display: flex;
@@ -464,12 +469,14 @@ const words = [
     column-gap: 0.2em;
     margin: 0 0 clamp(4px, 1vw, 14px);
     font-size: 15vw;
-    font-weight: 700;
-    line-height: 0.78;
-    letter-spacing: -0.055em;
+    font-weight: 800;
+    line-height: 0.8;
+    letter-spacing: -0.015em;
     white-space: nowrap;
-    color: var(--white);
     will-change: transform;
+    --mx: -9999px;
+    --my: -9999px;
+    --lr: 0px;
   }
 
   .hero__name[data-two-lines] {
@@ -480,47 +487,46 @@ const words = [
 
   .hero__word {
     display: inline-flex;
-    align-items: baseline;
-    overflow: hidden;
-    /* справа запас под отрицательный трекинг, иначе край «O» обрезается */
-    padding: 0.06em 0.06em 0 0;
-  }
-
-  .hero__word,
-  .ch {
     flex-shrink: 0;
+    overflow: hidden;
+    padding: 0.04em 0.05em 0 0;
   }
 
+  /*
+   * Буква = кусок камня, обрезанный по форме буквы (background-clip: text).
+   * Слои сверху вниз: свет фонарика → объём (светлее сверху, темнее снизу) → камень.
+   */
   .ch {
+    --stone: var(--tex-webp);
     display: inline-block;
+    flex-shrink: 0;
+    color: transparent;
+    background-color: #3a3c3e;
+    background-image:
+      radial-gradient(
+        circle var(--lr) at calc(var(--mx) - var(--ox, 0px)) calc(var(--my) - var(--oy, 0px)),
+        rgb(255 255 255 / 0.85),
+        rgb(255 255 255 / 0.25) 45%,
+        transparent 100%
+      ),
+      linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(0 0 0 / 0.35)),
+      var(--stone);
+    /* камень крупнее буквы в 2,2 раза — так видна фактура скола, а не мелкий шум */
+    background-size: 100% 100%, 100% 100%, auto 220%;
+    background-position: 0 0, 0 0, calc(var(--k, 0) * -10em) calc(var(--k, 0) * 100%);
+    background-repeat: no-repeat;
+    background-blend-mode: overlay, overlay, normal;
+    -webkit-background-clip: text;
+    background-clip: text;
+    /* тонкий светлый контур — буква читается даже на тёмном камне */
+    -webkit-text-stroke: 1px rgb(255 255 255 / 0.14);
   }
 
-  /* Каменная буква: высота = высота заглавной Inter (0.727em) */
-  .stone {
-    height: 0.727em;
-    margin: 0 0.075em 0 0.02em;
-  }
-
-  .stone__inner {
-    position: relative;
-    display: block;
-    height: 100%;
-    will-change: transform;
-  }
-
-  .stone picture,
-  .stone img {
-    display: block;
-    height: 100%;
-    width: auto;
-  }
-
-  /* Подсвеченная копия камня видна только в круге вокруг курсора */
-  .stone__lit {
-    position: absolute;
-    inset: 0;
-    -webkit-mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, -999px) var(--my, -999px), #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 100%);
-    mask-image: radial-gradient(circle var(--r, 0px) at var(--mx, -999px) var(--my, -999px), #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 100%);
+  /* Браузер, который понимает AVIF в CSS, берёт файл легче */
+  @supports (background-image: image-set(url('x.avif') type('image/avif'))) {
+    .ch {
+      --stone: image-set(var(--tex-avif) type('image/avif'), var(--tex-webp) type('image/webp'));
+    }
   }
 
   /* Пока идёт загрузка — элементы первого экрана скрыты, их покажет анимация появления */
@@ -530,7 +536,7 @@ const words = [
 
   :global(html.is-loading) .hero .ch,
   :global(html.is-loading) .hero [data-line] {
-    transform: translateY(105%);
+    transform: translateY(110%);
   }
 
   /* ---------- Телефон ---------- */
@@ -551,7 +557,7 @@ const words = [
     }
 
     .hero__title {
-      font-size: clamp(38px, 11vw, 64px);
+      font-size: clamp(40px, 11.5vw, 64px);
     }
 
     .hero__side p {
@@ -559,6 +565,8 @@ const words = [
     }
 
     .hero__ctas .pill {
+      flex: 1 1 auto;
+      justify-content: space-between;
       height: 48px;
     }
 
@@ -579,11 +587,6 @@ const words = [
 
     .hero__scroll {
       display: none;
-    }
-
-    .hero__ctas .pill {
-      flex: 1 1 auto;
-      justify-content: space-between;
     }
   }
 

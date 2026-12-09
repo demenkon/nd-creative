@@ -1,0 +1,198 @@
+---
+/**
+ * Переключатель языка: кнопка «RU» в шапке, по клику — маленькое меню.
+ * Меню открывается через Popover API: живёт в верхнем слое страницы, поэтому
+ * эффект смешивания цветов шапки на него не влияет; закрывается кликом мимо и Esc.
+ * Пока работает только русский, BG и EN помечены «скоро».
+ */
+import { languages } from '../data/site';
+const current = languages[0];
+const globe = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M1.7 8h12.6M8 1.7c-3.4 3.6-3.4 9 0 12.6M8 1.7c3.4 3.6 3.4 9 0 12.6"/></svg>`;
+---
+
+<button class="lang" type="button" popovertarget="lang-menu" aria-label={`Язык: ${current.label}`} data-lang-btn>
+  <span class="lang__globe" set:html={globe} />
+  <span>{current.code}</span>
+  <svg class="lang__chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>
+</button>
+
+<div class="lang-menu" id="lang-menu" popover data-lang-menu>
+  <p class="lang-menu__title mono">Язык сайта</p>
+  <ul>
+    {
+      languages.map((l) => (
+        <li>
+          <button
+            type="button"
+            class="lang-menu__item"
+            aria-current={l.ready && l.code === current.code ? 'true' : undefined}
+            aria-disabled={l.ready ? undefined : 'true'}
+          >
+            <span class="lang-menu__code mono">{l.code}</span>
+            <span class="lang-menu__name">{l.label}</span>
+            {l.code === current.code ? (
+              <svg class="lang-menu__check" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="m3 7.3 2.6 2.5L11 4.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+            ) : (
+              <span class="lang-menu__soon">скоро</span>
+            )}
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-lang-btn]');
+  const menu = document.querySelector<HTMLElement>('[data-lang-menu]');
+  if (btn && menu) {
+    // Ставим меню прямо под кнопкой, правым краем по кнопке
+    const place = () => {
+      const r = btn.getBoundingClientRect();
+      menu.style.top = `${r.bottom + 10}px`;
+      menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+    };
+    menu.addEventListener('beforetoggle', (e) => {
+      if ((e as ToggleEvent).newState === 'open') place();
+      btn.toggleAttribute('data-open', (e as ToggleEvent).newState === 'open');
+    });
+    addEventListener('resize', () => menu.matches(':popover-open') && place());
+    // Меню закрывается, когда шапка сворачивается при скролле
+    addEventListener('scroll', () => menu.matches(':popover-open') && scrollY > 40 && menu.hidePopover(), { passive: true });
+    menu.querySelectorAll('[aria-current]').forEach((el) => el.addEventListener('click', () => menu.hidePopover()));
+  }
+</script>
+
+<style>
+  .lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 48px;
+    padding: 0 6px;
+    font-size: 15px;
+    font-weight: 500;
+    transition:
+      opacity 300ms var(--ease-out),
+      transform 400ms var(--ease-out);
+  }
+
+  .lang__globe :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .lang__chev {
+    width: 10px;
+    height: 10px;
+    transition: transform 250ms var(--ease-out);
+  }
+
+  .lang[data-open] .lang__chev {
+    transform: rotate(180deg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lang:hover {
+      opacity: 0.7;
+    }
+  }
+
+  /* ---------- Меню языков ---------- */
+  .lang-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 220px;
+    padding: 8px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.35);
+    transform-origin: top right;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out),
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  .lang-menu:popover-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .lang-menu:popover-open {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+  }
+
+  .lang-menu__title {
+    margin: 6px 10px 8px;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .lang-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lang-menu__item {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    text-align: left;
+    font-size: 15px;
+    transition: background-color 150ms ease;
+  }
+
+  .lang-menu__item[aria-current] {
+    background: rgb(14 16 17 / 0.06);
+  }
+
+  .lang-menu__item[aria-disabled] {
+    cursor: default;
+    color: rgb(14 16 17 / 0.45);
+  }
+
+  .lang-menu__code {
+    font-size: 11px;
+  }
+
+  .lang-menu__check {
+    width: 14px;
+    height: 14px;
+  }
+
+  .lang-menu__soon {
+    padding: 3px 8px;
+    border: 1px solid rgb(14 16 17 / 0.15);
+    border-radius: 999px;
+    font-size: 11px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lang-menu__item:not([aria-disabled]):hover {
+      background: rgb(14 16 17 / 0.08);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .lang {
+      height: 44px;
+      font-size: 14px;
+    }
+  }
+</style>

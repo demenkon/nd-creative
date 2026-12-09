@@ -4,12 +4,14 @@ import Loader from '../components/Loader.astro';
 import Header from '../components/Header.astro';
 import MegaMenu from '../components/MegaMenu.astro';
 import Hero from '../components/Hero.astro';
+import MusicPlayer from '../components/MusicPlayer.astro';
 ---
 
 <Base>
   <Loader />
   <Header />
   <MegaMenu />
+  <MusicPlayer />
 
   <main>
     <div class="stack">
@@ -47,9 +49,8 @@ import Hero from '../components/Hero.astro';
     margin: 0 0 24px;
     font-size: clamp(40px, 6vw, 96px);
     font-weight: 600;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-    text-transform: uppercase;
+    line-height: 1;
+    letter-spacing: -0.035em;
   }
 
   .next__text {

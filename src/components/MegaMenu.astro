@@ -4,7 +4,7 @@
  * Колонки: навигация · на связи · карточка «Рассчитать стоимость» · карточка «Новый кейс».
  */
 import Logo from './Logo.astro';
-import { NAME, nav, socials } from '../data/site';
+import { NAME, nav, socials, languages } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
@@ -58,6 +58,16 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
             ))
           }
         </ul>
+        <p class="mm__langs" data-mm-item>
+          <span class="mm__label">Язык</span>
+          {
+            languages.map((l, i) => (
+              <span class:list={['mm__lang', { 'is-current': i === 0, 'is-soon': !l.ready }]} title={l.ready ? l.label : `${l.label} — скоро`}>
+                {l.code}
+              </span>
+            ))
+          }
+        </p>
         <a class="mm__direct" href="https://t.me/nkdemenko" target="_blank" rel="noopener" data-mm-item>
           Написать в Telegram →
         </a>
@@ -354,8 +364,41 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     transition: color 200ms ease;
   }
 
+  .mm__langs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: auto 0 0;
+    padding-top: 32px;
+  }
+
+  .mm__langs .mm__label {
+    margin: 0 8px 0 0;
+  }
+
+  .mm__lang {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgb(14 16 17 / 0.15);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .mm__lang.is-current {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .mm__lang.is-soon {
+    color: rgb(14 16 17 / 0.4);
+  }
+
   .mm__direct {
-    margin-top: auto;
     padding-top: 32px;
     font-size: 16px;
   }

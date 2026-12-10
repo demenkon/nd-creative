@@ -1,7 +1,7 @@
 /**
  * NIKITA DEMENKO в настоящем 3D.
  *
- * Буквы — объёмные (выдавленные контуры шрифта Inter ExtraBold с фаской),
+ * Буквы — объёмные (выдавленные контуры шрифта Inter ExtraBold), обколотые как настоящий камень (rough-stone.ts),
  * материал — глянцевый чёрный камень: рельеф и блеск взяты из фото твоих N и D, сверху лак,
  * в котором отражается мягкая студия (сгенерированная, без файлов).
  *  — Буквы вырастают снизу по одной после загрузочного экрана.
@@ -38,6 +38,7 @@ import glyphs from '../assets/hero/name-glyphs.json';
 import atlasAvif from '../assets/hero/stone-atlas.avif';
 import atlasWebp from '../assets/hero/stone-atlas.webp';
 import { pulse } from './sound';
+import { roughen } from './rough-stone';
 
 const DEPTH = 0.2; // толщина букв, em
 const FOV = 18;
@@ -89,21 +90,19 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
   atlas.wrapS = atlas.wrapT = RepeatWrapping;
   atlas.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  // Глубокий чёрный: прожилки камня дают рельеф и разный блеск, лак сверху — сочные блики
+  // Глубокий чёрный камень: прожилки дают мелкий рельеф и разный блеск, лёгкий природный глянец
   const face = new MeshPhysicalMaterial({
-    color: 0x040404,
-    roughness: 0.55,
+    color: 0x050505,
+    roughness: 0.75,
     roughnessMap: atlas,
     bumpMap: atlas,
-    bumpScale: 0.35,
+    bumpScale: 0.4,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 1,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.3,
   });
   const side = face.clone();
   side.color.setHex(0x030303);
-  side.clearcoatRoughness = 0.25;
   const material = [face, side];
 
   const scene = new Scene();
@@ -166,9 +165,11 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
       const bb = geo.boundingBox!;
       const cx = (bb.min.x + bb.max.x) / 2;
       const cy = (bb.min.y + bb.max.y) / 2;
+      // Колотый камень вместо идеальной вырезки: сколы, волны, неровный край
+      const stone = roughen(geo, i);
       // Центр буквы — в ноль (чтобы крутилась вокруг себя), лицевая сторона — в z=0
-      geo.translate(-cx, -cy, -DEPTH - 0.03);
-      const mesh = new Mesh(geo, material);
+      stone.translate(-cx, -cy, -DEPTH - 0.03);
+      const mesh = new Mesh(stone, material);
       mesh.userData = { cx, cy };
       group.add(mesh);
       row.push({ mesh, bx: 0, by: 0, delay: i * 0.045 });

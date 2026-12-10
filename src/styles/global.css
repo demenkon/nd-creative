@@ -154,9 +154,8 @@ html.menu-open body {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  /* Стрелка при наведении поворачивается вправо */
   .pill:hover .pill__icon {
-    transform: rotate(45deg);
+    transform: rotate(-45deg);
   }
 
   .pill--ghost:hover {

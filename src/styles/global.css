@@ -173,3 +173,60 @@ html.menu-open body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ---------- Ссылка со стрелкой и линией ----------
+   При наведении: снизу прорисовывается линия (слева направо), справа выезжает стрелка →.
+   Разметка: <a class="ulink"><span class="ulink__text">Текст</span><svg class="ulink__arrow">…</svg></a> */
+.ulink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.ulink__text {
+  position: relative;
+}
+
+.ulink__text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 450ms var(--ease-out);
+}
+
+.ulink__arrow {
+  width: 0.72em;
+  height: 0.72em;
+  flex: none;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 200ms ease,
+    transform 350ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ulink:hover .ulink__text::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .ulink:hover .ulink__arrow {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* На телефоне наведения нет — стрелка у таких ссылок видна сразу */
+@media (hover: none) {
+  .ulink--touch-arrow .ulink__arrow {
+    opacity: 1;
+    transform: none;
+  }
+}

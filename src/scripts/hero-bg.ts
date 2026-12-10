@@ -5,9 +5,9 @@
  *
  * Как устроено: шум с двойным искажением даёт «рельеф» жидкости, из него считаем наклон
  * поверхности и отражаем в ней мягкую студию — получаются блики как на жидком металле.
- * Курсор ведёт по глади, как палец по воде: волны плавно расходятся кругами, складываются
- * и затухают. Это настоящая маленькая симуляция воды (уравнение волны на видеокарте,
- * сетка 384 точки, волна гаснет в небольшом радиусе вокруг курсора) — только для мыши; на телефоне — просто течение.
+ * Курсор влияет на сам металл: рядом с ним переливы мягко расходятся и тянутся следом
+ * за движением, потом плавно возвращаются. Отдельного слоя «воды» поверх нет.
+ * Только для мыши; на телефоне — просто течение.
  * Когда играет музыка, блики чуть вспыхивают в такт бочке.
  *
  * Чтобы не тормозить:
@@ -33,10 +33,10 @@ precision mediump float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uPulse;
-// Высота воды от курсора (симуляция) и шаг её сетки; uWaterOn = 0 — воды нет
-uniform sampler2D uWater;
-uniform vec2 uWaterPx;
-uniform float uWaterOn;
+// Курсор (в единицах высоты), его сглаженная скорость и «сила» (1 — двигают мышью, 0 — покой)
+uniform vec2 uMouse;
+uniform vec2 uMouseV;
+uniform float uMouseA;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -76,13 +76,12 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes.y;
   float t = uTime * 0.05;
 
-  // Вода: наклон глади от волн курсора сдвигает картинку, как преломление в воде
-  vec2 wuv = gl_FragCoord.xy / uRes;
-  vec2 wg = vec2(
-    texture2D(uWater, wuv + vec2(uWaterPx.x, 0.0)).r - texture2D(uWater, wuv - vec2(uWaterPx.x, 0.0)).r,
-    texture2D(uWater, wuv + vec2(0.0, uWaterPx.y)).r - texture2D(uWater, wuv - vec2(0.0, uWaterPx.y)).r
-  ) * uWaterOn;
-  uv += wg * 0.5;
+  // Курсор раздвигает переливы и тянет их за собой — до того, как из них строится рельеф,
+  // поэтому сгибается сам металл, а не картинка поверх
+  vec2 dm = uv - uMouse;
+  float near = exp(-dot(dm, dm) * 16.0) * uMouseA;
+  uv -= uMouseV * near * 0.12;
+  uv += dm * near * 0.35;
 
   vec2 p = uv * 0.9;
   // Двойное искажение шумом — плавные «складки» жидкости
@@ -95,7 +94,7 @@ void main() {
   float hy = height(base + vec2(0.0, e));
 
   // Наклон поверхности → отражение студии → блики жидкого металла
-  vec3 n = normalize(vec3((h - hx) / e * 1.6 - wg.x * 9.0, (h - hy) / e * 1.6 - wg.y * 9.0, 1.0));
+  vec3 n = normalize(vec3((h - hx) / e * 1.6, (h - hy) / e * 1.6, 1.0));
   // Два источника: узкие блики ложатся вдоль гребней, как на жидком металле
   vec3 v = vec3(0.0, 0.0, 1.0);
   float s1 = pow(max(dot(n, normalize(normalize(vec3(-0.5, 0.7, 0.6)) + v)), 0.0), 70.0);
@@ -111,32 +110,6 @@ void main() {
   shade *= 1.0 - dot(c, c) * 1.1;
 
   gl_FragColor = vec4(vec3(shade), 1.0);
-}
-`;
-
-// Один шаг волны: среднее соседей × 2 − прошлое значение, с затуханием.
-// В R — высота сейчас, в G — высота шаг назад. Курсор «вдавливает» воду вдоль отрезка своего пути.
-const SIM = `
-precision highp float;
-uniform sampler2D uState;
-uniform vec2 uPx;
-uniform float uAspect;
-uniform vec2 uA;
-uniform vec2 uB;
-uniform float uForce;
-void main() {
-  vec2 uv = gl_FragCoord.xy * uPx;
-  vec4 s = texture2D(uState, uv);
-  float n = texture2D(uState, uv + vec2(uPx.x, 0.0)).r + texture2D(uState, uv - vec2(uPx.x, 0.0)).r
-          + texture2D(uState, uv + vec2(0.0, uPx.y)).r + texture2D(uState, uv - vec2(0.0, uPx.y)).r;
-  float h = (n * 0.5 - s.g) * 0.955;
-  vec2 k = vec2(uAspect, 1.0);
-  vec2 pa = uv * k - uA * k;
-  vec2 ba = (uB - uA) * k;
-  float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
-  float d = length(pa - ba * t);
-  h -= uForce * exp(-d * d * 6000.0);
-  gl_FragColor = vec4(h, s.r, 0.0, 1.0);
 }
 `;
 
@@ -173,10 +146,10 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   const uRes = u('uRes');
   const uTime = u('uTime');
   const uPulse = u('uPulse');
-  const uWaterPx = u('uWaterPx');
-  const uWaterOn = u('uWaterOn');
+  const uMouse = u('uMouse');
+  const uMouseV = u('uMouseV');
+  const uMouseA = u('uMouseA');
   gl.useProgram(program);
-  gl.uniform1i(u('uWater'), 0);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -193,52 +166,46 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   resize();
   new ResizeObserver(resize).observe(canvas);
 
-  /* ---------- Вода от курсора (только мышь) ---------- */
-  const water = !coarse && !reduced ? createWater(gl, build) : null;
-  let ax = -1, ay = -1, bx = -1, by = -1; // путь курсора за кадр, 0..1
-  let tx = -1, ty = -1; // где курсор сейчас
-  canvas.toggleAttribute('data-water', !!water);
-  if (water) {
+  /* ---------- Курсор (только мышь): всё сглажено, чтобы движение было плавным ---------- */
+  let tx = 0, ty = 0; // где курсор сейчас (единицы высоты)
+  let mx = 0, my = 0, vx = 0, vy = 0, act = 0, seen = false, moved = 0;
+  if (!coarse && !reduced) {
     area.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
-      tx = (e.clientX - r.left) / r.width;
+      tx = (e.clientX - r.left) / r.height;
       ty = (r.bottom - e.clientY) / r.height;
-      if (bx < 0) {
-        bx = tx;
-        by = ty;
+      if (!seen) {
+        mx = tx;
+        my = ty;
+        seen = true;
       }
+      moved = performance.now();
     });
-    area.addEventListener('pointerleave', () => (tx = -1));
-  } else {
-    // Пустая «вода», чтобы шейдеру было что читать
-    const blank = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, blank);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   let p = 0;
+  let prev = 0;
   const draw = (time: number) => {
-    if (water) {
-      // Курсор сглаживаем — линия по воде ровная, без рывков
-      ax = bx;
-      ay = by;
-      let force = 0;
-      if (tx >= 0) {
-        bx += (tx - bx) * 0.35;
-        by += (ty - by) * 0.35;
-        const move = Math.hypot((bx - ax) * (w / h), by - ay);
-        force = Math.min(0.25, move * 14);
-      }
-      water.step(ax, ay, bx, by, force, w / h);
-      water.step(bx, by, bx, by, 0, w / h);
-      gl.bindTexture(gl.TEXTURE_2D, water.texture());
+    const dt = Math.min(0.05, Math.max(0.001, (time - prev) / 1000));
+    prev = time;
+    if (seen) {
+      const k = 1 - Math.exp(-dt * 6); // плавное догоняние курсора
+      const nx = mx + (tx - mx) * k;
+      const ny = my + (ty - my) * k;
+      const kv = 1 - Math.exp(-dt * 4);
+      vx += ((nx - mx) / dt - vx) * kv;
+      vy += ((ny - my) / dt - vy) * kv;
+      mx = nx;
+      my = ny;
+      // Сила растёт, пока мышь двигается, и медленно уходит в покое
+      const active = time - moved < 120;
+      act += ((active ? 1 : 0) - act) * (1 - Math.exp(-dt * (active ? 3 : 1.2)));
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
-    gl.useProgram(program);
     gl.uniform2f(uRes, w, h);
-    gl.uniform2f(uWaterPx, water ? 1 / water.w : 0, water ? 1 / water.h : 0);
-    gl.uniform1f(uWaterOn, water ? 1 : 0);
+    gl.uniform2f(uMouse, mx, my);
+    gl.uniform2f(uMouseV, Math.max(-2, Math.min(2, vx)), Math.max(-2, Math.min(2, vy)));
+    gl.uniform1f(uMouseA, act);
     // Вспышка быстро нарастает и плавно гаснет
     const target = pulse();
     p = target > p ? p + (target - p) * 0.6 : p * 0.9;
@@ -279,64 +246,3 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
 }
 
 
-/** Сетка воды: две текстуры по очереди (было → стало). Нужны текстуры с дробными числами. */
-function createWater(gl: WebGLRenderingContext, build: (frag: string) => WebGLProgram | null) {
-  const half = gl.getExtension('OES_texture_half_float');
-  const full = gl.getExtension('OES_texture_float');
-  const linear = gl.getExtension('OES_texture_half_float_linear') || gl.getExtension('OES_texture_float_linear');
-  const prog = build(SIM);
-  if (!prog || (!half && !full)) return null;
-  const W = 384;
-  const H = 240;
-
-  const make = (type: number) => {
-    const tex = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, linear ? gl.LINEAR : gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, linear ? gl.LINEAR : gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, type, null);
-    const fb = gl.createFramebuffer()!;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    gl.clearColor(0, 0, 0, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    return ok ? { tex, fb } : null;
-  };
-  let bufs: ({ tex: WebGLTexture; fb: WebGLFramebuffer } | null)[] = [];
-  for (const type of [half?.HALF_FLOAT_OES, full ? gl.FLOAT : undefined]) {
-    if (type === undefined) continue;
-    bufs = [make(type), make(type)];
-    if (bufs[0] && bufs[1]) break;
-  }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  if (!bufs[0] || !bufs[1]) return null;
-  const [A, B] = bufs as { tex: WebGLTexture; fb: WebGLFramebuffer }[];
-
-  const u = (n: string) => gl.getUniformLocation(prog, n);
-  const uPx = u('uPx'), uAspect = u('uAspect'), uA = u('uA'), uB = u('uB'), uForce = u('uForce');
-  gl.useProgram(prog);
-  gl.uniform1i(u('uState'), 0);
-  gl.uniform2f(uPx, 1 / W, 1 / H);
-  let cur = A, nxt = B;
-
-  return {
-    w: W,
-    h: H,
-    step(ax: number, ay: number, bx: number, by: number, force: number, aspect: number) {
-      gl.useProgram(prog);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, nxt.fb);
-      gl.viewport(0, 0, W, H);
-      gl.bindTexture(gl.TEXTURE_2D, cur.tex);
-      gl.uniform1f(uAspect, aspect);
-      gl.uniform2f(uA, ax, ay);
-      gl.uniform2f(uB, bx, by);
-      gl.uniform1f(uForce, force);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      [cur, nxt] = [nxt, cur];
-    },
-    texture: () => cur.tex,
-  };
-}

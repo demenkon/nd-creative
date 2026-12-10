@@ -1,0 +1,82 @@
+---
+/**
+ * Курсор: маленький белый квадрат идёт за мышью с лёгкой задержкой.
+ * На ссылках и кнопках квадрат исчезает — там свой отклик (стрелка, линия, смена цвета).
+ * mix-blend-mode: difference — на чёрном квадрат белый, на белом чёрный.
+ * Только для мыши; на телефоне и при prefers-reduced-motion — обычный курсор без квадрата.
+ */
+---
+
+<div class="cursor" data-cursor aria-hidden="true"></div>
+
+<script>
+  const el = document.querySelector<HTMLElement>('[data-cursor]');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (el && fine && !reduced) {
+    const OFFSET = 14; // квадрат чуть справа снизу от стрелки мыши
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0, shown = false;
+    const tick = () => {
+      x += (tx - x) * 0.22;
+      y += (ty - y) * 0.22;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.1 ? requestAnimationFrame(tick) : 0;
+    };
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      tx = e.clientX + OFFSET;
+      ty = e.clientY + OFFSET;
+      if (!shown) {
+        x = tx;
+        y = ty;
+        shown = true;
+        el.setAttribute('data-on', '');
+      }
+      const target = e.target as Element | null;
+      el.toggleAttribute('data-hide', !!target?.closest('a, button, [role="button"], label, input, textarea, select'));
+      if (!raf) raf = requestAnimationFrame(tick);
+    });
+    document.documentElement.addEventListener('pointerleave', () => {
+      el.removeAttribute('data-on');
+      shown = false;
+    });
+  }
+</script>
+
+<style>
+  .cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    opacity: 0;
+  }
+
+  .cursor::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    transform: scale(1);
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .cursor[data-on] {
+    opacity: 1;
+  }
+
+  .cursor[data-hide]::before {
+    transform: scale(0);
+  }
+
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .cursor {
+      display: none;
+    }
+  }
+</style>

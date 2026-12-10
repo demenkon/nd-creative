@@ -9,7 +9,7 @@
 import { NAME, stats } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const words = ['NIKITA', 'DEMENKO'];
+const words = ['Nikita', 'Demenko'];
 ---
 
 <section class="hero" id="top" data-hero>
@@ -23,7 +23,7 @@ const words = ['NIKITA', 'DEMENKO'];
 
     <div class="hero__top">
       <div class="hero__lead">
-        <p class="hero__kicker mono" data-intro>[ Веб-дизайн и разработка ]</p>
+        <p class="hero__kicker mono" data-intro>Веб-дизайн и разработка</p>
         <h1 class="hero__title">
           <span class="hero__line"><span data-line>Дизайн, который</span></span>
           <span class="hero__line"><span data-line>работает.</span></span>
@@ -32,8 +32,9 @@ const words = ['NIKITA', 'DEMENKO'];
 
       <div class="hero__side" data-intro>
         <p>
-          Функциональный дизайнер. Сайты, магазины и бренды, где каждое решение работает на цель —
-          заявку, продажу, доверие. Проектирую, рисую и запускаю сам.
+          <strong>Сайты, интернет-магазины и айдентика для бизнеса, которому нужны заявки и продажи.</strong>
+          Веду проект целиком: стратегия, структура, дизайн, разработка и запуск. Вы общаетесь напрямую
+          с тем, кто делает, и получаете готовый результат под ключ.
         </p>
         <div class="hero__ctas">
           <a class="pill pill--light" href="#contact">
@@ -53,7 +54,7 @@ const words = ['NIKITA', 'DEMENKO'];
           </span>
         ))
       }
-      <a class="hero__scroll" href="#work">(Скролл ↓)</a>
+      <a class="hero__scroll" href="#work">Скролл ↓</a>
     </div>
 
     <p class="hero__name" data-name>
@@ -282,7 +283,7 @@ const words = ['NIKITA', 'DEMENKO'];
 
   .hero__title {
     margin: 0;
-    font-size: clamp(40px, 6vw, 112px);
+    font-size: clamp(36px, 5.2vw, 96px);
     font-weight: 700;
     line-height: 0.94;
     letter-spacing: -0.03em;
@@ -308,9 +309,16 @@ const words = ['NIKITA', 'DEMENKO'];
 
   .hero__side p {
     margin: 0 0 24px;
-    font-size: clamp(16px, 1.25vw, 20px);
-    line-height: 1.45;
+    font-size: clamp(16px, 1.2vw, 19px);
+    line-height: 1.5;
     color: var(--grey-1);
+  }
+
+  .hero__side strong {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 500;
+    color: var(--white);
   }
 
   .hero__ctas {
@@ -352,8 +360,8 @@ const words = ['NIKITA', 'DEMENKO'];
     margin: 0 0 -0.04em;
     font-size: 15vw;
     font-weight: 700;
-    line-height: 0.86;
-    letter-spacing: -0.045em;
+    line-height: 0.84;
+    letter-spacing: -0.05em;
     white-space: nowrap;
     color: var(--white);
     will-change: transform;
@@ -391,7 +399,7 @@ const words = ['NIKITA', 'DEMENKO'];
     .hero__top {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
-      padding-top: calc(8px + 60px + 40px);
+      padding-top: calc(8px + 60px + 28px);
     }
 
     .hero__title {
@@ -429,9 +437,9 @@ const words = ['NIKITA', 'DEMENKO'];
     }
   }
 
-  /* Низкие экраны телефонов: первый экран растёт по содержимому и не прилипает,
+  /* Телефоны: первый экран растёт по содержимому и не прилипает,
      иначе огромное имя обрезалось бы снизу */
-  @media (max-width: 899px) and (max-height: 760px) {
+  @media (max-width: 899px) {
     .hero {
       position: relative;
       height: auto;

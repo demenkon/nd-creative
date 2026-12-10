@@ -106,7 +106,23 @@ import { nav } from '../data/site';
   }
 
   .hdr__nav a {
+    position: relative;
+    padding: 6px 0;
     transition: opacity 200ms ease;
+  }
+
+  /* Линия под пунктом при наведении */
+  .hdr__nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 450ms var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -116,6 +132,11 @@ import { nav } from '../data/site';
 
     .hdr__nav a:hover {
       opacity: 1;
+    }
+
+    .hdr__nav a:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
     }
   }
 

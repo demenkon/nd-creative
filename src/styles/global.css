@@ -44,8 +44,7 @@ html {
 html,
 body {
   margin: 0;
-  /* ТЕСТ: белая страница вокруг карточки первого экрана (было var(--black)) */
-  background: var(--white);
+  background: var(--black);
   color: var(--white);
   font-family: var(--font-sans);
   font-optical-sizing: auto;

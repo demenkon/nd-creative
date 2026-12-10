@@ -5,12 +5,12 @@
  * небольшую рябь, в такт музыке блики вспыхивают).
  * Композиция: вверху подпись и заголовок слева; справа текст и кнопки — верх текста на уровне
  * верха заголовка, кнопки на уровне его низа. Внизу — линия, строка моно-подписей
- * и белое NK DEMENKO на всю ширину.
+ * и белое NKDEMENKO одним словом — максимально крупно, ровно по ширине карточки.
  */
 import { NAME, stats } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const words = ['NK', 'DEMENKO'];
+const words = ['NKDEMENKO'];
 ---
 
 <section class="hero" id="top" data-hero>
@@ -86,14 +86,19 @@ const words = ['NK', 'DEMENKO'];
   function fitName() {
     if (!nameEl) return;
     const words = [...nameEl.querySelectorAll<HTMLElement>('.hero__word')];
-    const twoLines = innerWidth < 700;
+    const twoLines = false; // всегда одной строкой, одним словом
     nameEl.toggleAttribute('data-two-lines', twoLines);
     nameEl.style.fontSize = '100px';
     const avail = nameEl.clientWidth;
     const widths = words.map((w) => w.getBoundingClientRect().width);
     const gap = parseFloat(getComputedStyle(nameEl).columnGap) || 0;
     const widest = twoLines ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0) + gap;
-    nameEl.style.fontSize = `${Math.floor(((100 * avail) / widest) * 0.995 * 10) / 10}px`;
+    let size = (100 * avail) / widest;
+    // Inter меняет ширину букв с размером (оптический размер), поэтому уточняем вторым замером
+    nameEl.style.fontSize = `${size}px`;
+    const real = words.reduce((a, w) => a + w.getBoundingClientRect().width, 0) + (words.length - 1) * gap * (size / 100);
+    size *= avail / real;
+    nameEl.style.fontSize = `${Math.floor(size * 0.998 * 10) / 10}px`;
   }
 
   /* ---------- 2. Появление после загрузочного экрана ---------- */

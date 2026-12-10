@@ -2,10 +2,9 @@
  * NIKITA DEMENKO в настоящем 3D.
  *
  * Буквы — объёмные (выдавленные контуры шрифта Inter ExtraBold), обколотые как настоящий камень (rough-stone.ts),
- * материал — глянцевый чёрный камень: рельеф и блеск взяты из фото твоих N и D, сверху лак,
- * в котором отражается мягкая студия (сгенерированная, без файлов).
+ * материал — матовый чёрный камень: рельеф взят из фото твоих N и D, отражения студии едва заметны.
  *  — Буквы вырастают снизу по одной после загрузочного экрана.
- *  — Возле курсора буквы поворачиваются к нему «волной», за курсором ходит свет.
+ *  — Когда курсор на буквах, ближние поворачиваются к нему «волной». Света за курсором нет.
  *  — Когда играет музыка, свет бьёт в такт бочке.
  * Координаты: 1 единица сцены = 1 em шрифта имени, поэтому 3D точно совпадает с местом,
  * которое под имя выделено в вёрстке.
@@ -22,7 +21,6 @@ import {
   MeshPhysicalMaterial,
   PMREMGenerator,
   PerspectiveCamera,
-  PointLight,
   RepeatWrapping,
   SRGBColorSpace,
   Scene,
@@ -92,14 +90,12 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
 
   // Глубокий чёрный камень: прожилки дают мелкий рельеф и разный блеск, лёгкий природный глянец
   const face = new MeshPhysicalMaterial({
-    color: 0x050505,
-    roughness: 0.75,
+    color: 0x030303,
+    roughness: 0.92,
     roughnessMap: atlas,
     bumpMap: atlas,
     bumpScale: 0.4,
     metalness: 0,
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.3,
   });
   const side = face.clone();
   side.color.setHex(0x030303);
@@ -109,18 +105,16 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
   // Отражения: мягкая «студия» в памяти — глянец без неё выглядит плоским
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.22;
   pmrem.dispose();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
 
   /* ---------- Свет ---------- */
-  scene.add(new AmbientLight(0xffffff, 0.15));
-  const key = new DirectionalLight(0xffffff, 3); // основной, сверху слева
-  const top = new DirectionalLight(0xffffff, 2.6); // скользящий сверху — проявляет рельеф камня
-  const rim = new DirectionalLight(0xffffff, 2); // контровой справа — светлые грани
+  scene.add(new AmbientLight(0xffffff, 0.12));
+  const key = new DirectionalLight(0xffffff, 2.6); // основной, сверху слева
+  const top = new DirectionalLight(0xffffff, 2); // скользящий сверху — проявляет рельеф камня
+  const rim = new DirectionalLight(0xffffff, 0.9); // контровой справа — светлые грани
   scene.add(key, top, rim, key.target, top.target, rim.target);
-  const torch = new PointLight(0xffffff, 0, 4, 1.4); // свет за курсором
-  scene.add(torch);
 
   /* ---------- Буквы ---------- */
   const group = new Group();
@@ -235,15 +229,19 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
   let mx = -99, my = -99; // курсор в координатах сцены (em)
   let tmx = -99, tmy = -99;
   let power = 0, targetPower = 0;
+  // Буквы реагируют, только когда курсор именно на них (на телефоне — не реагируют)
   area.addEventListener('pointermove', (e) => {
+    if (coarse) return;
     const nr = nameEl.getBoundingClientRect();
+    const over = e.clientX >= nr.left && e.clientX <= nr.right && e.clientY >= nr.top - fs * 0.05 && e.clientY <= nr.bottom;
+    targetPower = over ? 1 : 0;
+    if (!over) return;
     tmx = (e.clientX - nr.left) / fs;
     tmy = (nr.bottom - e.clientY) / fs;
     if (mx < -90) {
       mx = tmx;
       my = tmy;
     }
-    targetPower = 1;
   });
   area.addEventListener('pointerleave', () => (targetPower = 0));
 
@@ -254,25 +252,13 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
 
   function render(now: number) {
     const t = now / 1000;
-    if (coarse) {
-      // На телефоне «курсор» сам гуляет по буквам
-      tmx = nameW * (0.5 + 0.45 * Math.sin(t * 0.45));
-      tmy = 0.4 + 0.25 * Math.sin(t * 0.8);
-      targetPower = 1;
-      if (mx < -90) {
-        mx = tmx;
-        my = tmy;
-      }
-    }
     mx += (tmx - mx) * 0.08;
     my += (tmy - my) * 0.08;
     power += (targetPower - power) * 0.06;
     const beat = pulse();
     p = beat > p ? p + (beat - p) * 0.6 : p * 0.88;
 
-    torch.position.set(mx, my, 0.9);
-    torch.intensity = power * (6 + p * 6);
-    key.intensity = 3 + p * 1.8;
+    key.intensity = 2.6 + p * 0.8;
 
     for (const l of all) {
       const e = introStart < 0 ? 0 : ease((t - introStart - l.delay) / 1.3);

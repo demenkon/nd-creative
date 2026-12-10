@@ -5,7 +5,9 @@
  *
  * Как устроено: шум с двойным искажением даёт «рельеф» жидкости, из него считаем наклон
  * поверхности и отражаем в ней мягкую студию — получаются блики как на жидком металле.
- * Курсор протаскивает жидкость за собой и рассекает волны (только мышь; на телефоне — просто течение).
+ * Курсор ведёт по глади, как палец по воде: волны плавно расходятся кругами, складываются
+ * и затухают. Это настоящая маленькая симуляция воды (уравнение волны на видеокарте,
+ * сетка ~256 точек) — только для мыши; на телефоне — просто течение.
  * Когда играет музыка, блики чуть вспыхивают в такт бочке.
  *
  * Чтобы не тормозить:
@@ -16,7 +18,6 @@
  */
 import { pulse } from './sound';
 
-const TRAIL = 10;
 
 const VERT = `
 attribute vec2 p;
@@ -32,9 +33,10 @@ precision mediump float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uPulse;
-// След курсора: x, y, скорость x, скорость y (в единицах высоты); возраст в секундах (< 0 — точки нет)
-uniform vec4 uTrail[${TRAIL}];
-uniform float uAge[${TRAIL}];
+// Высота воды от курсора (симуляция) и шаг её сетки; uWaterOn = 0 — воды нет
+uniform sampler2D uWater;
+uniform vec2 uWaterPx;
+uniform float uWaterOn;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -74,19 +76,13 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes.y;
   float t = uTime * 0.05;
 
-  // След курсора тащит жидкость за собой и пускает короткую волну
-  for (int i = 0; i < ${TRAIL}; i++) {
-    float age = uAge[i];
-    if (age < 0.0) continue;
-    vec4 w = uTrail[i];
-    vec2 dir = uv - w.xy;
-    float d2 = dot(dir, dir);
-    float fade = exp(-age * 2.2);
-    uv -= w.zw * exp(-d2 * 55.0) * fade * 0.09;
-    float d = sqrt(d2) + 1e-4;
-    float front = d - age * 0.35;
-    uv += dir / d * sin(front * 45.0) * exp(-front * front * 160.0) * fade * 0.012;
-  }
+  // Вода: наклон глади от волн курсора сдвигает картинку, как преломление в воде
+  vec2 wuv = gl_FragCoord.xy / uRes;
+  vec2 wg = vec2(
+    texture2D(uWater, wuv + vec2(uWaterPx.x, 0.0)).r - texture2D(uWater, wuv - vec2(uWaterPx.x, 0.0)).r,
+    texture2D(uWater, wuv + vec2(0.0, uWaterPx.y)).r - texture2D(uWater, wuv - vec2(0.0, uWaterPx.y)).r
+  ) * uWaterOn;
+  uv += wg * 0.5;
 
   vec2 p = uv * 0.9;
   // Двойное искажение шумом — плавные «складки» жидкости
@@ -99,7 +95,7 @@ void main() {
   float hy = height(base + vec2(0.0, e));
 
   // Наклон поверхности → отражение студии → блики жидкого металла
-  vec3 n = normalize(vec3((h - hx) / e * 1.6, (h - hy) / e * 1.6, 1.0));
+  vec3 n = normalize(vec3((h - hx) / e * 1.6 - wg.x * 9.0, (h - hy) / e * 1.6 - wg.y * 9.0, 1.0));
   // Два источника: узкие блики ложатся вдоль гребней, как на жидком металле
   vec3 v = vec3(0.0, 0.0, 1.0);
   float s1 = pow(max(dot(n, normalize(normalize(vec3(-0.5, 0.7, 0.6)) + v)), 0.0), 70.0);
@@ -118,37 +114,69 @@ void main() {
 }
 `;
 
+// Один шаг волны: среднее соседей × 2 − прошлое значение, с затуханием.
+// В R — высота сейчас, в G — высота шаг назад. Курсор «вдавливает» воду вдоль отрезка своего пути.
+const SIM = `
+precision highp float;
+uniform sampler2D uState;
+uniform vec2 uPx;
+uniform float uAspect;
+uniform vec2 uA;
+uniform vec2 uB;
+uniform float uForce;
+void main() {
+  vec2 uv = gl_FragCoord.xy * uPx;
+  vec4 s = texture2D(uState, uv);
+  float n = texture2D(uState, uv + vec2(uPx.x, 0.0)).r + texture2D(uState, uv - vec2(uPx.x, 0.0)).r
+          + texture2D(uState, uv + vec2(0.0, uPx.y)).r + texture2D(uState, uv - vec2(0.0, uPx.y)).r;
+  float h = (n * 0.5 - s.g) * 0.99;
+  vec2 k = vec2(uAspect, 1.0);
+  vec2 pa = uv * k - uA * k;
+  vec2 ba = (uB - uA) * k;
+  float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+  float d = length(pa - ba * t);
+  h -= uForce * exp(-d * d * 900.0);
+  gl_FragColor = vec4(h, s.r, 0.0, 1.0);
+}
+`;
+
 export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement): boolean {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) return false;
 
-  const program = gl.createProgram()!;
-  for (const [type, src] of [
-    [gl.VERTEX_SHADER, VERT],
-    [gl.FRAGMENT_SHADER, FRAG],
-  ] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return false;
-    gl.attachShader(program, sh);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
-  gl.useProgram(program);
+  const build = (frag: string) => {
+    const prog = gl.createProgram()!;
+    for (const [type, src] of [
+      [gl.VERTEX_SHADER, VERT],
+      [gl.FRAGMENT_SHADER, frag],
+    ] as const) {
+      const sh = gl.createShader(type)!;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+      gl.attachShader(prog, sh);
+    }
+    gl.bindAttribLocation(prog, 0, 'p');
+    gl.linkProgram(prog);
+    return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+  };
+  const program = build(FRAG);
+  if (!program) return false;
 
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(program, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-  const uRes = gl.getUniformLocation(program, 'uRes');
-  const uTime = gl.getUniformLocation(program, 'uTime');
-  const uTrail = gl.getUniformLocation(program, 'uTrail');
-  const uAge = gl.getUniformLocation(program, 'uAge');
-  const uPulse = gl.getUniformLocation(program, 'uPulse');
+  const u = (name: string) => gl.getUniformLocation(program, name);
+  const uRes = u('uRes');
+  const uTime = u('uTime');
+  const uPulse = u('uPulse');
+  const uWaterPx = u('uWaterPx');
+  const uWaterOn = u('uWaterOn');
+  gl.useProgram(program);
+  gl.uniform1i(u('uWater'), 0);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -161,44 +189,56 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
     h = Math.max(1, Math.round(canvas.clientHeight * SCALE));
     canvas.width = w;
     canvas.height = h;
-    gl.viewport(0, 0, w, h);
-    gl.uniform2f(uRes, w, h);
   };
   resize();
   new ResizeObserver(resize).observe(canvas);
 
-  // След курсора: точка каждые ~40 мс со скоростью движения; живёт ~1.6 с
-  const trail = new Float32Array(TRAIL * 4);
-  const ages = new Float32Array(TRAIL).fill(-1);
-  const born = new Float64Array(TRAIL).fill(-1e9);
-  let next = 0, lastX = -1, lastY = -1, lastT = 0;
-  if (!coarse && !reduced) {
+  /* ---------- Вода от курсора (только мышь) ---------- */
+  const water = !coarse && !reduced ? createWater(gl, build) : null;
+  let ax = -1, ay = -1, bx = -1, by = -1; // путь курсора за кадр, 0..1
+  let tx = -1, ty = -1; // где курсор сейчас
+  canvas.toggleAttribute('data-water', !!water);
+  if (water) {
     area.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.height;
-      const y = (r.bottom - e.clientY) / r.height; // в WebGL ось Y снизу вверх
-      const now = performance.now();
-      const dt = now - lastT;
-      if (dt < 40) return;
-      const k = lastX < 0 || dt > 200 ? 0 : 1000 / dt;
-      const clamp = (v: number) => Math.max(-3, Math.min(3, v));
-      trail.set([x, y, clamp((x - lastX) * k), clamp((y - lastY) * k)], next * 4);
-      born[next] = now;
-      next = (next + 1) % TRAIL;
-      lastX = x;
-      lastY = y;
-      lastT = now;
+      tx = (e.clientX - r.left) / r.width;
+      ty = (r.bottom - e.clientY) / r.height;
+      if (bx < 0) {
+        bx = tx;
+        by = ty;
+      }
     });
+    area.addEventListener('pointerleave', () => (tx = -1));
+  } else {
+    // Пустая «вода», чтобы шейдеру было что читать
+    const blank = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, blank);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   let p = 0;
   const draw = (time: number) => {
-    for (let i = 0; i < TRAIL; i++) {
-      const age = (time - born[i]) / 1000;
-      ages[i] = age < 1.6 ? age : -1;
+    if (water) {
+      // Курсор сглаживаем — линия по воде ровная, без рывков
+      ax = bx;
+      ay = by;
+      let force = 0;
+      if (tx >= 0) {
+        bx += (tx - bx) * 0.35;
+        by += (ty - by) * 0.35;
+        const move = Math.hypot((bx - ax) * (w / h), by - ay);
+        force = Math.min(0.12, move * 6);
+      }
+      water.step(ax, ay, bx, by, force, w / h);
+      water.step(bx, by, bx, by, 0, w / h);
+      gl.bindTexture(gl.TEXTURE_2D, water.texture());
     }
-    gl.uniform4fv(uTrail, trail);
-    gl.uniform1fv(uAge, ages);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(program);
+    gl.uniform2f(uRes, w, h);
+    gl.uniform2f(uWaterPx, water ? 1 / water.w : 0, water ? 1 / water.h : 0);
+    gl.uniform1f(uWaterOn, water ? 1 : 0);
     // Вспышка быстро нарастает и плавно гаснет
     const target = pulse();
     p = target > p ? p + (target - p) * 0.6 : p * 0.9;
@@ -236,4 +276,67 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   document.addEventListener('visibilitychange', update);
   update();
   return true;
+}
+
+
+/** Сетка воды: две текстуры по очереди (было → стало). Нужны текстуры с дробными числами. */
+function createWater(gl: WebGLRenderingContext, build: (frag: string) => WebGLProgram | null) {
+  const half = gl.getExtension('OES_texture_half_float');
+  const full = gl.getExtension('OES_texture_float');
+  const linear = gl.getExtension('OES_texture_half_float_linear') || gl.getExtension('OES_texture_float_linear');
+  const prog = build(SIM);
+  if (!prog || (!half && !full)) return null;
+  const W = 256;
+  const H = 160;
+
+  const make = (type: number) => {
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, linear ? gl.LINEAR : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, linear ? gl.LINEAR : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, type, null);
+    const fb = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return ok ? { tex, fb } : null;
+  };
+  let bufs: ({ tex: WebGLTexture; fb: WebGLFramebuffer } | null)[] = [];
+  for (const type of [half?.HALF_FLOAT_OES, full ? gl.FLOAT : undefined]) {
+    if (type === undefined) continue;
+    bufs = [make(type), make(type)];
+    if (bufs[0] && bufs[1]) break;
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (!bufs[0] || !bufs[1]) return null;
+  const [A, B] = bufs as { tex: WebGLTexture; fb: WebGLFramebuffer }[];
+
+  const u = (n: string) => gl.getUniformLocation(prog, n);
+  const uPx = u('uPx'), uAspect = u('uAspect'), uA = u('uA'), uB = u('uB'), uForce = u('uForce');
+  gl.useProgram(prog);
+  gl.uniform1i(u('uState'), 0);
+  gl.uniform2f(uPx, 1 / W, 1 / H);
+  let cur = A, nxt = B;
+
+  return {
+    w: W,
+    h: H,
+    step(ax: number, ay: number, bx: number, by: number, force: number, aspect: number) {
+      gl.useProgram(prog);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, nxt.fb);
+      gl.viewport(0, 0, W, H);
+      gl.bindTexture(gl.TEXTURE_2D, cur.tex);
+      gl.uniform1f(uAspect, aspect);
+      gl.uniform2f(uA, ax, ay);
+      gl.uniform2f(uB, bx, by);
+      gl.uniform1f(uForce, force);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      [cur, nxt] = [nxt, cur];
+    },
+    texture: () => cur.tex,
+  };
 }

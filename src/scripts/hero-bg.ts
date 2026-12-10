@@ -5,9 +5,12 @@
  *
  * Как устроено: шум с двойным искажением даёт «рельеф» жидкости, из него считаем наклон
  * поверхности и отражаем в ней мягкую студию — получаются блики как на жидком металле.
- * Курсор влияет на сам металл: рядом с ним переливы мягко расходятся и тянутся следом
- * за движением, потом плавно возвращаются. Отдельного слоя «воды» поверх нет.
- * Только для мыши; на телефоне — просто течение.
+ * Курсор режет сам металл: за ним остаётся узкий «разрез» — жидкость сдвигается по ходу
+ * движения, след уносится течением, расплывается и затягивается примерно за секунду.
+ * Как устроено: маленькое поле скоростей на видеокарте (256×160). Курсор записывает в него
+ * свою скорость узкой кистью, поле само себя переносит, размывается и гаснет; основной
+ * шейдер сдвигает по нему рельеф жидкости ещё до расчёта бликов — поэтому режется металл,
+ * а не картинка поверх. Только для мыши; на телефоне — просто течение.
  * Когда играет музыка, блики чуть вспыхивают в такт бочке.
  *
  * Чтобы не тормозить:
@@ -33,10 +36,9 @@ precision mediump float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uPulse;
-// Курсор (в единицах высоты), его сглаженная скорость и «сила» (1 — двигают мышью, 0 — покой)
-uniform vec2 uMouse;
-uniform vec2 uMouseV;
-uniform float uMouseA;
+// След курсора: поле скоростей (RG), uTrailOn = 0 — следа нет (телефон)
+uniform sampler2D uTrail;
+uniform float uTrailOn;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -76,12 +78,10 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes.y;
   float t = uTime * 0.05;
 
-  // Курсор раздвигает переливы и тянет их за собой — до того, как из них строится рельеф,
-  // поэтому сгибается сам металл, а не картинка поверх
-  vec2 dm = uv - uMouse;
-  float near = exp(-dot(dm, dm) * 16.0) * uMouseA;
-  uv -= uMouseV * near * 0.12;
-  uv += dm * near * 0.35;
+  // Разрез от курсора: жидкость сдвигается по ходу движения — до расчёта рельефа,
+  // поэтому режется сам металл
+  vec2 tv = texture2D(uTrail, gl_FragCoord.xy / uRes).rg * uTrailOn;
+  uv -= tv * 0.11;
 
   vec2 p = uv * 0.9;
   // Двойное искажение шумом — плавные «складки» жидкости
@@ -112,6 +112,98 @@ void main() {
   gl_FragColor = vec4(vec3(shade), 1.0);
 }
 `;
+
+// Шаг поля скоростей следа. RG — скорость (единицы высоты экрана в секунду).
+const TRAIL = `
+precision highp float;
+uniform sampler2D uState;
+uniform vec2 uPx;
+uniform float uAspect;
+uniform vec2 uA;
+uniform vec2 uB;
+uniform vec2 uVel;
+uniform float uDt;
+uniform float uDecay;
+void main() {
+  vec2 uv = gl_FragCoord.xy * uPx;
+  vec2 v = texture2D(uState, uv).rg;
+  // Жидкость уносит след по ходу движения
+  vec2 back = uv - v * uDt * vec2(1.0 / uAspect, 1.0) * 0.5;
+  vec2 c = texture2D(uState, back).rg;
+  vec2 nb = texture2D(uState, back + vec2(uPx.x, 0.0)).rg + texture2D(uState, back - vec2(uPx.x, 0.0)).rg
+          + texture2D(uState, back + vec2(0.0, uPx.y)).rg + texture2D(uState, back - vec2(0.0, uPx.y)).rg;
+  // Немного размываем — разрез расплывается
+  vec2 nv = mix(c, nb * 0.25, 0.3) * uDecay;
+  // Узкая кисть вдоль пути курсора за кадр
+  vec2 k = vec2(uAspect, 1.0);
+  vec2 pa = uv * k - uA * k;
+  vec2 ba = (uB - uA) * k;
+  float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+  float d = length(pa - ba * t);
+  float m = exp(-d * d / 0.0007);
+  nv = mix(nv, uVel, m);
+  gl_FragColor = vec4(nv, 0.0, 1.0);
+}
+`;
+
+function createTrail(gl: WebGLRenderingContext, build: (f: string) => WebGLProgram | null) {
+  const half = gl.getExtension('OES_texture_half_float');
+  const full = half ? null : gl.getExtension('OES_texture_float');
+  if (!half && !full) return null;
+  const type = half ? half.HALF_FLOAT_OES : gl.FLOAT;
+  const linear = !!gl.getExtension(half ? 'OES_texture_half_float_linear' : 'OES_texture_float_linear');
+  const prog = build(TRAIL);
+  if (!prog) return null;
+  const W = 256, H = 160;
+  const tex: WebGLTexture[] = [];
+  const fbo: WebGLFramebuffer[] = [];
+  for (let i = 0; i < 2; i++) {
+    const t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, linear ? gl.LINEAR : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, linear ? gl.LINEAR : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, type, null);
+    const f = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return null;
+    }
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    tex.push(t);
+    fbo.push(f);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const u = (n: string) => gl.getUniformLocation(prog, n);
+  const uPx = u('uPx'), uAspect = u('uAspect'), uA = u('uA'), uB = u('uB');
+  const uVel = u('uVel'), uDt = u('uDt'), uDecay = u('uDecay');
+  gl.useProgram(prog);
+  gl.uniform1i(u('uState'), 0);
+  let cur = 0;
+  return {
+    step(ax: number, ay: number, bx: number, by: number, vx: number, vy: number, dt: number, aspect: number) {
+      gl.useProgram(prog);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[1 - cur]);
+      gl.viewport(0, 0, W, H);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex[cur]);
+      gl.uniform2f(uPx, 1 / W, 1 / H);
+      gl.uniform1f(uAspect, aspect);
+      gl.uniform2f(uA, ax, ay);
+      gl.uniform2f(uB, bx, by);
+      gl.uniform2f(uVel, vx, vy);
+      gl.uniform1f(uDt, dt);
+      gl.uniform1f(uDecay, Math.pow(0.975, dt * 60)); // след затягивается примерно за секунду
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      cur = 1 - cur;
+    },
+    texture: () => tex[cur],
+  };
+}
 
 export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement): boolean {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
@@ -146,10 +238,9 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   const uRes = u('uRes');
   const uTime = u('uTime');
   const uPulse = u('uPulse');
-  const uMouse = u('uMouse');
-  const uMouseV = u('uMouseV');
-  const uMouseA = u('uMouseA');
+  const uTrailOn = u('uTrailOn');
   gl.useProgram(program);
+  gl.uniform1i(u('uTrail'), 0);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -166,21 +257,27 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   resize();
   new ResizeObserver(resize).observe(canvas);
 
-  /* ---------- Курсор (только мышь): всё сглажено, чтобы движение было плавным ---------- */
-  let tx = 0, ty = 0; // где курсор сейчас (единицы высоты)
-  let mx = 0, my = 0, vx = 0, vy = 0, act = 0, seen = false, moved = 0;
-  if (!coarse && !reduced) {
+  /* ---------- След курсора (только мышь) ---------- */
+  const trail = !coarse && !reduced ? createTrail(gl, build) : null;
+  canvas.toggleAttribute('data-trail', !!trail);
+  // Позиции в долях холста (0..1), y снизу вверх
+  let tx = -1, ty = -1, ax = -1, ay = -1;
+  if (trail) {
     area.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
-      tx = (e.clientX - r.left) / r.height;
+      tx = (e.clientX - r.left) / r.width;
       ty = (r.bottom - e.clientY) / r.height;
-      if (!seen) {
-        mx = tx;
-        my = ty;
-        seen = true;
+      if (ax < 0) {
+        ax = tx;
+        ay = ty;
       }
-      moved = performance.now();
     });
+    area.addEventListener('pointerleave', () => (ax = tx = -1));
+  } else {
+    // Пустой след, чтобы шейдеру было что читать
+    const blank = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, blank);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   let p = 0;
@@ -188,24 +285,29 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   const draw = (time: number) => {
     const dt = Math.min(0.05, Math.max(0.001, (time - prev) / 1000));
     prev = time;
-    if (seen) {
-      const k = 1 - Math.exp(-dt * 6); // плавное догоняние курсора
-      const nx = mx + (tx - mx) * k;
-      const ny = my + (ty - my) * k;
-      const kv = 1 - Math.exp(-dt * 4);
-      vx += ((nx - mx) / dt - vx) * kv;
-      vy += ((ny - my) / dt - vy) * kv;
-      mx = nx;
-      my = ny;
-      // Сила растёт, пока мышь двигается, и медленно уходит в покое
-      const active = time - moved < 120;
-      act += ((active ? 1 : 0) - act) * (1 - Math.exp(-dt * (active ? 3 : 1.2)));
+    if (trail) {
+      const aspect = w / h;
+      let bx = ax, by = ay, vx = 0, vy = 0;
+      if (tx >= 0) {
+        // Лёгкое сглаживание — линия разреза ровная, без рывков
+        bx = ax + (tx - ax) * 0.6;
+        by = ay + (ty - ay) * 0.6;
+        const cap = 3;
+        vx = Math.max(-cap, Math.min(cap, ((bx - ax) * aspect) / dt));
+        vy = Math.max(-cap, Math.min(cap, (by - ay) / dt));
+      }
+      // Без движения кисть не пишет: ставим её за пределы поля
+      const still = Math.hypot(vx, vy) < 0.02;
+      trail.step(still ? -9 : ax, still ? -9 : ay, still ? -9 : bx, still ? -9 : by, vx, vy, dt, aspect);
+      ax = bx;
+      ay = by;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(program);
+      gl.bindTexture(gl.TEXTURE_2D, trail.texture());
     }
     gl.viewport(0, 0, w, h);
     gl.uniform2f(uRes, w, h);
-    gl.uniform2f(uMouse, mx, my);
-    gl.uniform2f(uMouseV, Math.max(-2, Math.min(2, vx)), Math.max(-2, Math.min(2, vy)));
-    gl.uniform1f(uMouseA, act);
+    gl.uniform1f(uTrailOn, trail ? 1 : 0);
     // Вспышка быстро нарастает и плавно гаснет
     const target = pulse();
     p = target > p ? p + (target - p) * 0.6 : p * 0.9;

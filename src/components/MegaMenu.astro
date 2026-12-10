@@ -53,8 +53,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
             socials.map((s) => (
               <li data-mm-item>
                 <a class="ulink" href={s.href} target="_blank" rel="noopener">
-                  <span class="ulink__text">{s.label}</span>
                   <Fragment set:html={right} />
+                  <span class="ulink__text">{s.label}</span>
                 </a>
               </li>
             ))
@@ -70,7 +70,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
             ))
           }
         </p>
-        <a class="mm__direct ulink ulink--touch-arrow" href="https://t.me/nkdemenko" target="_blank" rel="noopener" data-mm-item>
+        <a class="mm__direct ulink ulink--cta" href="https://t.me/nkdemenko" target="_blank" rel="noopener" data-mm-item>
           <span class="ulink__text">Написать в Telegram</span>
           <Fragment set:html={right} />
         </a>

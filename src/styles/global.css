@@ -174,17 +174,19 @@ html.menu-open body {
   }
 }
 
-/* ---------- Ссылка со стрелкой и линией ----------
-   При наведении: снизу прорисовывается линия (слева направо), справа выезжает стрелка →.
-   Разметка: <a class="ulink"><span class="ulink__text">Текст</span><svg class="ulink__arrow">…</svg></a> */
+/* ---------- Ссылки со стрелкой и линией ----------
+   .ulink — стрелка появляется слева, текст плавно сдвигается вправо, снизу прорисовывается линия.
+   .ulink--cta — стрелка видна всегда справа; при наведении линия + стрелка чуть уходит вправо.
+   Разметка: <a class="ulink"><svg class="ulink__arrow">…</svg><span class="ulink__text">Текст</span></a> */
 .ulink {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.45em;
 }
 
 .ulink__text {
   position: relative;
+  transition: transform 400ms var(--ease-out);
 }
 
 .ulink__text::after {
@@ -201,14 +203,26 @@ html.menu-open body {
 }
 
 .ulink__arrow {
+  position: absolute;
+  left: 0;
   width: 0.72em;
   height: 0.72em;
-  flex: none;
   opacity: 0;
-  transform: translateX(-8px);
+  transform: translateX(-6px);
   transition:
     opacity 200ms ease,
-    transform 350ms var(--ease-out);
+    transform 400ms var(--ease-out);
+}
+
+.ulink--cta {
+  gap: 0.45em;
+}
+
+.ulink--cta .ulink__arrow {
+  position: static;
+  order: 1;
+  opacity: 1;
+  transform: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -217,16 +231,16 @@ html.menu-open body {
     transform-origin: left;
   }
 
+  .ulink:not(.ulink--cta):hover .ulink__text {
+    transform: translateX(1.1em);
+  }
+
   .ulink:hover .ulink__arrow {
     opacity: 1;
     transform: none;
   }
-}
 
-/* На телефоне наведения нет — стрелка у таких ссылок видна сразу */
-@media (hover: none) {
-  .ulink--touch-arrow .ulink__arrow {
-    opacity: 1;
-    transform: none;
+  .ulink--cta:hover .ulink__arrow {
+    transform: translateX(5px);
   }
 }

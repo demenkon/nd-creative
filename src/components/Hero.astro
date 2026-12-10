@@ -3,13 +3,14 @@
  * Первый экран.
  * Карточка со скруглёнными углами, внутри — живой фон (WebGL: жидкий чёрный металл, курсор оставляет
  * небольшую рябь, в такт музыке блики вспыхивают).
- * Композиция: вверху подпись в скобках и огромный заголовок слева, текст и кнопки справа;
- * внизу — линия, строка моно-подписей и белое NIKITA DEMENKO на всю ширину.
+ * Композиция: вверху подпись и заголовок слева; справа текст и кнопки — верх текста на уровне
+ * верха заголовка, кнопки на уровне его низа. Внизу — линия, строка моно-подписей
+ * и белое NK DEMENKO на всю ширину.
  */
 import { NAME, stats } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const words = ['Nikita', 'Demenko'];
+const words = ['NK', 'DEMENKO'];
 ---
 
 <section class="hero" id="top" data-hero>
@@ -32,9 +33,8 @@ const words = ['Nikita', 'Demenko'];
 
       <div class="hero__side" data-intro>
         <p>
-          <strong>Сайты, интернет-магазины и айдентика для бизнеса, которому нужны заявки и продажи.</strong>
-          Веду проект целиком: стратегия, структура, дизайн, разработка и запуск. Вы общаетесь напрямую
-          с тем, кто делает, и получаете готовый результат под ключ.
+          <strong>Сайты, магазины и айдентика для бизнеса, которому нужны заявки и продажи.</strong>{' '}
+          Веду проект сам — от стратегии до запуска.
         </p>
         <div class="hero__ctas">
           <a class="pill pill--light" href="#contact">
@@ -266,14 +266,25 @@ const words = ['Nikita', 'Demenko'];
   .hero__top {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
-    align-items: end;
-    gap: 48px;
+    /* размер заголовка — от него считаем выравнивание правой колонки */
+    --t: clamp(36px, 5.6vw, 104px);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+    grid-template-areas:
+      'kicker .'
+      'title side';
+    align-content: end;
+    column-gap: 48px;
     /* место под плашку шапки */
     padding-top: calc(clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
   }
 
+  /* Подпись и заголовок — прямые ячейки сетки, чтобы правая колонка равнялась по заголовку */
+  .hero__lead {
+    display: contents;
+  }
+
   .hero__kicker {
+    grid-area: kicker;
     margin: 0 0 clamp(16px, 2vh, 24px);
     font-size: 13px;
     text-transform: uppercase;
@@ -282,8 +293,10 @@ const words = ['Nikita', 'Demenko'];
   }
 
   .hero__title {
+    grid-area: title;
+    align-self: start;
     margin: 0;
-    font-size: clamp(36px, 5.2vw, 96px);
+    font-size: var(--t);
     font-weight: 700;
     line-height: 0.94;
     letter-spacing: -0.03em;
@@ -303,20 +316,27 @@ const words = ['Nikita', 'Demenko'];
     display: block;
   }
 
+  /* Текст наверху, кнопки внизу; нижний отступ = расстояние от низа строки до базовой линии
+     заголовка, чтобы низ кнопок совпал с низом букв */
   .hero__side {
-    padding-bottom: 0.4em;
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: calc(var(--t) * 0.1);
   }
 
   .hero__side p {
-    margin: 0 0 24px;
+    margin: 0;
+    max-width: 30em;
     font-size: clamp(16px, 1.2vw, 19px);
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--grey-1);
+    text-wrap: pretty;
   }
 
   .hero__side strong {
-    display: block;
-    margin-bottom: 10px;
     font-weight: 500;
     color: var(--white);
   }
@@ -356,12 +376,12 @@ const words = ['Nikita', 'Demenko'];
     position: relative;
     display: flex;
     justify-content: space-between;
-    column-gap: 0.22em;
-    margin: 0 0 -0.04em;
+    column-gap: 0.24em;
+    margin: 0 0 0.01em;
     font-size: 15vw;
     font-weight: 700;
-    line-height: 0.84;
-    letter-spacing: -0.05em;
+    line-height: 0.8;
+    letter-spacing: -0.045em;
     white-space: nowrap;
     color: var(--white);
     will-change: transform;
@@ -398,8 +418,20 @@ const words = ['Nikita', 'Demenko'];
   @media (max-width: 899px) {
     .hero__top {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'kicker'
+        'title'
+        'side';
       gap: 20px;
       padding-top: calc(8px + 60px + 28px);
+    }
+
+    .hero__side {
+      padding-bottom: 0;
+    }
+
+    .hero__side p {
+      margin-top: 0;
     }
 
     .hero__title {
@@ -407,9 +439,6 @@ const words = ['Nikita', 'Demenko'];
       white-space: normal;
     }
 
-    .hero__side p {
-      margin-bottom: 20px;
-    }
 
     .hero__ctas .pill {
       flex: 1 1 auto;

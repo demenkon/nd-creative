@@ -35,7 +35,7 @@ export function getPlayer(): Promise<Player> {
   return instance;
 }
 
-/** 0..1 — «удар» бочки прямо сейчас. Фон и свет на 3D-буквах бьют в такт. */
+/** 0..1 — «удар» бочки прямо сейчас. Блики фона вспыхивают в такт. */
 export function pulse(): number {
   return pulseFn();
 }

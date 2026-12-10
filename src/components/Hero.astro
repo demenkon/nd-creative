@@ -1,16 +1,15 @@
 ---
 /**
  * Первый экран.
- * Карточка со скруглёнными углами, внутри — живой фон (WebGL, медленно течёт, дышит в такт музыке),
- * заголовок капсом, цифры и огромное NIKITA DEMENKO в настоящем 3D из камня (scripts/name3d.ts).
- * Текст имени остаётся в вёрстке невидимым: по нему считается место под 3D и его читают поисковики.
+ * Карточка со скруглёнными углами, внутри — живой фон (WebGL: жидкий чёрный металл, курсор оставляет
+ * небольшую рябь, в такт музыке блики вспыхивают).
+ * Композиция: вверху подпись в скобках и огромный заголовок слева, текст и кнопки справа;
+ * внизу — линия, строка моно-подписей и белое NIKITA DEMENKO на всю ширину.
  */
 import { NAME, stats } from '../data/site';
-import glyphs from '../assets/hero/name-glyphs.json';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-// Ширина слов берётся из тех же контуров, что и 3D, — чтобы вёрстка и 3D совпадали до пикселя
-const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
+const words = ['NIKITA', 'DEMENKO'];
 ---
 
 <section class="hero" id="top" data-hero>
@@ -22,12 +21,14 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
       <div class="hero__grain"></div>
     </div>
 
-
-    <div class="hero__main">
-      <h1 class="hero__title">
-        <span class="hero__line"><span data-line>Дизайн, который</span></span>
-        <span class="hero__line"><span data-line>работает.</span></span>
-      </h1>
+    <div class="hero__top">
+      <div class="hero__lead">
+        <p class="hero__kicker mono" data-intro>[ Веб-дизайн и разработка ]</p>
+        <h1 class="hero__title">
+          <span class="hero__line"><span data-line>Дизайн, который</span></span>
+          <span class="hero__line"><span data-line>работает.</span></span>
+        </h1>
+      </div>
 
       <div class="hero__side" data-intro>
         <p>
@@ -48,22 +49,24 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
       {
         stats.map((s) => (
           <span>
-            <b>{s.value}</b> {s.label}
+            {s.value} {s.label}
           </span>
         ))
       }
+      <a class="hero__scroll" href="#work">(Скролл ↓)</a>
     </div>
 
     <p class="hero__name" data-name>
       <span class="sr-only">{NAME}</span>
       {
         words.map((w) => (
-          <span class="hero__word" aria-hidden="true" style={`width: ${w.width}em`}>
-            {w.text}
+          <span class="hero__word" aria-hidden="true">
+            {[...w].map((c) => (
+              <span class="ch">{c}</span>
+            ))}
           </span>
         ))
       }
-      <canvas class="hero__name3d" data-name3d aria-hidden="true"></canvas>
     </p>
   </div>
 </section>
@@ -75,13 +78,10 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
   const card = document.querySelector<HTMLElement>('[data-hero-card]');
   const nameEl = document.querySelector<HTMLElement>('[data-name]');
   const bgCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
-  const nameCanvas = document.querySelector<HTMLCanvasElement>('[data-name3d]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-  const loading = document.documentElement.classList.contains('is-loading');
 
-  /* ---------- 1. Место под имя на всю ширину ---------- */
-  let onFit: (() => void) | null = null;
+  /* ---------- 1. Имя на всю ширину ---------- */
   function fitName() {
     if (!nameEl) return;
     const words = [...nameEl.querySelectorAll<HTMLElement>('.hero__word')];
@@ -92,19 +92,24 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     const widths = words.map((w) => w.getBoundingClientRect().width);
     const gap = parseFloat(getComputedStyle(nameEl).columnGap) || 0;
     const widest = twoLines ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0) + gap;
-    nameEl.style.fontSize = `${Math.floor(((100 * avail) / widest) * 0.99 * 10) / 10}px`;
-    onFit?.();
+    nameEl.style.fontSize = `${Math.floor(((100 * avail) / widest) * 0.995 * 10) / 10}px`;
   }
 
-  /* ---------- 2. Появление текста после загрузочного экрана ---------- */
+  /* ---------- 2. Появление после загрузочного экрана ---------- */
   function intro() {
     if (reduced) return;
     const anim = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) =>
       el.animate(frames, { fill: 'both', easing: EASE_OUT, ...opts });
+    document.querySelectorAll('.hero .ch').forEach((ch, i) =>
+      anim(ch, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+        duration: 1200,
+        delay: 150 + i * 45,
+      }),
+    );
     document.querySelectorAll('[data-line]').forEach((line, i) =>
       anim(line, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
         duration: 1100,
-        delay: 350 + i * 120,
+        delay: 450 + i * 120,
       }),
     );
     document.querySelectorAll('.hero [data-intro]').forEach((el, i) =>
@@ -139,26 +144,6 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     update();
   }
 
-  /* ---------- 4. 3D-имя: грузим параллельно с загрузочным экраном ---------- */
-  const name3d =
-    nameEl && nameCanvas && hero
-      ? import('../scripts/name3d')
-          .then(({ startName3D }) => startName3D(nameCanvas, nameEl, hero))
-          .catch(() => null)
-      : Promise.resolve(null);
-
-  name3d.then((ctl) => {
-    if (!ctl) {
-      nameEl?.setAttribute('data-no3d', '');
-      return;
-    }
-    nameEl?.setAttribute('data-3d', '');
-    onFit = () => ctl.layout();
-    ctl.layout();
-    // Буквы вырастают сразу, если загрузочный экран уже ушёл
-    if (!document.documentElement.classList.contains('is-loading')) ctl.intro();
-  });
-
   /* ---------- Запуск ---------- */
   fitName();
   addEventListener('resize', fitName);
@@ -166,15 +151,8 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
   scrollFx();
   if (bgCanvas && hero && startHeroBackground(bgCanvas, hero)) card?.setAttribute('data-gl', '');
 
-  if (loading) {
-    addEventListener(
-      'loader:exit',
-      () => {
-        intro();
-        name3d.then((ctl) => ctl?.intro());
-      },
-      { once: true },
-    );
+  if (document.documentElement.classList.contains('is-loading')) {
+    addEventListener('loader:exit', intro, { once: true });
   } else {
     intro();
   }
@@ -186,17 +164,17 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     position: sticky;
     top: 0;
     height: 100svh;
-    min-height: 600px;
+    min-height: 640px;
     z-index: 0;
   }
 
   .hero__card {
-    --pad-x: var(--gutter);
+    --pad-x: clamp(20px, 2.6vw, 44px);
     position: absolute;
     inset: var(--inset);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: auto 1fr auto;
     padding: 0 var(--pad-x);
     border-radius: var(--radius);
     overflow: hidden;
@@ -276,14 +254,6 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     }
   }
 
-  /* Низ карточки темнее — имя из камня контрастнее на фоне */
-  .hero__bg::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 38%);
-  }
-
   .hero__grain {
     position: absolute;
     inset: 0;
@@ -291,24 +261,33 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-    /* ---------- Заголовок и текст ---------- */
-  .hero__main {
+  /* ---------- Верх: подпись, заголовок, текст ---------- */
+  .hero__top {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
     align-items: end;
     gap: 48px;
-    padding: 120px 0 36px;
-    align-self: end;
+    /* место под плашку шапки */
+    padding-top: calc(clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
+  }
+
+  .hero__kicker {
+    margin: 0 0 clamp(16px, 2vh, 24px);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--grey-1);
   }
 
   .hero__title {
     margin: 0;
-    font-size: clamp(40px, 6.2vw, 108px);
+    font-size: clamp(40px, 6vw, 112px);
     font-weight: 700;
-    line-height: 0.96;
-    letter-spacing: -0.02em;
+    line-height: 0.94;
+    letter-spacing: -0.03em;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   /* Запас сверху и снизу, чтобы маска появления не срезала «й» и хвосты «р», «д» */
@@ -323,9 +302,13 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     display: block;
   }
 
+  .hero__side {
+    padding-bottom: 0.4em;
+  }
+
   .hero__side p {
     margin: 0 0 24px;
-    font-size: clamp(16px, 1.25vw, 19px);
+    font-size: clamp(16px, 1.25vw, 20px);
     line-height: 1.45;
     color: var(--grey-1);
   }
@@ -336,74 +319,61 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     gap: 10px;
   }
 
-  /* ---------- Строка с цифрами ---------- */
+  /* ---------- Строка под линией ---------- */
   .hero__bar {
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, auto) 1fr;
-    gap: clamp(24px, 6vw, 96px);
-    padding: 16px 0;
-    border-top: 1px solid var(--line);
-    color: var(--grey-1);
-  }
-
-  .hero__bar b {
-    color: var(--white);
-    font-weight: 500;
+    align-self: end;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0 clamp(8px, 1.4vh, 16px);
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
   .hero__scroll {
-    justify-self: end;
+    transition: opacity 200ms ease;
   }
 
-  /* ---------- Огромное 3D-имя ---------- */
+  @media (hover: hover) and (pointer: fine) {
+    .hero__scroll:hover {
+      opacity: 0.6;
+    }
+  }
+
+  /* ---------- Огромное имя ---------- */
   .hero__name {
     position: relative;
     display: flex;
     justify-content: space-between;
-    column-gap: 0.25em;
-    margin: 0 0 clamp(6px, 1vw, 16px);
+    column-gap: 0.22em;
+    margin: 0 0 -0.04em;
     font-size: 15vw;
-    font-weight: 800;
-    line-height: 0.8;
-    letter-spacing: 0;
-    font-optical-sizing: none;
+    font-weight: 700;
+    line-height: 0.86;
+    letter-spacing: -0.045em;
     white-space: nowrap;
+    color: var(--white);
     will-change: transform;
   }
 
   .hero__name[data-two-lines] {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.06em;
+    gap: 0;
   }
 
   .hero__word {
-    display: inline-block;
+    display: inline-flex;
     flex-shrink: 0;
-    padding-top: 0.04em;
-    color: transparent;
+    overflow: hidden;
+    padding: 0.02em 0.04em 0.06em 0;
   }
 
-  /* 3D-холст шире и выше блока имени: место под наклон букв и их подъём снизу */
-  .hero__name3d {
-    position: absolute;
-    top: -0.45em;
-    right: -0.15em;
-    bottom: -0.25em;
-    left: -0.15em;
-    width: calc(100% + 0.3em);
-    height: calc(100% + 0.7em);
-    pointer-events: none;
-  }
-
-  /* Если 3D недоступно — обычный светлый текст */
-  .hero__name[data-no3d] .hero__word {
-    color: var(--white);
-  }
-
-  .hero__name[data-no3d] .hero__name3d {
-    display: none;
+  .hero__word .ch {
+    display: inline-block;
   }
 
   /* Пока идёт загрузка — элементы первого экрана скрыты, их покажет анимация появления */
@@ -411,20 +381,22 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     opacity: 0;
   }
 
-  :global(html.is-loading) .hero [data-line] {
+  :global(html.is-loading) .hero [data-line],
+  :global(html.is-loading) .hero .ch {
     transform: translateY(110%);
   }
 
-  /* ---------- Телефон ---------- */
+  /* ---------- Планшет и телефон ---------- */
   @media (max-width: 899px) {
-    .hero__main {
+    .hero__top {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
-      padding: 96px 0 24px;
+      padding-top: calc(8px + 60px + 40px);
     }
 
     .hero__title {
-      font-size: clamp(34px, 10.4vw, 60px);
+      font-size: clamp(34px, 10.4vw, 64px);
+      white-space: normal;
     }
 
     .hero__side p {
@@ -434,26 +406,26 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     .hero__ctas .pill {
       flex: 1 1 auto;
       justify-content: space-between;
-      height: 48px;
     }
 
     .hero__bar {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      padding: 12px 0;
+      flex-wrap: wrap;
       font-size: 11px;
-    }
-
-    .hero__bar b {
-      display: block;
-      margin-bottom: 2px;
-      font-family: var(--font-sans);
-      font-size: 22px;
-      letter-spacing: -0.02em;
+      gap: 8px 16px;
     }
 
     .hero__scroll {
       display: none;
+    }
+
+    .hero__name {
+      margin-bottom: 0.03em;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hero__ctas .pill--ghost {
+      justify-content: center;
     }
   }
 
@@ -471,12 +443,6 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
       inset: auto;
       margin: var(--inset);
       min-height: calc(100svh - var(--inset) * 2);
-    }
-  }
-
-  @media (max-width: 520px) {
-      .hero__ctas .pill--ghost {
-      justify-content: center;
     }
   }
 

@@ -1,15 +1,14 @@
 ---
 /**
- * Шапка.
- * Вверху страницы: логотип, подпись, язык и «Меню».
- * После скролла: остаются только надпись ND Creative слева и круглая кнопка меню справа.
- * Справа: капсула с музыкой, язык и «Меню». Язык виден всегда — и после скролла, и на телефоне.
- * mix-blend-mode: difference — на чёрном шапка белая, на белом чёрная.
+ * Шапка — тёмная скруглённая плашка поверх первого экрана.
+ * Слева логотип, по центру навигация (моно, капсом), справа музыка, язык и «Меню».
+ * После скролла плашка остаётся: знак логотипа уходит, надпись ND Creative сдвигается на его место,
+ * у меню пропадает подпись. Язык виден всегда — и после скролла, и на телефоне.
  */
 import Logo from './Logo.astro';
 import LangSwitch from './LangSwitch.astro';
 import HeaderPlayer from './HeaderPlayer.astro';
-import { NAME } from '../data/site';
+import { nav } from '../data/site';
 ---
 
 <div class="hdr-sentinel" data-header-sentinel aria-hidden="true"></div>
@@ -19,21 +18,14 @@ import { NAME } from '../data/site';
     <Logo class="hdr__logo" />
   </a>
 
-  <p class="hdr__meta mono">
-    <span>{NAME}</span>
-    <span class="hdr__meta-muted">Веб-дизайн и разработка</span>
-  </p>
+  <nav class="hdr__nav mono" aria-label="Основная навигация">
+    {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+  </nav>
 
   <div class="hdr__actions">
     <HeaderPlayer />
     <LangSwitch />
-    <button
-      class="hdr__menu"
-      type="button"
-      aria-expanded="false"
-      aria-controls="megamenu"
-      data-menu-open
-    >
+    <button class="hdr__menu" type="button" aria-expanded="false" aria-controls="megamenu" data-menu-open>
       <span class="hdr__menu-label">Меню</span>
       <span class="hdr__round" aria-hidden="true">
         <i></i><i></i>
@@ -64,21 +56,23 @@ import { NAME } from '../data/site';
   }
 
   .hdr {
-    --pad: calc(var(--inset) + var(--gutter));
+    --edge: calc(var(--inset) + clamp(8px, 1vw, 14px));
     position: fixed;
-    inset: 0 0 auto 0;
+    top: var(--edge);
+    left: var(--edge);
+    right: var(--edge);
     z-index: 50;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: calc(var(--inset) + 18px) var(--pad) 0;
+    height: 68px;
+    padding: 0 10px 0 clamp(14px, 1.6vw, 22px);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: 16px;
+    background: rgb(12 13 14 / 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
     color: #fff;
-    mix-blend-mode: difference;
-    pointer-events: none;
-  }
-
-  .hdr > * {
-    pointer-events: auto;
   }
 
   .hdr__brand {
@@ -88,12 +82,12 @@ import { NAME } from '../data/site';
   }
 
   .hdr__logo {
-    --u: 0.2px;
+    --u: 0.18px;
   }
 
   @media (min-width: 1024px) {
     .hdr__logo {
-      --u: 0.23px;
+      --u: 0.2px;
     }
   }
 
@@ -102,31 +96,40 @@ import { NAME } from '../data/site';
     opacity: 0;
   }
 
-  .hdr__meta {
+  .hdr__nav {
     justify-self: center;
     display: flex;
-    gap: 28px;
-    margin: 0;
-    transition:
-      opacity 300ms var(--ease-out),
-      transform 400ms var(--ease-out);
+    gap: clamp(20px, 2.4vw, 40px);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
   }
 
-  .hdr__meta-muted {
-    opacity: 0.55;
+  .hdr__nav a {
+    transition: opacity 200ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hdr__nav:hover a {
+      opacity: 0.5;
+    }
+
+    .hdr__nav a:hover {
+      opacity: 1;
+    }
   }
 
   .hdr__actions {
     justify-self: end;
     display: flex;
     align-items: center;
-    gap: clamp(12px, 2vw, 28px);
+    gap: clamp(8px, 1.4vw, 20px);
   }
 
   .hdr__menu {
     display: inline-flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
   }
 
   .hdr__menu-label {
@@ -143,7 +146,7 @@ import { NAME } from '../data/site';
     place-items: center;
     width: 48px;
     height: 48px;
-    border-radius: 50%;
+    border-radius: 12px;
     background: #fff;
     transition: transform 160ms var(--ease-out);
   }
@@ -179,18 +182,10 @@ import { NAME } from '../data/site';
     }
   }
 
-  /* Свёрнутая шапка: знак и подписи уходят, надпись ND Creative сдвигается на место знака */
-  .hdr[data-collapsed] .hdr__meta,
+  /* Свёрнутая шапка: знак логотипа уходит, надпись ND Creative сдвигается на его место */
   .hdr[data-collapsed] .hdr__menu-label {
     opacity: 0;
     pointer-events: none;
-  }
-
-  .hdr[data-collapsed] .hdr__meta {
-    transform: translateY(-8px);
-  }
-
-  .hdr[data-collapsed] .hdr__menu-label {
     transform: translateX(8px);
   }
 
@@ -203,13 +198,23 @@ import { NAME } from '../data/site';
     transform: translateX(calc(-215.98 * var(--u)));
   }
 
-  @media (max-width: 899px) {
+  @media (max-width: 1100px) {
     .hdr {
       grid-template-columns: 1fr auto;
-      padding-top: calc(var(--inset) + 12px);
     }
 
-    .hdr__meta,
+    .hdr__nav {
+      display: none;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .hdr {
+      height: 60px;
+      padding-left: 14px;
+      border-radius: 14px;
+    }
+
     .hdr__menu-label {
       display: none;
     }
@@ -219,8 +224,12 @@ import { NAME } from '../data/site';
     }
 
     .hdr__round {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
+    }
+
+    .hdr__logo {
+      --u: 0.16px;
     }
   }
 </style>

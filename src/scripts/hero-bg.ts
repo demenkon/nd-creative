@@ -7,7 +7,7 @@
  * поверхности и отражаем в ней мягкую студию — получаются блики как на жидком металле.
  * Курсор ведёт по глади, как палец по воде: волны плавно расходятся кругами, складываются
  * и затухают. Это настоящая маленькая симуляция воды (уравнение волны на видеокарте,
- * сетка ~256 точек) — только для мыши; на телефоне — просто течение.
+ * сетка 384 точки, волна гаснет в небольшом радиусе вокруг курсора) — только для мыши; на телефоне — просто течение.
  * Когда играет музыка, блики чуть вспыхивают в такт бочке.
  *
  * Чтобы не тормозить:
@@ -129,13 +129,13 @@ void main() {
   vec4 s = texture2D(uState, uv);
   float n = texture2D(uState, uv + vec2(uPx.x, 0.0)).r + texture2D(uState, uv - vec2(uPx.x, 0.0)).r
           + texture2D(uState, uv + vec2(0.0, uPx.y)).r + texture2D(uState, uv - vec2(0.0, uPx.y)).r;
-  float h = (n * 0.5 - s.g) * 0.99;
+  float h = (n * 0.5 - s.g) * 0.955;
   vec2 k = vec2(uAspect, 1.0);
   vec2 pa = uv * k - uA * k;
   vec2 ba = (uB - uA) * k;
   float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
   float d = length(pa - ba * t);
-  h -= uForce * exp(-d * d * 900.0);
+  h -= uForce * exp(-d * d * 6000.0);
   gl_FragColor = vec4(h, s.r, 0.0, 1.0);
 }
 `;
@@ -227,7 +227,7 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
         bx += (tx - bx) * 0.35;
         by += (ty - by) * 0.35;
         const move = Math.hypot((bx - ax) * (w / h), by - ay);
-        force = Math.min(0.12, move * 6);
+        force = Math.min(0.25, move * 14);
       }
       water.step(ax, ay, bx, by, force, w / h);
       water.step(bx, by, bx, by, 0, w / h);
@@ -286,8 +286,8 @@ function createWater(gl: WebGLRenderingContext, build: (frag: string) => WebGLPr
   const linear = gl.getExtension('OES_texture_half_float_linear') || gl.getExtension('OES_texture_float_linear');
   const prog = build(SIM);
   if (!prog || (!half && !full)) return null;
-  const W = 256;
-  const H = 160;
+  const W = 384;
+  const H = 240;
 
   const make = (type: number) => {
     const tex = gl.createTexture()!;

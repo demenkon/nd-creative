@@ -133,14 +133,21 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       await Promise.all([pageReady, wait(350)]);
       dispatchEvent(new CustomEvent('loader:exit'));
 
-      // Логотип «садится» на своё место в шапке, а чёрный экран уезжает вверх
-      const target = document.querySelector('.hdr__logo');
+      // Знак логотипа «садится» на знак в шапке, надпись по пути растворяется
+      // (в шапке вместо «ND Creative» — знак + слово Creative), а чёрный экран уезжает вверх
+      const target = document.querySelector('.hdr__icon');
       const from = logo.getBoundingClientRect();
+      const icon = $('icon').getBoundingClientRect();
       const to = target ? target.getBoundingClientRect() : null;
       logo.style.transformOrigin = '0 0';
-      const fly = to
-        ? `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`
-        : 'translateY(-45vh) scale(0.3)';
+      let fly = 'translateY(-45vh) scale(0.3)';
+      if (to) {
+        const s = to.width / icon.width;
+        fly = `translate(${to.left - from.left - (icon.left - from.left) * s}px, ${to.top - from.top - (icon.top - from.top) * s}px) scale(${s})`;
+      }
+      for (const part of [$('nd'), $('creative')]) {
+        anim(part, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease' });
+      }
       anim(logo, [{ transform: 'translate(0, 0) scale(1)' }, { transform: fly }], {
         duration: 1000,
         easing: EASE_IN_OUT,

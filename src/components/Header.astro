@@ -2,10 +2,10 @@
 /**
  * Шапка — тёмная скруглённая плашка поверх первого экрана.
  * Слева логотип, по центру навигация (моно, капсом), справа музыка, язык и «Меню».
- * После скролла плашка остаётся: знак логотипа уходит, надпись ND Creative сдвигается на его место,
- * у меню пропадает подпись. Язык виден всегда — и после скролла, и на телефоне.
+ * Логотип в шапке: знак ND + слово «Creative» (Inter SemiBold) — всегда, и после скролла тоже.
+ * На телефоне — только знак. Подпись «Меню» и язык видны всегда.
  */
-import Logo from './Logo.astro';
+import paths from '../assets/brand/logo-paths.json';
 import LangSwitch from './LangSwitch.astro';
 import HeaderPlayer from './HeaderPlayer.astro';
 import { nav } from '../data/site';
@@ -15,7 +15,13 @@ import { nav } from '../data/site';
 
 <header class="hdr" data-header>
   <a class="hdr__brand" href="#top" aria-label="ND Creative — наверх">
-    <Logo class="hdr__logo" />
+    <span class="hdr__logo">
+      <svg class="hdr__icon" viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d={paths.iconRing}></path>
+        <path d={paths.iconNd}></path>
+      </svg>
+      <span class="hdr__word" aria-hidden="true">Creative</span>
+    </span>
   </a>
 
   <nav class="hdr__nav mono" aria-label="Основная навигация">
@@ -82,18 +88,30 @@ import { nav } from '../data/site';
   }
 
   .hdr__logo {
-    --u: 0.18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
   }
 
-  @media (min-width: 1024px) {
-    .hdr__logo {
-      --u: 0.2px;
-    }
+  .hdr__icon {
+    width: 31px;
+    height: auto;
   }
 
-  /* Пока идёт загрузка, логотип в шапке скрыт — на его место прилетит логотип загрузочного экрана */
-  :global(html.is-loading) .hdr__logo {
+  .hdr__word {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    transition: opacity 500ms ease 100ms;
+  }
+
+  /* Пока идёт загрузка, логотип в шапке скрыт: на место знака прилетит знак загрузочного экрана,
+     слово «Creative» мягко проявится после */
+  :global(html.is-loading) .hdr__icon,
+  :global(html.is-loading) .hdr__word {
     opacity: 0;
+    transition: none;
   }
 
   .hdr__nav {
@@ -203,22 +221,6 @@ import { nav } from '../data/site';
     }
   }
 
-  /* Свёрнутая шапка: знак логотипа уходит, надпись ND Creative сдвигается на его место */
-  .hdr[data-collapsed] .hdr__menu-label {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateX(8px);
-  }
-
-  .hdr[data-collapsed] :global(.logo__icon) {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  .hdr[data-collapsed] :global(.logo__word) {
-    transform: translateX(calc(-215.98 * var(--u)));
-  }
-
   @media (max-width: 1100px) {
     .hdr {
       grid-template-columns: 1fr auto;
@@ -249,8 +251,13 @@ import { nav } from '../data/site';
       height: 42px;
     }
 
-    .hdr__logo {
-      --u: 0.16px;
+    .hdr__icon {
+      width: 30px;
+    }
+
+    /* На телефоне — только знак */
+    .hdr__word {
+      display: none;
     }
   }
 </style>

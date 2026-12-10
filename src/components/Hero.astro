@@ -2,27 +2,19 @@
 /**
  * Первый экран.
  * Карточка со скруглёнными углами, внутри — живой фон (WebGL, медленно течёт, дышит в такт музыке),
- * заголовок, цифры и огромное NIKITA DEMENKO, все буквы которого вырезаны из одного камня.
- * Курсор работает как фонарик: подсвечивает камень.
+ * заголовок капсом, цифры и огромное NIKITA DEMENKO в настоящем 3D из камня (scripts/name3d.ts).
+ * Текст имени остаётся в вёрстке невидимым: по нему считается место под 3D и его читают поисковики.
  */
-import texAvif from '../assets/hero/stone-texture.avif';
-import texWebp from '../assets/hero/stone-texture.webp';
 import { NAME, stats } from '../data/site';
+import glyphs from '../assets/hero/name-glyphs.json';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-
-// Каждая буква берёт свой кусок камня — смещения фиксированные, чтобы картинка не «прыгала» между загрузками
-const offsets = [0.08, 0.62, 0.31, 0.9, 0.47, 0.18, 0.74, 0.39, 0.97, 0.12, 0.55, 0.83, 0.26];
-let n = 0;
-const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offsets[n++ % offsets.length] })));
+// Ширина слов берётся из тех же контуров, что и 3D, — чтобы вёрстка и 3D совпадали до пикселя
+const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
 ---
 
 <section class="hero" id="top" data-hero>
-  <div
-    class="hero__card"
-    data-hero-card
-    style={`--tex-avif: url("${texAvif.src}"); --tex-webp: url("${texWebp.src}")`}
-  >
+  <div class="hero__card" data-hero-card>
     <div class="hero__bg" aria-hidden="true">
       <div class="hero__light hero__light--a"></div>
       <div class="hero__light hero__light--b"></div>
@@ -30,11 +22,6 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
       <div class="hero__grain"></div>
     </div>
 
-    <div class="hero__top mono" data-intro>
-      <span><i class="hero__dot"></i>Веб-дизайн и разработка</span>
-      <span class="hero__top-mid">Сайты — магазины — бренды</span>
-      <span class="hero__top-end">Болгария · работаю удалённо</span>
-    </div>
 
     <div class="hero__main">
       <h1 class="hero__title">
@@ -70,16 +57,13 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     <p class="hero__name" data-name>
       <span class="sr-only">{NAME}</span>
       {
-        words.map((chars) => (
-          <span class="hero__word" aria-hidden="true">
-            {chars.map(({ c, k }) => (
-              <span class="ch" style={`--k: ${k}`}>
-                {c}
-              </span>
-            ))}
+        words.map((w) => (
+          <span class="hero__word" aria-hidden="true" style={`width: ${w.width}em`}>
+            {w.text}
           </span>
         ))
       }
+      <canvas class="hero__name3d" data-name3d aria-hidden="true"></canvas>
     </p>
   </div>
 </section>
@@ -90,13 +74,14 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const card = document.querySelector<HTMLElement>('[data-hero-card]');
   const nameEl = document.querySelector<HTMLElement>('[data-name]');
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
-  const chars = [...document.querySelectorAll<HTMLElement>('.hero__name .ch')];
+  const bgCanvas = document.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  const nameCanvas = document.querySelector<HTMLCanvasElement>('[data-name3d]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+  const loading = document.documentElement.classList.contains('is-loading');
 
-  /* ---------- 1. Имя на всю ширину ---------- */
+  /* ---------- 1. Место под имя на всю ширину ---------- */
+  let onFit: (() => void) | null = null;
   function fitName() {
     if (!nameEl) return;
     const words = [...nameEl.querySelectorAll<HTMLElement>('.hero__word')];
@@ -107,116 +92,30 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     const widths = words.map((w) => w.getBoundingClientRect().width);
     const gap = parseFloat(getComputedStyle(nameEl).columnGap) || 0;
     const widest = twoLines ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0) + gap;
-    nameEl.style.fontSize = `${Math.floor(((100 * avail) / widest) * 0.995 * 10) / 10}px`;
-
-    // Куда «пристать» плееру у верха страницы, чтобы не закрывать имя:
-    // над именем на десктопе, справа от короткого NIKITA на телефоне
-    const dockY = twoLines
-      ? words[0].getBoundingClientRect().bottom + scrollY
-      : nameEl.getBoundingClientRect().top + scrollY - 6;
-    document.documentElement.style.setProperty('--hero-dock-y', `${Math.round(dockY)}`);
-    dispatchEvent(new Event('hero:fit'));
-
-    // Запоминаем, где стоит каждая буква: свет фонарика считается от неё
-    const base = nameEl.getBoundingClientRect();
-    for (const ch of chars) {
-      const r = ch.getBoundingClientRect();
-      const t = getComputedStyle(ch).transform;
-      const shift = t && t !== 'none' ? new DOMMatrix(t).m42 : 0;
-      ch.style.setProperty('--ox', `${r.left - base.left}px`);
-      ch.style.setProperty('--oy', `${r.top - shift - base.top}px`);
-    }
+    nameEl.style.fontSize = `${Math.floor(((100 * avail) / widest) * 0.99 * 10) / 10}px`;
+    onFit?.();
   }
 
-  /* ---------- 2. Появление после загрузочного экрана ---------- */
+  /* ---------- 2. Появление текста после загрузочного экрана ---------- */
   function intro() {
     if (reduced) return;
     const anim = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) =>
       el.animate(frames, { fill: 'both', easing: EASE_OUT, ...opts });
-
-    chars.forEach((ch, i) =>
-      anim(ch, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
-        duration: 1300,
-        delay: 450 + i * 45,
-      }),
-    );
     document.querySelectorAll('[data-line]').forEach((line, i) =>
       anim(line, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
         duration: 1100,
-        delay: 650 + i * 120,
+        delay: 350 + i * 120,
       }),
     );
     document.querySelectorAll('.hero [data-intro]').forEach((el, i) =>
       anim(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], {
         duration: 900,
-        delay: 900 + i * 90,
+        delay: 650 + i * 90,
       }),
     );
   }
 
-  /* ---------- 3. Фонарик по камню ---------- */
-  function flashlight() {
-    if (!hero || !nameEl || reduced) return;
-    let tx = -9999, ty = -9999;
-    let x = tx, y = ty;
-    let power = 0, targetPower = 0;
-    let raf = 0;
-    let visible = true;
-    let t0 = performance.now();
-
-    const frame = (now: number) => {
-      raf = 0;
-      const r = nameEl.getBoundingClientRect();
-      if (!finePointer) {
-        // На телефоне свет сам медленно гуляет по буквам
-        const t = (now - t0) / 1000;
-        tx = r.width * (0.5 + 0.45 * Math.sin(t * 0.4));
-        ty = r.height * (0.5 + 0.3 * Math.sin(t * 0.9));
-        targetPower = 1;
-      }
-      if (x < -9000) {
-        x = tx;
-        y = ty;
-      }
-      x += (tx - x) * 0.14;
-      y += (ty - y) * 0.14;
-      power += (targetPower - power) * 0.08;
-      nameEl.style.setProperty('--mx', `${x}px`);
-      nameEl.style.setProperty('--my', `${y}px`);
-      nameEl.style.setProperty('--lr', `${(0.1 + power * 0.9) * r.height * 0.9}px`);
-
-      const settled = Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5 && Math.abs(targetPower - power) < 0.005;
-      if (visible && (!finePointer || !settled)) raf = requestAnimationFrame(frame);
-    };
-    const kick = () => {
-      if (!raf) raf = requestAnimationFrame(frame);
-    };
-
-    if (finePointer) {
-      hero.addEventListener('pointermove', (e) => {
-        const r = nameEl.getBoundingClientRect();
-        tx = e.clientX - r.left;
-        ty = e.clientY - r.top;
-        targetPower = 1;
-        kick();
-      });
-      hero.addEventListener('pointerleave', () => {
-        targetPower = 0;
-        kick();
-      });
-    }
-
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) {
-        t0 = performance.now() - 1000;
-        kick();
-      }
-    }).observe(hero);
-    kick();
-  }
-
-  /* ---------- 4. Скролл: карточка чуть уменьшается, имя уезжает ---------- */
+  /* ---------- 3. Скролл: карточка чуть уменьшается, имя уезжает ---------- */
   function scrollFx() {
     if (!card || !nameEl || reduced) return;
     let ticking = false;
@@ -240,21 +139,44 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     update();
   }
 
+  /* ---------- 4. 3D-имя: грузим параллельно с загрузочным экраном ---------- */
+  const name3d =
+    nameEl && nameCanvas && hero
+      ? import('../scripts/name3d')
+          .then(({ startName3D }) => startName3D(nameCanvas, nameEl, hero))
+          .catch(() => null)
+      : Promise.resolve(null);
+
+  name3d.then((ctl) => {
+    if (!ctl) {
+      nameEl?.setAttribute('data-no3d', '');
+      return;
+    }
+    nameEl?.setAttribute('data-3d', '');
+    onFit = () => ctl.layout();
+    ctl.layout();
+    // Буквы вырастают сразу, если загрузочный экран уже ушёл
+    if (!document.documentElement.classList.contains('is-loading')) ctl.intro();
+  });
+
   /* ---------- Запуск ---------- */
   fitName();
   addEventListener('resize', fitName);
   document.fonts?.ready.then(fitName);
   scrollFx();
-  if (canvas && hero && startHeroBackground(canvas, hero)) card?.setAttribute('data-gl', '');
+  if (bgCanvas && hero && startHeroBackground(bgCanvas, hero)) card?.setAttribute('data-gl', '');
 
-  const start = () => {
-    intro();
-    flashlight();
-  };
-  if (document.documentElement.classList.contains('is-loading')) {
-    addEventListener('loader:exit', start, { once: true });
+  if (loading) {
+    addEventListener(
+      'loader:exit',
+      () => {
+        intro();
+        name3d.then((ctl) => ctl?.intro());
+      },
+      { once: true },
+    );
   } else {
-    start();
+    intro();
   }
 </script>
 
@@ -274,7 +196,7 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     inset: var(--inset);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: 1fr auto auto;
     padding: 0 var(--pad-x);
     border-radius: var(--radius);
     overflow: hidden;
@@ -369,47 +291,24 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  /* ---------- Верхняя строка ---------- */
-  .hero__top {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 24px;
-    padding-top: clamp(92px, 12vh, 120px);
-    color: var(--grey-1);
-  }
-
-  .hero__top-end {
-    justify-self: end;
-  }
-
-  .hero__dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 10px;
-    border-radius: 50%;
-    background: var(--white);
-    vertical-align: 1px;
-  }
-
-  /* ---------- Заголовок и текст ---------- */
+    /* ---------- Заголовок и текст ---------- */
   .hero__main {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
     align-items: end;
     gap: 48px;
-    padding: 40px 0 36px;
+    padding: 120px 0 36px;
     align-self: end;
   }
 
   .hero__title {
     margin: 0;
-    font-size: clamp(44px, 6.6vw, 116px);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    font-size: clamp(40px, 6.2vw, 108px);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
   }
 
   /* Запас сверху и снизу, чтобы маска появления не срезала «й» и хвосты «р», «д» */
@@ -461,22 +360,20 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     justify-self: end;
   }
 
-  /* ---------- Огромное имя из камня ---------- */
+  /* ---------- Огромное 3D-имя ---------- */
   .hero__name {
     position: relative;
     display: flex;
     justify-content: space-between;
-    column-gap: 0.2em;
-    margin: 0 0 clamp(4px, 1vw, 14px);
+    column-gap: 0.25em;
+    margin: 0 0 clamp(6px, 1vw, 16px);
     font-size: 15vw;
     font-weight: 800;
     line-height: 0.8;
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
+    font-optical-sizing: none;
     white-space: nowrap;
     will-change: transform;
-    --mx: -9999px;
-    --my: -9999px;
-    --lr: 0px;
   }
 
   .hero__name[data-two-lines] {
@@ -486,47 +383,31 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
   }
 
   .hero__word {
-    display: inline-flex;
-    flex-shrink: 0;
-    overflow: hidden;
-    padding: 0.04em 0.05em 0 0;
-  }
-
-  /*
-   * Буква = кусок камня, обрезанный по форме буквы (background-clip: text).
-   * Слои сверху вниз: свет фонарика → объём (светлее сверху, темнее снизу) → камень.
-   */
-  .ch {
-    --stone: var(--tex-webp);
     display: inline-block;
     flex-shrink: 0;
+    padding-top: 0.04em;
     color: transparent;
-    background-color: #3a3c3e;
-    background-image:
-      radial-gradient(
-        circle var(--lr) at calc(var(--mx) - var(--ox, 0px)) calc(var(--my) - var(--oy, 0px)),
-        rgb(255 255 255 / 0.85),
-        rgb(255 255 255 / 0.25) 45%,
-        transparent 100%
-      ),
-      linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(0 0 0 / 0.35)),
-      var(--stone);
-    /* камень крупнее буквы в 2,2 раза — так видна фактура скола, а не мелкий шум */
-    background-size: 100% 100%, 100% 100%, auto 220%;
-    background-position: 0 0, 0 0, calc(var(--k, 0) * -10em) calc(var(--k, 0) * 100%);
-    background-repeat: no-repeat;
-    background-blend-mode: overlay, overlay, normal;
-    -webkit-background-clip: text;
-    background-clip: text;
-    /* тонкий светлый контур — буква читается даже на тёмном камне */
-    -webkit-text-stroke: 1px rgb(255 255 255 / 0.14);
   }
 
-  /* Браузер, который понимает AVIF в CSS, берёт файл легче */
-  @supports (background-image: image-set(url('x.avif') type('image/avif'))) {
-    .ch {
-      --stone: image-set(var(--tex-avif) type('image/avif'), var(--tex-webp) type('image/webp'));
-    }
+  /* 3D-холст шире и выше блока имени: место под наклон букв и их подъём снизу */
+  .hero__name3d {
+    position: absolute;
+    top: -0.45em;
+    right: -0.15em;
+    bottom: -0.25em;
+    left: -0.15em;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.7em);
+    pointer-events: none;
+  }
+
+  /* Если 3D недоступно — обычный светлый текст */
+  .hero__name[data-no3d] .hero__word {
+    color: var(--white);
+  }
+
+  .hero__name[data-no3d] .hero__name3d {
+    display: none;
   }
 
   /* Пока идёт загрузка — элементы первого экрана скрыты, их покажет анимация появления */
@@ -534,30 +415,20 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
     opacity: 0;
   }
 
-  :global(html.is-loading) .hero .ch,
   :global(html.is-loading) .hero [data-line] {
     transform: translateY(110%);
   }
 
   /* ---------- Телефон ---------- */
   @media (max-width: 899px) {
-    .hero__top {
-      grid-template-columns: 1fr auto;
-      padding-top: 76px;
-    }
-
-    .hero__top-mid {
-      display: none;
-    }
-
     .hero__main {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
-      padding: 24px 0;
+      padding: 96px 0 24px;
     }
 
     .hero__title {
-      font-size: clamp(40px, 11.5vw, 64px);
+      font-size: clamp(34px, 10.4vw, 60px);
     }
 
     .hero__side p {
@@ -608,11 +479,7 @@ const words = ['NIKITA', 'DEMENKO'].map((w) => [...w].map((c) => ({ c, k: offset
   }
 
   @media (max-width: 520px) {
-    .hero__top-end {
-      display: none;
-    }
-
-    .hero__ctas .pill--ghost {
+      .hero__ctas .pill--ghost {
       justify-content: center;
     }
   }

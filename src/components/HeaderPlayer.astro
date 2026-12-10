@@ -1,0 +1,429 @@
+---
+/**
+ * Музыка в шапке — одна капсула: пластинка ND (это и есть кнопка play/pause) + живая волна.
+ * Пока играет, пластинка крутится. В свёрнутой шапке остаётся только пластинка.
+ * Наведение мышью раскрывает под капсулой карточку «что играет».
+ * Звук выключен по умолчанию; ничего не грузится и не играет, пока не нажали.
+ */
+import paths from '../assets/brand/logo-paths.json';
+
+const wave = (n: number) => Array.from({ length: n }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)));
+const small = wave(14);
+const big = wave(32);
+const disc = `<svg viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true"><path d="${paths.iconNd}"></path></svg>`;
+const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"></path></svg><svg class="hp__i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z" fill="currentColor"></path></svg>`;
+---
+
+<div class="hp" data-hp>
+  <button class="hp__disc" type="button" aria-pressed="false" aria-label="Включить музыку" data-hp-toggle>
+    <span class="hp__record" aria-hidden="true"><Fragment set:html={disc} /></span>
+    <span class="hp__icons" aria-hidden="true"><Fragment set:html={icons} /></span>
+  </button>
+  <span class="hp__wave" aria-hidden="true">
+    {small.map((h) => <i style={`transform: scaleY(${h.toFixed(2)})`} />)}
+  </span>
+</div>
+
+<div class="hp-card" id="player-card" popover="manual" data-hp-card>
+  <p class="hp-card__status mono"><i></i><span data-hp-status>Пауза</span></p>
+  <div class="hp-card__row">
+    <button class="hp-card__play" type="button" aria-label="Включить музыку" data-hp-toggle>
+      <Fragment set:html={icons} />
+    </button>
+    <div>
+      <p class="hp-card__title">ND Radio</p>
+      <p class="hp-card__artist">Nikita Demenko</p>
+    </div>
+  </div>
+  <span class="hp-card__wave" aria-hidden="true">
+    {big.map((h) => <i style={`transform: scaleY(${h.toFixed(2)})`} />)}
+  </span>
+</div>
+
+<script>
+  import { getPlayer, type Player } from '../scripts/sound';
+
+  const root = document.querySelector<HTMLElement>('[data-hp]');
+  const card = document.querySelector<HTMLElement>('[data-hp-card]');
+  if (root && card) {
+    const toggles = [...document.querySelectorAll<HTMLButtonElement>('[data-hp-toggle]')];
+    const status = card.querySelector<HTMLElement>('[data-hp-status]')!;
+    const waves = [root, card].map((el) => {
+      const bars = [...el.querySelectorAll<HTMLElement>('i[style]')];
+      return { bars, idle: bars.map((b) => b.style.transform) };
+    });
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let player: Player | null = null;
+    let raf = 0;
+
+    // Волна симметричная: бас в центре, высокие — к краям
+    const draw = () => {
+      if (!player) return;
+      const levels = player.levels(16);
+      for (const { bars } of waves) {
+        const mid = (bars.length - 1) / 2;
+        const step = 16 / Math.ceil(bars.length / 2);
+        bars.forEach((bar, i) => {
+          const v = levels[Math.min(15, Math.floor(Math.abs(i - mid) * step))];
+          bar.style.transform = `scaleY(${(0.14 + v * 0.86).toFixed(3)})`;
+        });
+      }
+      raf = requestAnimationFrame(draw);
+    };
+
+    const setUi = (playing: boolean) => {
+      for (const el of [root, card]) el.toggleAttribute('data-playing', playing);
+      for (const t of toggles) {
+        t.setAttribute('aria-label', playing ? 'Поставить музыку на паузу' : 'Включить музыку');
+        if (t.hasAttribute('aria-pressed')) t.setAttribute('aria-pressed', String(playing));
+      }
+      status.textContent = playing ? 'Сейчас играет' : 'Пауза';
+      cancelAnimationFrame(raf);
+      if (playing && !reduced) raf = requestAnimationFrame(draw);
+      else for (const { bars, idle } of waves) bars.forEach((b, i) => (b.style.transform = idle[i]));
+    };
+
+    const toggle = async () => {
+      player ??= await getPlayer();
+      if (player.playing) player.pause();
+      else player.play();
+      setUi(player.playing);
+    };
+    toggles.forEach((t) => t.addEventListener('click', toggle));
+
+    // Карточка — только для мыши: наводишь на капсулу — раскрывается под ней
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let timer = 0;
+      const place = () => {
+        const r = root.getBoundingClientRect();
+        card.style.top = `${r.bottom + 10}px`;
+        card.style.left = `${r.left}px`;
+      };
+      const open = () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (root.closest('[data-collapsed]') || card.matches(':popover-open')) return;
+          place();
+          card.showPopover();
+        }, 120);
+      };
+      const close = () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => card.matches(':popover-open') && card.hidePopover(), 220);
+      };
+      for (const el of [root, card]) {
+        el.addEventListener('pointerenter', open);
+        el.addEventListener('pointerleave', close);
+      }
+      addEventListener('scroll', () => card.matches(':popover-open') && card.hidePopover(), { passive: true });
+    }
+
+    // Вкладка скрыта — музыка на паузе, вернулись — играет дальше
+    let resume = false;
+    document.addEventListener('visibilitychange', () => {
+      if (!player) return;
+      if (document.hidden && player.playing) {
+        resume = true;
+        player.pause();
+        setUi(false);
+      } else if (!document.hidden && resume) {
+        resume = false;
+        player.play();
+        setUi(true);
+      }
+    });
+  }
+</script>
+
+<style>
+  /* Капсула живёт в шапке с mix-blend-mode: difference — поэтому только белый на прозрачном */
+  .hp {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 3px 14px 3px 3px;
+    border: 1px solid rgb(255 255 255 / 0.28);
+    border-radius: 999px;
+    transition:
+      padding 400ms var(--ease-out),
+      border-color 300ms ease;
+  }
+
+  .hp__disc {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .hp__disc:active {
+    transform: scale(0.94);
+  }
+
+  /* Пластинка: бороздки и белая «яблочко» с ND, крутится, пока играет */
+  .hp__record {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #fff 0 36%, transparent 37%),
+      repeating-radial-gradient(circle, #000 0 1.4px, #333 1.4px 2.8px);
+    color: #000;
+    animation: hp-spin 2.4s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .hp__record :global(svg) {
+    width: 11px;
+    height: auto;
+    transition: opacity 200ms ease;
+  }
+
+  .hp[data-playing] .hp__record {
+    animation-play-state: running;
+  }
+
+  @keyframes hp-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Значок play/pause поверх «яблочка»; при наведении ND уступает место значку */
+  .hp__icons {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    color: #000;
+  }
+
+  .hp__icons :global(svg),
+  .hp-card__play :global(svg) {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    transition:
+      opacity 180ms ease,
+      transform 220ms var(--ease-out);
+  }
+
+  .hp__icons :global(svg) {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .hp:not([data-playing]) .hp__icons :global(.hp__i-play) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hp:not([data-playing]) .hp__record :global(svg) {
+    opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hp[data-playing] .hp__disc:hover .hp__icons :global(.hp__i-pause) {
+      opacity: 1;
+      transform: none;
+    }
+
+    .hp[data-playing] .hp__disc:hover .hp__record :global(svg) {
+      opacity: 0;
+    }
+
+    .hp:hover {
+      border-color: rgb(255 255 255 / 0.5);
+    }
+  }
+
+  .hp__wave {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 58px;
+    height: 20px;
+    transition:
+      opacity 300ms ease,
+      width 400ms var(--ease-out);
+  }
+
+  .hp__wave i,
+  .hp-card__wave i {
+    width: 2px;
+    height: 100%;
+    border-radius: 2px;
+    background: #fff;
+    transform-origin: center;
+    transition: transform 90ms linear;
+  }
+
+  .hp:not([data-playing]) .hp__wave {
+    opacity: 0.45;
+  }
+
+  /* Свёрнутая шапка: остаётся одна пластинка */
+  :global(.hdr[data-collapsed]) .hp {
+    padding-right: 3px;
+    gap: 0;
+  }
+
+  :global(.hdr[data-collapsed]) .hp__wave {
+    width: 0;
+    opacity: 0;
+  }
+
+  /* ---------- Карточка «что играет» ---------- */
+  .hp-card {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 280px;
+    padding: 14px;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 18px;
+    background: rgb(20 21 22 / 0.92);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
+    color: var(--white);
+    transform-origin: top left;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out),
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  .hp-card:popover-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .hp-card:popover-open {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+  }
+
+  .hp-card__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    font-size: 11px;
+    color: var(--grey-1);
+  }
+
+  .hp-card__status i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--grey-2);
+  }
+
+  .hp-card[data-playing] .hp-card__status i {
+    background: var(--white);
+    animation: hp-blink 1.2s ease-in-out infinite;
+  }
+
+  @keyframes hp-blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  .hp-card__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hp-card__play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .hp-card__play:active {
+    transform: scale(0.92);
+  }
+
+  .hp-card__play :global(.hp__i-pause),
+  .hp-card[data-playing] .hp-card__play :global(.hp__i-play) {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .hp-card[data-playing] .hp-card__play :global(.hp__i-pause) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hp-card__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .hp-card__artist {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--grey-1);
+  }
+
+  .hp-card__wave {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    margin-top: 14px;
+  }
+
+  .hp-card:not([data-playing]) .hp-card__wave {
+    opacity: 0.35;
+  }
+
+  @media (max-width: 899px) {
+    .hp {
+      height: 44px;
+      padding-right: 12px;
+      gap: 8px;
+    }
+
+    .hp__disc {
+      width: 36px;
+      height: 36px;
+    }
+
+    .hp__wave {
+      width: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hp__record,
+    .hp-card[data-playing] .hp-card__status i {
+      animation: none;
+    }
+  }
+</style>

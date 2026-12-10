@@ -1,37 +1,28 @@
 /**
- * Музыка сайта.
+ * Музыка сайта: тёмный энергичный хип-хоп бит, который собирается кодом прямо в браузере.
+ * Никаких файлов и чужих сэмплов — значит, никаких авторских прав.
  *
- * TRACK_URL — путь к своему треку (mp3/m4a в public/audio/). Пока трека нет (null),
- * играет бит, который генерируется прямо в браузере кодом: никаких файлов и авторских прав.
+ * До минор, 90 BPM, 8 тактов по кругу: Cm — Cm — Ab — G | Cm — Cm — Fm — G.
+ * Всегда на полной энергии с первой секунды:
+ *   — тяжёлая бочка (тело + щелчок + саб), снейр с хлопком и реверберацией;
+ *   — хэты шестнадцатыми со свингом, дроби тридцать вторыми, открытый хэт;
+ *   — 808-бас со скольжением между нотами;
+ *   — тёмные стабы электропиано (FM), высокий «колокольный» рифф, низкий пэд;
+ *   — лёгкий треск винила;
+ *   — сбивка в конце каждых 4 тактов, раз в 8 тактов — «провал» на полтакта и удар тарелки.
  *
- * Бит: тёмный олдскул хип-хоп, до минор, 94 BPM. У него 5 уровней энергии —
- * чем глубже посетитель скроллит (и чем дольше слушает), тем больше слоёв включается:
- *   0 — бочка, снейр с хлопком, хэты восьмыми, 808-бас
- *   1 — хэты шестнадцатыми, открытый хэт, стабы аккордов
- *   2 — свистящая G-funk мелодия
- *   3 — шейкер, лишние бочки, фильтр открывается полностью
- *   4 — дроби снейра, тарелки, бас удвоен октавой
- * Уровень меняется только на начале такта, перед повышением звучит «разгон».
- *
- * Всё создаётся только после клика: до этого ни байта аудио не грузится.
+ * Аудио создаётся только после клика: до этого ничего не грузится и не играет.
  */
 
-const TRACK_URL: string | null = null; // например: `${import.meta.env.BASE_URL}audio/theme.mp3`
-
 const VOLUME = 0.85;
-const FADE_IN = 0.8;
-const FADE_OUT = 0.45;
-export const MAX_LEVEL = 4;
+const FADE_IN = 0.5;
+const FADE_OUT = 0.4;
 
 export interface Player {
   readonly playing: boolean;
-  /** Текущий уровень энергии 0..4 */
-  readonly level: number;
   play(): void;
   pause(): void;
-  /** Сколько энергии хочет страница: 0..1 (обычно — насколько глубоко проскроллили) */
-  setEnergy(x: number): void;
-  /** Уровни громкости 0..1 по полосам — для эквалайзера */
+  /** Уровни громкости 0..1 по полосам — для волны в плеере */
   levels(bands: number): number[];
 }
 
@@ -44,7 +35,7 @@ export function getPlayer(): Promise<Player> {
   return instance;
 }
 
-/** 0..1 — «удар» бочки прямо сейчас. Для фона, который дышит в такт. */
+/** 0..1 — «удар» бочки прямо сейчас. Фон и свет на 3D-буквах бьют в такт. */
 export function pulse(): number {
   return pulseFn();
 }
@@ -61,23 +52,18 @@ async function createPlayer(): Promise<Player> {
 
   let playing = false;
   let suspendTimer = 0;
-
-  const engine: Engine = TRACK_URL ? trackEngine(ctx, master, TRACK_URL) : beatEngine(ctx, master);
-
-  pulseFn = () => (playing ? engine.pulse() : 0);
+  const beat = beatEngine(ctx, master);
+  pulseFn = () => (playing ? beat.pulse() : 0);
 
   return {
     get playing() {
       return playing;
     },
-    get level() {
-      return engine.level;
-    },
     play() {
       clearTimeout(suspendTimer);
       playing = true;
       ctx.resume();
-      engine.start();
+      beat.start();
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
       master.gain.setValueAtTime(master.gain.value, now);
@@ -90,12 +76,9 @@ async function createPlayer(): Promise<Player> {
       master.gain.setValueAtTime(master.gain.value, now);
       master.gain.linearRampToValueAtTime(0, now + FADE_OUT);
       suspendTimer = window.setTimeout(() => {
-        engine.stop();
+        beat.stop();
         ctx.suspend();
       }, FADE_OUT * 1000 + 50);
-    },
-    setEnergy(x) {
-      engine.setEnergy(Math.min(1, Math.max(0, x)));
     },
     levels(bands) {
       analyser.getByteFrequencyData(freq);
@@ -110,153 +93,124 @@ async function createPlayer(): Promise<Player> {
   };
 }
 
-interface Engine {
-  readonly level: number;
-  start(): void;
-  stop(): void;
-  setEnergy(x: number): void;
-  pulse(): number;
-}
-
-/* ---------- Свой трек ---------- */
-
-function trackEngine(ctx: AudioContext, out: AudioNode, url: string): Engine {
-  const audio = new Audio(url);
-  audio.loop = true;
-  audio.preload = 'auto';
-  audio.crossOrigin = 'anonymous';
-  const src = ctx.createMediaElementSource(audio);
-  const an = ctx.createAnalyser();
-  an.fftSize = 64;
-  src.connect(an);
-  src.connect(out);
-  const data = new Uint8Array(an.frequencyBinCount);
-  return {
-    level: 0,
-    start: () => void audio.play(),
-    stop: () => audio.pause(),
-    setEnergy: () => {},
-    pulse() {
-      an.getByteFrequencyData(data);
-      return Math.max(0, (data[1] + data[2]) / 2 / 255 - 0.55) * 2.2;
-    },
-  };
-}
-
-/* ---------- Сгенерированный бит ---------- */
-
-function beatEngine(ctx: AudioContext, out: AudioNode): Engine {
-  const BPM = 94;
+function beatEngine(ctx: AudioContext, out: AudioNode) {
+  const BPM = 90;
   const STEP = 60 / BPM / 4; // шестнадцатая
-  const SWING = 0.1;
+  const SWING = 0.12;
+  const BARS = 8;
 
-  /* Микшер: барабаны через лёгкий перегруз, всё — через фильтр, компрессор и лимитер */
-  const tone = ctx.createBiquadFilter();
-  tone.type = 'lowpass';
-  tone.frequency.value = 5000;
-  tone.Q.value = 0.5;
+  /* ---------- Микшер ---------- */
+  // Всё → компрессор («склейка») → лимитер → выход
   const glue = ctx.createDynamicsCompressor();
-  glue.threshold.value = -18;
-  glue.ratio.value = 3.5;
-  glue.attack.value = 0.008;
-  glue.release.value = 0.15;
+  glue.threshold.value = -16;
+  glue.ratio.value = 4;
+  glue.attack.value = 0.005;
+  glue.release.value = 0.12;
   const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -3;
+  limiter.threshold.value = -2.5;
   limiter.ratio.value = 20;
-  limiter.attack.value = 0.002;
-  limiter.release.value = 0.08;
-  tone.connect(glue).connect(limiter).connect(out);
+  limiter.attack.value = 0.001;
+  limiter.release.value = 0.06;
+  glue.connect(limiter).connect(out);
 
+  // Барабаны — через перегруз, чтобы били плотно
   const drums = ctx.createGain();
-  const drive = ctx.createWaveShaper();
-  drive.curve = saturation(2.2);
-  drums.connect(drive).connect(tone);
+  const drumDrive = ctx.createWaveShaper();
+  drumDrive.curve = saturation(2.6);
+  drums.connect(drumDrive).connect(glue);
+
+  // Музыка — чуть глуше, чтобы не спорила с барабанами
   const music = ctx.createGain();
-  music.connect(tone);
+  const musicTone = ctx.createBiquadFilter();
+  musicTone.type = 'lowpass';
+  musicTone.frequency.value = 6500;
+  music.connect(musicTone).connect(glue);
+
+  // Реверберация (сгенерированное «помещение») для снейра и клавиш
+  const verb = ctx.createConvolver();
+  verb.buffer = impulse(ctx, 1.8);
+  const verbIn = ctx.createGain();
+  const verbOut = ctx.createGain();
+  verbOut.gain.value = 0.35;
+  verbIn.connect(verb).connect(verbOut).connect(glue);
 
   const noise = makeNoise(ctx);
 
-  /* Партии. 16 шагов в такте, 4 такта по кругу: Cm — Cm — Ab — G */
+  /* ---------- Партии: 16 шагов в такте ---------- */
   const KICK = [
-    [0, 7, 10],
-    [0, 3, 10, 13],
-    [0, 7, 10],
-    [0, 3, 8, 10],
+    [0, 3, 7, 10],
+    [0, 6, 10, 11],
+    [0, 3, 7, 10],
+    [0, 6, 9, 14],
   ];
-  const KICK_EXTRA = [[15], [6], [15], [6, 14]];
-  const SNARE = [4, 12];
-  const GHOST = [[7, 15], [9], [7, 15], [9, 11]];
-  // 808: [шаг, нота, длина в шагах]
+  const GHOST = [[7, 15], [9, 14], [7, 15], [11]];
+  const ROOT = [36, 36, 32, 31, 36, 36, 29, 31]; // C C Ab G | C C F G
+  // 808: [шаг, сдвиг от корня, длина в шагах]
   const BASS: [number, number, number][][] = [
-    [[0, 36, 6], [7, 36, 2], [10, 39, 4], [14, 36, 2]],
-    [[0, 36, 3], [3, 36, 3], [10, 34, 4], [13, 34, 3]],
-    [[0, 32, 6], [7, 32, 2], [10, 32, 4], [14, 34, 2]],
-    [[0, 31, 6], [7, 31, 2], [10, 35, 3], [13, 31, 3]],
+    [[0, 0, 3], [3, 0, 3], [7, 0, 2], [10, 12, 2], [12, 0, 4]],
+    [[0, 0, 5], [6, 3, 3], [10, 0, 1], [11, 7, 5]],
+    [[0, 0, 3], [3, 0, 3], [7, 0, 2], [10, 12, 2], [12, 0, 4]],
+    [[0, 0, 5], [6, 0, 3], [9, -2, 3], [14, -1, 2]],
   ];
-  const CHORDS = [
-    [60, 63, 67],
-    [60, 63, 67],
-    [60, 63, 68],
-    [59, 62, 67],
+  const CHORD: number[][] = [
+    [48, 51, 55, 58], // Cm7
+    [48, 51, 55, 58],
+    [44, 48, 51, 55], // Abmaj7
+    [43, 47, 50, 53], // G7
+    [48, 51, 55, 58],
+    [48, 51, 55, 60],
+    [41, 44, 48, 51], // Fm7
+    [43, 47, 50, 55],
   ];
-  const STABS = [0, 3, 6, 8, 11];
-  const LEAD: [number, number, number][][] = [
-    [[0, 84, 6], [6, 82, 2], [8, 79, 6], [14, 82, 2]],
-    [[0, 84, 4], [4, 87, 4], [8, 84, 8]],
-    [[0, 80, 6], [6, 79, 2], [8, 77, 6], [14, 79, 2]],
-    [[0, 79, 8], [8, 83, 4], [12, 79, 4]],
+  const STABS = [0, 3, 6, 10, 13]; // клавиши — короткие удары на синкопах
+  // Высокий рифф на 2 такта: только C, Eb, G — тёмно звучит над всеми аккордами круга
+  const RIFF: [number, number][] = [
+    [0, 72], [3, 75], [6, 79], [8, 75], [11, 79], [14, 75],
+    [16, 72], [19, 75], [22, 79], [24, 84], [27, 79], [30, 75],
   ];
-  const CUTOFF = [4200, 6500, 9000, 14000, 18000];
 
-  let level = 0;
-  let scrollLevel = 0;
-  let barsPlayed = 0;
   let step = 0;
   let nextTime = 0;
   let timer = 0;
   let running = false;
-  let leadFreq = 0;
+  let bassFreq = 0;
   const kicks: number[] = [];
 
   const human = () => 0.88 + Math.random() * 0.12;
-  // Со временем энергия сама подрастает до 2-го уровня (каждые 8 тактов ≈ 20 с)
-  const wanted = () => Math.max(scrollLevel, Math.min(2, Math.floor(barsPlayed / 8)));
 
   function schedule(s: number, t: number) {
-    const bar = Math.floor(s / 16) % 4;
+    const bar = Math.floor(s / 16) % BARS;
+    const pat = bar % 4;
     const i = s % 16;
+    const dropBar = bar === BARS - 1; // каждый 8-й такт — провал во второй половине
+    const dropped = dropBar && i >= 8;
 
-    if (i === 0) {
-      barsPlayed++;
-      const next = wanted();
-      if (next > level) crash(t, 0.9);
-      level = next;
-      tone.frequency.setTargetAtTime(CUTOFF[level], t, 0.4);
-      if (bar === 0 && level >= 4) crash(t, 0.7);
-    }
-    // Разгон в последние полтакта перед повышением
-    if (i === 8 && wanted() > level) riser(t, STEP * 8);
+    if (i === 0 && bar === 0) crash(t, 1);
 
     /* Барабаны */
-    if (KICK[bar].includes(i)) kick(t, i === 0 ? 1 : 0.9 * human());
-    if (level >= 3 && KICK_EXTRA[bar].includes(i)) kick(t, 0.75);
-    if (SNARE.includes(i)) snare(t, 0.95 * human());
-    if (level >= 1 && GHOST[bar].includes(i)) snare(t, 0.18 * human(), true);
-    if (level >= 4 && bar === 3 && i >= 12) snare(t, 0.25 + (i - 12) * 0.15, true);
-    if (level >= 4 && bar === 1 && i >= 14) snare(t, 0.35, true);
+    if (!dropped && KICK[pat].includes(i)) kick(t, i === 0 ? 1 : 0.92 * human());
+    if (i === 4 || i === 12) snare(t, human());
+    if (!dropped && GHOST[pat].includes(i)) snare(t, 0.2 * human(), true);
+    if (pat === 3 && !dropBar && i >= 13) snare(t, 0.3 + (i - 13) * 0.18, true); // сбивка
+    if (dropBar && i >= 12) snare(t, 0.35 + (i - 12) * 0.16, true);
 
-    if (level >= 1) {
-      if (i === 14 && bar % 2 === 1) hat(t, 0.3, 0.22);
-      else hat(t, (i % 4 === 0 ? 0.36 : i % 2 === 0 ? 0.26 : 0.14) * human(), 0.04);
-    } else if (i % 2 === 0) {
-      hat(t, (i % 4 === 0 ? 0.34 : 0.24) * human(), 0.045);
-    }
-    if (level >= 3) shaker(t, i % 4 === 2 ? 0.22 : 0.1);
+    // Хэты: шестнадцатые; на каждом втором такте — дроби тридцать вторыми
+    const hv = (i % 4 === 0 ? 0.42 : i % 2 === 0 ? 0.3 : 0.18) * human();
+    if (i === 14 && pat % 2 === 0) hat(t, 0.32, 0.24); // открытый
+    else if (pat % 2 === 1 && (i === 6 || i === 7 || i === 14 || i === 15)) {
+      hat(t, hv, 0.035);
+      hat(t + STEP / 2, hv * 0.7, 0.03);
+    } else hat(t, hv, 0.04);
+    if (i % 4 === 2) shaker(t, 0.14);
 
-    /* Бас и музыка */
-    for (const [at, note, len] of BASS[bar]) if (at === i) bass(t, note, len * STEP, level >= 4);
-    if (level >= 1 && STABS.includes(i)) stab(t, CHORDS[bar], i === 0 ? 1 : 0.75);
-    if (level >= 2) for (const [at, note, len] of LEAD[bar]) if (at === i) lead(t, note, len * STEP);
+    /* 808 */
+    if (!dropped) for (const [at, off, len] of BASS[pat]) if (at === i) bass(t, ROOT[bar] + off, len * STEP);
+
+    /* Клавиши, рифф, пэд, винил */
+    if (STABS.includes(i)) keys(t, CHORD[bar], i === 0 ? 1 : 0.7);
+    for (const [at, note] of RIFF) if (at === (bar % 2) * 16 + i) bell(t, note);
+    if (i === 0) pad(t, CHORD[bar], STEP * 16);
+    if (Math.random() < 0.35) crackle(t);
   }
 
   function tick() {
@@ -264,7 +218,7 @@ function beatEngine(ctx: AudioContext, out: AudioNode): Engine {
       const swing = step % 2 === 1 ? STEP * SWING : 0;
       schedule(step, nextTime + swing);
       nextTime += STEP;
-      step = (step + 1) % 64;
+      step = (step + 1) % (16 * BARS);
     }
     while (kicks.length > 8) kicks.shift();
   }
@@ -291,159 +245,152 @@ function beatEngine(ctx: AudioContext, out: AudioNode): Engine {
     src.stop(t + decay + 0.05);
   }
 
+  function tone(t: number, dest: AudioNode, type: OscillatorType, f0: number, f1: number, sweep: number, peak: number, decay: number) {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f1, t + sweep);
+    const g = ctx.createGain();
+    env(g, t, peak, 0.002, decay);
+    osc.connect(g).connect(dest);
+    osc.start(t);
+    osc.stop(t + decay + 0.05);
+  }
+
   function kick(t: number, vel: number) {
     kicks.push(t);
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.frequency.setValueAtTime(165, t);
-    osc.frequency.exponentialRampToValueAtTime(48, t + 0.09);
-    env(g, t, vel, 0.003, 0.42);
-    osc.connect(g).connect(drums);
-    osc.start(t);
-    osc.stop(t + 0.5);
-    noiseHit(t, drums, 'highpass', 2500, 0.7, vel * 0.35, 0.012); // щелчок атаки
+    tone(t, drums, 'sine', 180, 50, 0.08, vel * 0.95, 0.38); // тело
+    tone(t, drums, 'sine', 60, 42, 0.2, vel * 0.5, 0.5); // саб
+    tone(t, drums, 'square', 900, 200, 0.012, vel * 0.08, 0.012); // щелчок
+    noiseHit(t, drums, 'highpass', 3000, 0.7, vel * 0.3, 0.01);
   }
 
   function snare(t: number, vel: number, ghost = false) {
-    noiseHit(t, drums, 'bandpass', 1800, 0.8, vel * 0.55, ghost ? 0.08 : 0.2);
-    noiseHit(t, drums, 'highpass', 5500, 0.7, vel * 0.25, ghost ? 0.05 : 0.12);
-    const body = ctx.createOscillator();
-    body.type = 'triangle';
-    body.frequency.setValueAtTime(210, t);
-    body.frequency.exponentialRampToValueAtTime(165, t + 0.07);
-    const bg = ctx.createGain();
-    env(bg, t, vel * 0.35, 0.002, 0.09);
-    body.connect(bg).connect(drums);
-    body.start(t);
-    body.stop(t + 0.12);
+    noiseHit(t, drums, 'bandpass', 1900, 0.7, vel * 0.6, ghost ? 0.07 : 0.22);
+    noiseHit(t, drums, 'highpass', 6000, 0.7, vel * 0.25, ghost ? 0.04 : 0.13);
+    tone(t, drums, 'triangle', 230, 170, 0.06, vel * 0.4, ghost ? 0.05 : 0.1);
     if (!ghost) {
-      // Хлопок поверх снейра: три коротких щелчка и хвост
-      for (const d of [0, 0.011, 0.023]) noiseHit(t + d, drums, 'bandpass', 1250, 1.2, vel * 0.3, 0.02);
-      noiseHit(t + 0.03, drums, 'bandpass', 1250, 1, vel * 0.22, 0.16);
+      // Хлопок поверх снейра: три щелчка и хвост; часть звука — в реверберацию
+      for (const d of [0, 0.01, 0.021]) noiseHit(t + d, drums, 'bandpass', 1300, 1.3, vel * 0.32, 0.018);
+      noiseHit(t + 0.028, drums, 'bandpass', 1300, 1, vel * 0.24, 0.17);
+      noiseHit(t, verbIn, 'bandpass', 2000, 0.6, vel * 0.5, 0.2);
     }
   }
 
   function hat(t: number, vel: number, decay: number) {
-    noiseHit(t, drums, 'highpass', 8000, 0.8, vel * 0.42, decay);
+    noiseHit(t, drums, 'highpass', 8500, 0.8, vel * 0.4, decay);
   }
 
   function shaker(t: number, vel: number) {
-    noiseHit(t, drums, 'bandpass', 6500, 1.5, vel * 0.35, 0.05);
+    noiseHit(t, drums, 'bandpass', 7000, 1.4, vel * 0.3, 0.045);
   }
 
   function crash(t: number, vel: number) {
-    noiseHit(t, music, 'highpass', 4500, 0.5, vel * 0.16, 1.6);
+    noiseHit(t, music, 'highpass', 4500, 0.5, vel * 0.14, 1.8);
+    noiseHit(t, verbIn, 'highpass', 5000, 0.5, vel * 0.12, 1.2);
   }
 
-  function riser(t: number, dur: number) {
-    const src = ctx.createBufferSource();
-    src.buffer = noise;
-    src.loop = true;
-    const flt = ctx.createBiquadFilter();
-    flt.type = 'bandpass';
-    flt.Q.value = 2;
-    flt.frequency.setValueAtTime(400, t);
-    flt.frequency.exponentialRampToValueAtTime(7000, t + dur);
+  // Треск винила: редкие тихие щелчки
+  function crackle(t: number) {
+    noiseHit(t + Math.random() * STEP, music, 'highpass', 2500 + Math.random() * 4000, 2, 0.02 + Math.random() * 0.04, 0.004);
+  }
+
+  // 808: синус с перегрузом, скользит от предыдущей ноты к новой
+  const bassDrive = ctx.createWaveShaper();
+  bassDrive.curve = saturation(3.5);
+  const bassLp = ctx.createBiquadFilter();
+  bassLp.type = 'lowpass';
+  bassLp.frequency.value = 900;
+  bassDrive.connect(bassLp).connect(glue);
+
+  function bass(t: number, note: number, dur: number) {
+    const f = midi(note);
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(bassFreq && Math.abs(bassFreq - f) > 1 ? bassFreq : f * 1.03, t);
+    osc.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+    bassFreq = f;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.18, t + dur);
-    g.gain.linearRampToValueAtTime(0, t + dur + 0.02);
-    src.connect(flt).connect(g).connect(music);
-    src.start(t);
-    src.stop(t + dur + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.7, t + 0.005);
+    g.gain.setValueAtTime(0.7, t + Math.max(0.02, dur - 0.05));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+    osc.connect(g).connect(bassDrive);
+    osc.start(t);
+    osc.stop(t + dur + 0.08);
   }
 
-  // 808: синус + перегруз, чтобы бас был слышен даже из динамиков ноутбука
-  const bassDrive = ctx.createWaveShaper();
-  bassDrive.curve = saturation(4);
-  const bassTone = ctx.createBiquadFilter();
-  bassTone.type = 'lowpass';
-  bassTone.frequency.value = 1100;
-  bassDrive.connect(bassTone).connect(tone);
-
-  function bass(t: number, note: number, dur: number, octave: boolean) {
-    const layers = octave ? [[note, 0.6], [note + 12, 0.2]] : [[note, 0.6]];
-    for (const [n, peak] of layers) {
-      const osc = ctx.createOscillator();
-      osc.frequency.setValueAtTime(midi(n + 0.6), t);
-      osc.frequency.exponentialRampToValueAtTime(midi(n), t + 0.04);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
-      g.gain.setValueAtTime(peak, t + Math.max(0.02, dur - 0.06));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.04);
-      osc.connect(g).connect(bassDrive);
-      osc.start(t);
-      osc.stop(t + dur + 0.08);
-    }
+  // FM-голос: несущая + модулятор, глубина модуляции быстро гаснет
+  function fm(t: number, f: number, ratio: number, index: number, fall: number, dest: GainNode, len: number) {
+    const car = ctx.createOscillator();
+    car.frequency.value = f;
+    const mod = ctx.createOscillator();
+    mod.frequency.value = f * ratio;
+    const depth = ctx.createGain();
+    depth.gain.setValueAtTime(f * index, t);
+    depth.gain.exponentialRampToValueAtTime(f * 0.05, t + fall);
+    mod.connect(depth).connect(car.frequency);
+    car.connect(dest);
+    car.start(t);
+    mod.start(t);
+    car.stop(t + len);
+    mod.stop(t + len);
   }
 
-  function stab(t: number, notes: number[], vel: number) {
+  // Электропиано: короткий стаккато-аккорд
+  function keys(t: number, notes: number[], vel: number) {
+    const g = ctx.createGain();
+    env(g, t, 0.05 * vel, 0.003, 0.32);
+    g.connect(music);
+    g.connect(verbIn);
+    for (const n of notes) fm(t, midi(n + 12), 2, 1.6, 0.25, g, 0.4);
+  }
+
+  // Колокольчик: нецелое соотношение частот — холодный, тёмный звук
+  function bell(t: number, note: number) {
+    const g = ctx.createGain();
+    env(g, t, 0.028, 0.004, 0.7);
+    g.connect(music);
+    g.connect(verbIn);
+    fm(t, midi(note), 3.5, 2, 0.6, g, 0.8);
+  }
+
+  // Пэд: низкие расстроенные пилы под фильтром — «темнота» под всем битом
+  function pad(t: number, notes: number[], dur: number) {
     const flt = ctx.createBiquadFilter();
     flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(3200, t);
-    flt.frequency.exponentialRampToValueAtTime(700, t + 0.16);
-    flt.Q.value = 3;
+    flt.frequency.value = 700;
+    flt.Q.value = 0.7;
     const g = ctx.createGain();
-    env(g, t, 0.06 * vel, 0.004, 0.17);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.022, t + 0.3);
+    g.gain.setValueAtTime(0.022, t + dur - 0.2);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.1);
     flt.connect(g).connect(music);
-    for (const n of notes) {
-      for (const detune of [-9, 9]) {
+    for (const n of notes.slice(0, 3)) {
+      for (const d of [-12, 12]) {
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.value = midi(n);
-        osc.detune.value = detune;
+        osc.detune.value = d;
         osc.connect(flt);
         osc.start(t);
-        osc.stop(t + 0.25);
+        osc.stop(t + dur + 0.15);
       }
     }
   }
 
-  // Свистящая мелодия: синус со скольжением между нотами и вибрато
-  function lead(t: number, note: number, dur: number) {
-    const f = midi(note);
-    const osc = ctx.createOscillator();
-    osc.frequency.setValueAtTime(leadFreq || f, t);
-    osc.frequency.exponentialRampToValueAtTime(f, t + 0.07);
-    leadFreq = f;
-    const vib = ctx.createOscillator();
-    vib.frequency.value = 5.5;
-    const vibAmt = ctx.createGain();
-    vibAmt.gain.setValueAtTime(0, t);
-    vibAmt.gain.linearRampToValueAtTime(14, t + Math.min(0.25, dur));
-    vib.connect(vibAmt).connect(osc.detune);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.055, t + 0.03);
-    g.gain.setValueAtTime(0.055, t + dur * 0.8);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g).connect(music);
-    osc.start(t);
-    vib.start(t);
-    osc.stop(t + dur + 0.02);
-    vib.stop(t + dur + 0.02);
-  }
-
   return {
-    get level() {
-      return level;
-    },
     start() {
       if (running) return;
       running = true;
       step = 0;
-      barsPlayed = 0;
-      level = scrollLevel;
+      bassFreq = 0;
       nextTime = ctx.currentTime + 0.06;
       timer = window.setInterval(tick, 25);
     },
     stop() {
       running = false;
       clearInterval(timer);
-    },
-    setEnergy(x) {
-      scrollLevel = Math.min(MAX_LEVEL, Math.floor(x * (MAX_LEVEL + 0.999)));
     },
     pulse() {
       const now = ctx.currentTime;
@@ -469,6 +416,17 @@ function makeNoise(ctx: AudioContext) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+// «Помещение» для реверберации: затухающий стерео-шум
+function impulse(ctx: AudioContext, seconds: number) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buffer.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+  }
   return buffer;
 }
 

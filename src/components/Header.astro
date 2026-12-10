@@ -3,11 +3,12 @@
  * Шапка.
  * Вверху страницы: логотип, подпись, язык и «Меню».
  * После скролла: остаются только надпись ND Creative слева и круглая кнопка меню справа.
- * Музыка живёт отдельно — в плавающем плеере внизу справа.
+ * Справа: язык, капсула с музыкой и «Меню». В свёрнутой шапке — пластинка и кнопка меню.
  * mix-blend-mode: difference — на чёрном шапка белая, на белом чёрная.
  */
 import Logo from './Logo.astro';
 import LangSwitch from './LangSwitch.astro';
+import HeaderPlayer from './HeaderPlayer.astro';
 import { NAME } from '../data/site';
 ---
 
@@ -25,6 +26,7 @@ import { NAME } from '../data/site';
 
   <div class="hdr__actions">
     <LangSwitch />
+    <HeaderPlayer />
     <button
       class="hdr__menu"
       type="button"
@@ -210,8 +212,13 @@ import { NAME } from '../data/site';
     }
 
     .hdr__meta,
-    .hdr__menu-label {
+    .hdr__menu-label,
+    .hdr :global(.lang) {
       display: none;
+    }
+
+    .hdr__actions {
+      gap: 10px;
     }
 
     .hdr__round {

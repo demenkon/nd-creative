@@ -25,14 +25,14 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
 
     <div class="hero__main">
       <h1 class="hero__title">
-        <span class="hero__line"><span data-line>Сайты, которые</span></span>
-        <span class="hero__line hero__line--muted"><span data-line>продают.</span></span>
+        <span class="hero__line"><span data-line>Дизайн, который</span></span>
+        <span class="hero__line"><span data-line>работает.</span></span>
       </h1>
 
       <div class="hero__side" data-intro>
         <p>
-          Проектирую и запускаю сайты для бизнеса под ключ — от структуры до первой заявки. Дизайн и
-          разработку делаю сам.
+          Функциональный дизайнер. Сайты, магазины и бренды, где каждое решение работает на цель —
+          заявку, продажу, доверие. Проектирую, рисую и запускаю сам.
         </p>
         <div class="hero__ctas">
           <a class="pill pill--light" href="#contact">
@@ -200,7 +200,7 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     padding: 0 var(--pad-x);
     border-radius: var(--radius);
     overflow: hidden;
-    background: var(--bg);
+    background: #050606;
     transform-origin: 50% 0%;
     will-change: transform;
   }
@@ -251,7 +251,7 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     height: 90vmax;
     left: -30vmax;
     bottom: -55vmax;
-    background: radial-gradient(closest-side, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04) 55%, transparent);
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015) 55%, transparent);
     animation: drift-a 14s ease-in-out infinite alternate;
   }
 
@@ -260,7 +260,7 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
     height: 70vmax;
     right: -25vmax;
     top: -30vmax;
-    background: radial-gradient(closest-side, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.025) 55%, transparent);
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.01) 55%, transparent);
     animation: drift-b 18s ease-in-out infinite alternate;
   }
 
@@ -287,7 +287,7 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
   .hero__grain {
     position: absolute;
     inset: 0;
-    opacity: 0.07;
+    opacity: 0.045;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -321,10 +321,6 @@ const words = glyphs.words.map((w) => ({ text: w.word, width: w.width }));
 
   .hero__line > span {
     display: block;
-  }
-
-  .hero__line--muted {
-    color: rgb(244 243 240 / 0.38);
   }
 
   .hero__side p {

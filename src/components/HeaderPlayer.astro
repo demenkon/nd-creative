@@ -406,8 +406,6 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
   @media (max-width: 899px) {
     .hp {
       height: 44px;
-      padding-right: 12px;
-      gap: 8px;
     }
 
     .hp__disc {
@@ -415,8 +413,15 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
       height: 36px;
     }
 
+    /* На телефоне — только пластинка: рядом должны поместиться язык и меню */
+    .hp {
+      padding-right: 3px;
+      gap: 0;
+    }
+
     .hp__wave {
-      width: 40px;
+      width: 0;
+      opacity: 0;
     }
   }
 

@@ -3,7 +3,7 @@
  * Шапка.
  * Вверху страницы: логотип, подпись, язык и «Меню».
  * После скролла: остаются только надпись ND Creative слева и круглая кнопка меню справа.
- * Справа: язык, капсула с музыкой и «Меню». В свёрнутой шапке — пластинка и кнопка меню.
+ * Справа: капсула с музыкой, язык и «Меню». Язык виден всегда — и после скролла, и на телефоне.
  * mix-blend-mode: difference — на чёрном шапка белая, на белом чёрная.
  */
 import Logo from './Logo.astro';
@@ -21,12 +21,12 @@ import { NAME } from '../data/site';
 
   <p class="hdr__meta mono">
     <span>{NAME}</span>
-    <span class="hdr__meta-muted">Веб-дизайн и разработка</span>
+    <span class="hdr__meta-muted">Функциональный дизайнер</span>
   </p>
 
   <div class="hdr__actions">
-    <LangSwitch />
     <HeaderPlayer />
+    <LangSwitch />
     <button
       class="hdr__menu"
       type="button"
@@ -181,8 +181,7 @@ import { NAME } from '../data/site';
 
   /* Свёрнутая шапка: знак и подписи уходят, надпись ND Creative сдвигается на место знака */
   .hdr[data-collapsed] .hdr__meta,
-  .hdr[data-collapsed] .hdr__menu-label,
-  .hdr[data-collapsed] :global(.lang) {
+  .hdr[data-collapsed] .hdr__menu-label {
     opacity: 0;
     pointer-events: none;
   }
@@ -191,8 +190,7 @@ import { NAME } from '../data/site';
     transform: translateY(-8px);
   }
 
-  .hdr[data-collapsed] .hdr__menu-label,
-  .hdr[data-collapsed] :global(.lang) {
+  .hdr[data-collapsed] .hdr__menu-label {
     transform: translateX(8px);
   }
 
@@ -212,13 +210,12 @@ import { NAME } from '../data/site';
     }
 
     .hdr__meta,
-    .hdr__menu-label,
-    .hdr :global(.lang) {
+    .hdr__menu-label {
       display: none;
     }
 
     .hdr__actions {
-      gap: 10px;
+      gap: 6px;
     }
 
     .hdr__round {

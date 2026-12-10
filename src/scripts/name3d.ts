@@ -2,7 +2,8 @@
  * NIKITA DEMENKO в настоящем 3D.
  *
  * Буквы — объёмные (выдавленные контуры шрифта Inter ExtraBold с фаской),
- * материал — камень из фото твоих N и D: цвет + рельеф (bump), свет физический.
+ * материал — глянцевый чёрный камень: рельеф и блеск взяты из фото твоих N и D, сверху лак,
+ * в котором отражается мягкая студия (сгенерированная, без файлов).
  *  — Буквы вырастают снизу по одной после загрузочного экрана.
  *  — Возле курсора буквы поворачиваются к нему «волной», за курсором ходит свет.
  *  — Когда играет музыка, свет бьёт в такт бочке.
@@ -18,7 +19,8 @@ import {
   ExtrudeGeometry,
   Group,
   Mesh,
-  MeshStandardMaterial,
+  MeshPhysicalMaterial,
+  PMREMGenerator,
   PerspectiveCamera,
   PointLight,
   RepeatWrapping,
@@ -31,6 +33,7 @@ import {
   ACESFilmicToneMapping,
   type Texture,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import glyphs from '../assets/hero/name-glyphs.json';
 import atlasAvif from '../assets/hero/stone-atlas.avif';
 import atlasWebp from '../assets/hero/stone-atlas.webp';
@@ -79,26 +82,43 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
   renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 1.75));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.4;
+  renderer.toneMappingExposure = 1.05;
 
   const atlas = await loadTexture();
-  atlas.colorSpace = SRGBColorSpace;
+  // Атлас здесь — не цвет, а данные (рельеф и блеск), поэтому без sRGB-преобразования
   atlas.wrapS = atlas.wrapT = RepeatWrapping;
   atlas.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  // Лицевая сторона — светлый камень, боковые грани — темнее: так читается объём
-  const face = new MeshStandardMaterial({ map: atlas, bumpMap: atlas, bumpScale: 1.4, roughness: 0.72, metalness: 0.04 });
-  const side = new MeshStandardMaterial({ map: atlas, bumpMap: atlas, bumpScale: 1, roughness: 0.9, color: 0x5a5a5a });
+  // Глубокий чёрный: прожилки камня дают рельеф и разный блеск, лак сверху — сочные блики
+  const face = new MeshPhysicalMaterial({
+    color: 0x040404,
+    roughness: 0.55,
+    roughnessMap: atlas,
+    bumpMap: atlas,
+    bumpScale: 0.35,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1,
+  });
+  const side = face.clone();
+  side.color.setHex(0x030303);
+  side.clearcoatRoughness = 0.25;
   const material = [face, side];
 
   const scene = new Scene();
+  // Отражения: мягкая «студия» в памяти — глянец без неё выглядит плоским
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  pmrem.dispose();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
 
   /* ---------- Свет ---------- */
-  scene.add(new AmbientLight(0xffffff, 0.55));
+  scene.add(new AmbientLight(0xffffff, 0.15));
   const key = new DirectionalLight(0xffffff, 3); // основной, сверху слева
-  const top = new DirectionalLight(0xffffff, 1.4); // скользящий сверху — проявляет рельеф камня
-  const rim = new DirectionalLight(0xffffff, 0.9); // контровой справа — светлые грани
+  const top = new DirectionalLight(0xffffff, 2.6); // скользящий сверху — проявляет рельеф камня
+  const rim = new DirectionalLight(0xffffff, 2); // контровой справа — светлые грани
   scene.add(key, top, rim, key.target, top.target, rim.target);
   const torch = new PointLight(0xffffff, 0, 4, 1.4); // свет за курсором
   scene.add(torch);
@@ -250,7 +270,7 @@ export async function startName3D(canvas: HTMLCanvasElement, nameEl: HTMLElement
     p = beat > p ? p + (beat - p) * 0.6 : p * 0.88;
 
     torch.position.set(mx, my, 0.9);
-    torch.intensity = power * (5 + p * 6);
+    torch.intensity = power * (6 + p * 6);
     key.intensity = 3 + p * 1.8;
 
     for (const l of all) {

@@ -1,5 +1,5 @@
 /**
- * Живой фон первого экрана: медленно текущий «шёлк» из чёрного и графита.
+ * Живой фон первого экрана: медленно текущий почти чёрный «шёлк».
  * Один WebGL-шейдер на всю карточку.
  *
  * Чтобы не тормозить:
@@ -7,7 +7,8 @@
  *  — на телефонах 30 кадров в секунду вместо 60;
  *  — когда первый экран не виден или вкладка скрыта — не рисуем вообще;
  *  — prefers-reduced-motion — один статичный кадр.
- * Свет тянется за курсором, а когда играет музыка — фон «дышит» в такт басу.
+ * Курсор не подсвечивает фон, а расталкивает его волнами, как палец воду (только мышь;
+ * на телефоне — просто течение). Когда играет музыка, складки чуть вспыхивают в такт бочке.
  */
 import { pulse } from './sound';
 
@@ -20,8 +21,9 @@ const FRAG = `
 precision mediump float;
 uniform vec2 uRes;
 uniform float uTime;
-uniform vec2 uMouse;
 uniform float uPulse;
+// Волны от курсора: x, y (в единицах высоты), возраст в секундах; возраст < 0 — волны нет
+uniform vec3 uRip[8];
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -49,6 +51,17 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes.y;
   float t = uTime * 0.06;
 
+  // Кольца расходятся от курсора и сдвигают ткань — она «разгоняется» волнами
+  for (int i = 0; i < 8; i++) {
+    vec3 w = uRip[i];
+    if (w.z < 0.0) continue;
+    vec2 dir = uv - w.xy;
+    float d = length(dir) + 1e-4;
+    float front = d - w.z * 0.55;
+    float wave = sin(front * 38.0) * exp(-front * front * 90.0) * exp(-w.z * 1.6);
+    uv += dir / d * wave * 0.07;
+  }
+
   // Искажаем пространство шумом дважды — получаются мягкие складки, как у ткани или дыма
   vec2 q = vec2(fbm(uv * 1.4 + vec2(0.0, t)), fbm(uv * 1.4 + vec2(5.2, -t)));
   vec2 r = vec2(fbm(uv * 1.4 + 3.5 * q + vec2(1.7, 9.2) + t * 1.3),
@@ -57,21 +70,16 @@ void main() {
 
   // Светлые гребни складок
   float folds = smoothstep(0.35, 0.95, f) * (0.55 + 0.45 * sin(f * 9.0 + t * 4.0));
-  float shade = 0.035 + folds * 0.16 + length(q) * 0.03;
+  float shade = 0.008 + folds * 0.075 + length(q) * 0.012;
 
-  // Свет от курсора
-  vec2 m = uMouse / uRes.y;
-  float d = distance(uv, m);
-  shade += exp(-d * d * 7.0) * (0.05 + folds * 0.12);
-
-  // Удар баса — короткая вспышка по гребням
-  shade += uPulse * (0.03 + folds * 0.14);
+  // Удар бочки — короткая вспышка по гребням
+  shade += uPulse * folds * 0.06;
 
   // Края темнее
   vec2 c = gl_FragCoord.xy / uRes - 0.5;
   shade *= 1.0 - dot(c, c) * 0.9;
 
-  gl_FragColor = vec4(vec3(shade * 0.98, shade, shade * 1.02), 1.0);
+  gl_FragColor = vec4(vec3(shade), 1.0);
 }
 `;
 
@@ -103,7 +111,7 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
 
   const uRes = gl.getUniformLocation(program, 'uRes');
   const uTime = gl.getUniformLocation(program, 'uTime');
-  const uMouse = gl.getUniformLocation(program, 'uMouse');
+  const uRip = gl.getUniformLocation(program, 'uRip');
   const uPulse = gl.getUniformLocation(program, 'uPulse');
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,23 +131,39 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   resize();
   new ResizeObserver(resize).observe(canvas);
 
-  // Курсор: цель и плавное догоняние
-  let mx = w * 0.3, my = h * 0.3, tmx = mx, tmy = my;
-  area.addEventListener('pointermove', (e) => {
-    const r = canvas.getBoundingClientRect();
-    tmx = (e.clientX - r.left) * SCALE;
-    tmy = (r.bottom - e.clientY) * SCALE; // в WebGL ось Y снизу вверх
-  });
+  // Волны: новая — когда курсор сдвинулся достаточно далеко; живут ~2.5 с, максимум 8
+  const RIPPLES = 8;
+  const rip = new Float32Array(RIPPLES * 3).fill(-1);
+  const born = new Float64Array(RIPPLES).fill(-1e9);
+  let next = 0, lastX = -1, lastY = -1, lastT = 0;
+  if (!coarse && !reduced) {
+    area.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.height;
+      const y = (r.bottom - e.clientY) / r.height; // в WebGL ось Y снизу вверх
+      const now = performance.now();
+      if (Math.hypot(x - lastX, y - lastY) < 0.06 || now - lastT < 90) return;
+      lastX = x;
+      lastY = y;
+      lastT = now;
+      rip[next * 3] = x;
+      rip[next * 3 + 1] = y;
+      born[next] = now;
+      next = (next + 1) % RIPPLES;
+    });
+  }
 
   let p = 0;
   const draw = (time: number) => {
-    mx += (tmx - mx) * 0.05;
-    my += (tmy - my) * 0.05;
+    for (let i = 0; i < RIPPLES; i++) {
+      const age = (time - born[i]) / 1000;
+      rip[i * 3 + 2] = age < 2.5 ? age : -1;
+    }
+    gl.uniform3fv(uRip, rip);
     // Вспышка быстро нарастает и плавно гаснет
     const target = pulse();
     p = target > p ? p + (target - p) * 0.6 : p * 0.9;
     gl.uniform1f(uTime, time / 1000);
-    gl.uniform2f(uMouse, mx, my);
     gl.uniform1f(uPulse, p);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };

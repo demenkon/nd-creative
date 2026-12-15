@@ -18,8 +18,13 @@ for (const type of ['wheel', 'touchstart', 'keydown'] as const) {
   addEventListener(type, stop, { passive: true });
 }
 
-function scrollToY(target: number) {
+/** Плавно прокрутить страницу к позиции y (используют и другие блоки, например «Подход»). */
+export function smoothScrollTo(target: number) {
   stop();
+  if (reduced) {
+    scrollTo(0, target);
+    return;
+  }
   const from = scrollY;
   const dist = target - from;
   if (Math.abs(dist) < 2) return;
@@ -43,6 +48,5 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   const y = id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY;
   history.replaceState(null, '', `#${id}`);
-  if (reduced) scrollTo(0, y);
-  else scrollToY(y);
+  smoothScrollTo(y);
 });

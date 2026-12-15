@@ -1,0 +1,387 @@
+---
+/**
+ * Секция «Подход»: тёмная карточка в рамке.
+ * Слева заголовок и три пункта (уникальный дизайн · удобство · комплекс), справа — видео
+ * (пока заглушка). Открыт всегда один пункт; линия над ним заполняется белым.
+ *
+ * Компьютер: секция «прилипает» к экрану на ~3 прокрутки. Пока листаешь, линия наполняется,
+ * пункты переключаются сами 01 → 02 → 03. Клик по пункту плавно прокручивает к нему —
+ * скролл и клик всегда показывают одно и то же.
+ * Телефон и prefers-reduced-motion: без прилипания, обычный аккордеон по нажатию.
+ *
+ * Производительность: на скролл — один requestAnimationFrame, двигаем только transform линий;
+ * текст открывается через grid-rows (маленький блок, перерасчёт дешёвый).
+ */
+const items = [
+  {
+    title: 'Уникальный дизайн',
+    text: 'Никаких шаблонов и копий чужого стиля. Каждый проект строю под ваш бизнес и ваших клиентов: знаю, как подать информацию, чтобы её прочитали, запомнили и выбрали вас.',
+  },
+  {
+    title: 'Удобство использования',
+    text: 'Сайт, логотип, фирменный стиль или презентация — всё понятно и удобно, с какого бы устройства на вас ни смотрел клиент. Сложное делаю простым, чтобы работа помогала, а не мешала.',
+  },
+  {
+    title: 'Комплекс под ключ',
+    text: 'Вы получаете не красивую картинку, а готовую вещь со смыслом: полноценный сайт, продуманную презентацию или фирменный стиль, которые работают и решают задачи бизнеса.',
+  },
+];
+---
+
+<section class="appr" id="approach" data-appr aria-labelledby="appr-title">
+  <div class="appr__card">
+    <div class="appr__main">
+      <h2 class="appr__title" id="appr-title">
+        <span class="appr__pre">Каждый проект —</span>
+        инструмент продаж
+      </h2>
+
+      <ol class="appr__list">
+        {
+          items.map((item, i) => (
+            <li class="appr__item" data-appr-item data-open={i === 0 ? '' : undefined}>
+              <span class="appr__line" aria-hidden="true">
+                <i data-appr-fill />
+              </span>
+              <h3 class="appr__head">
+                <button
+                  class="appr__btn"
+                  type="button"
+                  id={`appr-btn-${i}`}
+                  aria-expanded={i === 0 ? 'true' : 'false'}
+                  aria-controls={`appr-panel-${i}`}
+                  data-appr-btn
+                >
+                  <span class="appr__n mono">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="appr__name">{item.title}</span>
+                </button>
+              </h3>
+              <div class="appr__panel" id={`appr-panel-${i}`} role="region" aria-labelledby={`appr-btn-${i}`} inert={i !== 0}>
+                <div>
+                  <p>{item.text}</p>
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <!-- ЗАГЛУШКА: сюда встанет видео (своё на каждый пункт или одно общее — решим позже) -->
+    <div class="appr__media" aria-hidden="true">
+      <span class="appr__media-label mono">Здесь будет видео</span>
+      <span class="appr__media-n mono" data-appr-media-n>01 · {items[0].title}</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { smoothScrollTo } from '../scripts/smooth-anchors';
+
+  const section = document.querySelector<HTMLElement>('[data-appr]');
+  if (section) {
+    const items = [...section.querySelectorAll<HTMLElement>('[data-appr-item]')];
+    const fills = [...section.querySelectorAll<HTMLElement>('[data-appr-fill]')];
+    const mediaN = section.querySelector<HTMLElement>('[data-appr-media-n]');
+    const names = items.map((it) => it.querySelector('.appr__name')?.textContent ?? '');
+    // Режим «прилипания»: широкий экран и анимации не отключены (совпадает с CSS ниже)
+    const pinned = matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
+    let active = 0;
+
+    const open = (index: number) => {
+      if (index === active) return;
+      active = index;
+      items.forEach((it, i) => {
+        const on = i === index;
+        it.toggleAttribute('data-open', on);
+        it.querySelector('[data-appr-btn]')?.setAttribute('aria-expanded', String(on));
+        const panel = it.querySelector<HTMLElement>('.appr__panel');
+        if (panel) panel.inert = !on;
+      });
+      if (mediaN) mediaN.textContent = `${String(index + 1).padStart(2, '0')} · ${names[index]}`;
+    };
+
+    // Прогресс по скроллу: 0..1 на всю секцию, каждому пункту — своя треть
+    const progress = () => {
+      const r = section.getBoundingClientRect();
+      const total = r.height - innerHeight;
+      return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      ticking = false;
+      if (!pinned.matches) return;
+      const seg = progress() * items.length;
+      const index = Math.min(items.length - 1, Math.floor(seg));
+      open(index);
+      fills.forEach((f, i) => {
+        const v = i < index ? 1 : i > index ? 0 : Math.min(1, seg - index);
+        f.style.transform = `scaleX(${v})`;
+      });
+    };
+    const request = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(onScroll);
+      }
+    };
+    // Слушаем скролл только пока секция рядом с экраном
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        addEventListener('scroll', request, { passive: true });
+        request();
+      } else removeEventListener('scroll', request);
+    }).observe(section);
+
+    // Сменился режим (повернули планшет, изменили окно) — сбрасываем линии
+    pinned.addEventListener('change', () => {
+      fills.forEach((f) => (f.style.transform = ''));
+      request();
+    });
+
+    section.querySelectorAll<HTMLButtonElement>('[data-appr-btn]').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        if (pinned.matches) {
+          // Прокручиваем к началу трети этого пункта — дальше всё сделает скролл
+          const r = section.getBoundingClientRect();
+          const total = r.height - innerHeight;
+          smoothScrollTo(scrollY + r.top + total * ((i + 0.04) / items.length));
+        } else {
+          open(i);
+        }
+      });
+    });
+  }
+</script>
+
+<style>
+  /* ---------- Каркас ---------- */
+  .appr {
+    position: relative;
+    z-index: 1;
+    margin-top: var(--inset);
+  }
+
+  .appr__card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--col-gap);
+    margin: 0 var(--inset);
+    padding: clamp(48px, 7vh, 88px) var(--pad);
+    border: 1px solid rgb(255 255 255 / 0.06);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--white);
+  }
+
+  /* Компьютер: секция длиной в 3 экрана, карточка прилипает к окну */
+  @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .appr {
+      height: 300svh;
+    }
+
+    .appr__card {
+      position: sticky;
+      top: var(--inset);
+      height: calc(100svh - var(--inset) * 2);
+      /* сверху место под шапку: она возвращается при прокрутке назад и не должна закрывать заголовок */
+      padding-top: clamp(96px, 12vh, 128px);
+    }
+  }
+
+  .appr__main {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 48px;
+    min-width: 0;
+  }
+
+  /* ---------- Заголовок ---------- */
+  .appr__title {
+    margin: 0;
+    font-size: var(--fs-h2);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .appr__pre {
+    display: block;
+    margin-bottom: 0.35em;
+    font-size: var(--fs-lead);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--grey-1);
+  }
+
+  /* ---------- Пункты ---------- */
+  .appr__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .appr__item {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Линия над пунктом: серая; заполняется белым слева направо */
+  .appr__line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .appr__line i {
+    position: absolute;
+    inset: 0;
+    background: var(--white);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .appr__head {
+    margin: 0;
+    font: inherit;
+  }
+
+  .appr__btn {
+    display: flex;
+    align-items: baseline;
+    gap: clamp(20px, 3vw, 48px);
+    width: 100%;
+    padding: clamp(18px, 2.6vh, 28px) 0;
+    text-align: left;
+    color: inherit;
+  }
+
+  .appr__n {
+    flex: none;
+    width: 2.4em;
+    font-size: var(--fs-label);
+    color: var(--grey-2);
+    transition: color 300ms ease;
+  }
+
+  .appr__name {
+    font-size: clamp(24px, 2.4vw, 40px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    color: var(--grey-2);
+    transition: color 300ms ease;
+  }
+
+  .appr__item[data-open] .appr__n,
+  .appr__item[data-open] .appr__name {
+    color: var(--white);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .appr__item:not([data-open]) .appr__btn:hover .appr__name {
+      color: var(--grey-1);
+    }
+  }
+
+  /* Текст пункта раскрывается по высоте (0fr → 1fr) */
+  .appr__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 500ms var(--ease-out);
+  }
+
+  .appr__panel > div {
+    overflow: hidden;
+  }
+
+  .appr__item[data-open] .appr__panel {
+    grid-template-rows: 1fr;
+  }
+
+  .appr__panel p {
+    max-width: 36em;
+    margin: 0;
+    padding: 0 0 clamp(20px, 3vh, 32px) calc(2.4 * var(--fs-label) + clamp(20px, 3vw, 48px));
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--grey-1);
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 200ms ease,
+      transform 300ms var(--ease-out);
+  }
+
+  .appr__item[data-open] .appr__panel p {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 400ms ease 150ms,
+      transform 500ms var(--ease-out) 150ms;
+  }
+
+  /* ---------- Видео (заглушка) ---------- */
+  .appr__media {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    padding: 20px;
+    border-radius: clamp(12px, 1.2vw, 18px);
+    background:
+      radial-gradient(120% 80% at 70% 20%, rgb(255 255 255 / 0.08), transparent 60%),
+      #1d1f21;
+    font-size: var(--fs-small);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--grey-2);
+  }
+
+  .appr__media-n {
+    align-self: flex-end;
+  }
+
+  /* ---------- Телефон и планшет: аккордеон, видео над пунктами ---------- */
+  @media (max-width: 899px) {
+    .appr__card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+      padding-block: 48px 24px;
+    }
+
+    .appr__main {
+      display: contents;
+    }
+
+    .appr__title {
+      order: -2;
+    }
+
+    .appr__media {
+      order: -1;
+      aspect-ratio: 4 / 3;
+    }
+
+    .appr__list {
+      order: 0;
+    }
+  }
+
+  /* Без прилипания линия у открытого пункта заполняется сама */
+  @media (max-width: 899px), (prefers-reduced-motion: reduce) {
+    .appr__line i {
+      transition: transform 700ms var(--ease-out);
+    }
+
+    .appr__item[data-open] .appr__line i {
+      transform: scaleX(1);
+    }
+  }
+</style>

@@ -1,0 +1,91 @@
+---
+/**
+ * Музыка на телефоне: круглая кнопка-пластинка в правом нижнем углу (в шапке плеера там нет,
+ * чтобы поместились язык и «Меню»). На компьютере не показывается — там плеер в шапке.
+ * Логика общая с HeaderPlayer: кнопка помечена data-hp-toggle, а состояние «играет»
+ * HeaderPlayer ставит на все [data-hp-float].
+ */
+import paths from '../assets/brand/logo-paths.json';
+---
+
+<div class="fp" data-hp-float>
+  <button class="fp__btn" type="button" aria-label="Включить музыку" data-hp-toggle>
+    <span class="fp__record" aria-hidden="true">
+      <svg viewBox="0 0 158.517 160.66" fill="currentColor"><path d={paths.iconNd}></path></svg>
+    </span>
+  </button>
+</div>
+
+<style>
+  .fp {
+    display: none;
+  }
+
+  @media (max-width: 899px) {
+    .fp {
+      position: fixed;
+      right: calc(var(--inset) + 12px);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + var(--inset) + 12px);
+      z-index: 40;
+      display: block;
+    }
+  }
+
+  .fp__btn {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 50%;
+    background: rgb(12 13 14 / 0.72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .fp__btn:active {
+    transform: scale(0.94);
+  }
+
+  /* Пластинка: бороздки и белое «яблочко» с ND, крутится, пока играет (как в шапке) */
+  .fp__record {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #fff 0 36%, transparent 37%),
+      repeating-radial-gradient(circle, #000 0 1.4px, #333 1.4px 2.8px);
+    color: #000;
+    animation: fp-spin 2.4s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .fp__record svg {
+    width: 12px;
+    height: auto;
+  }
+
+  .fp[data-playing] .fp__record {
+    animation-play-state: running;
+  }
+
+  /* Пока тишина — бороздки приглушены, чтобы было видно: музыка выключена */
+  .fp:not([data-playing]) .fp__record {
+    opacity: 0.8;
+  }
+
+  @keyframes fp-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fp__record {
+      animation: none;
+    }
+  }
+</style>

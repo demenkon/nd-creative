@@ -1,7 +1,8 @@
 ---
 /**
  * Музыка в шапке — одна капсула: пластинка ND (это и есть кнопка play/pause) + живая волна.
- * Пока играет, пластинка крутится. В свёрнутой шапке остаётся только пластинка.
+ * Пока играет, пластинка крутится. На телефоне капсулы в шапке нет — вместо неё круглая
+ * кнопка в правом нижнем углу (FloatPlayer), этот скрипт управляет и ею.
  * Наведение мышью раскрывает под капсулой карточку «что играет».
  * Звук выключен по умолчанию; ничего не грузится и не играет, пока не нажали.
  */
@@ -72,7 +73,9 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     };
 
     const setUi = (playing: boolean) => {
-      for (const el of [root, card]) el.toggleAttribute('data-playing', playing);
+      for (const el of [root, card, ...document.querySelectorAll('[data-hp-float]')]) {
+        el.toggleAttribute('data-playing', playing);
+      }
       for (const t of toggles) {
         t.setAttribute('aria-label', playing ? 'Поставить музыку на паузу' : 'Включить музыку');
         if (t.hasAttribute('aria-pressed')) t.setAttribute('aria-pressed', String(playing));
@@ -392,25 +395,10 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     opacity: 0.35;
   }
 
+  /* На телефоне плеер живёт в правом нижнем углу (FloatPlayer) */
   @media (max-width: 899px) {
     .hp {
-      height: 44px;
-    }
-
-    .hp__disc {
-      width: 36px;
-      height: 36px;
-    }
-
-    /* На телефоне — только пластинка: рядом должны поместиться язык и меню */
-    .hp {
-      padding-right: 3px;
-      gap: 0;
-    }
-
-    .hp__wave {
-      width: 0;
-      opacity: 0;
+      display: none;
     }
   }
 

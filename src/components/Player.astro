@@ -1,9 +1,9 @@
 ---
 /**
- * Музыка в шапке — одна капсула: пластинка ND (это и есть кнопка play/pause) + живая волна.
- * Пока играет, пластинка крутится. На телефоне капсулы в шапке нет — вместо неё круглая
- * кнопка в правом нижнем углу (FloatPlayer), этот скрипт управляет и ею.
- * Наведение мышью раскрывает под капсулой карточку «что играет».
+ * Музыка — постоянное место в правом нижнем углу на всех экранах.
+ * Капсула: пластинка ND (это и есть кнопка play/pause) + живая волна; на телефоне — только
+ * круглая пластинка. Пока играет, пластинка крутится.
+ * Наведение мышью раскрывает над капсулой карточку «что играет».
  * Звук выключен по умолчанию; ничего не грузится и не играет, пока не нажали.
  */
 import paths from '../assets/brand/logo-paths.json';
@@ -15,6 +15,7 @@ const disc = `<svg viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden=
 const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"></path></svg><svg class="hp__i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z" fill="currentColor"></path></svg>`;
 ---
 
+<div class="player">
 <div class="hp" data-hp>
   <button class="hp__disc" type="button" aria-pressed="false" aria-label="Включить музыку" data-hp-toggle>
     <span class="hp__record" aria-hidden="true"><Fragment set:html={disc} /></span>
@@ -23,6 +24,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
   <span class="hp__wave" aria-hidden="true">
     {small.map((h) => <i style={`transform: scaleY(${h.toFixed(2)})`} />)}
   </span>
+</div>
 </div>
 
 <div class="hp-card" id="player-card" popover="manual" data-hp-card>
@@ -73,9 +75,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     };
 
     const setUi = (playing: boolean) => {
-      for (const el of [root, card, ...document.querySelectorAll('[data-hp-float]')]) {
-        el.toggleAttribute('data-playing', playing);
-      }
+      for (const el of [root, card]) el.toggleAttribute('data-playing', playing);
       for (const t of toggles) {
         t.setAttribute('aria-label', playing ? 'Поставить музыку на паузу' : 'Включить музыку');
         if (t.hasAttribute('aria-pressed')) t.setAttribute('aria-pressed', String(playing));
@@ -94,18 +94,18 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     };
     toggles.forEach((t) => t.addEventListener('click', toggle));
 
-    // Карточка — только для мыши: наводишь на капсулу — раскрывается под ней
+    // Карточка — только для мыши: наводишь на капсулу — раскрывается над ней, по правому краю
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
       let timer = 0;
       const place = () => {
         const r = root.getBoundingClientRect();
-        card.style.top = `${r.bottom + 10}px`;
-        card.style.left = `${r.left}px`;
+        card.style.bottom = `${innerHeight - r.top + 10}px`;
+        card.style.right = `${document.documentElement.clientWidth - r.right}px`;
       };
       const open = () => {
         clearTimeout(timer);
         timer = window.setTimeout(() => {
-          if (root.closest('[data-hidden]') || card.matches(':popover-open')) return;
+          if (card.matches(':popover-open')) return;
           place();
           card.showPopover();
         }, 120);
@@ -139,15 +139,27 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
 </script>
 
 <style>
-  /* Капсула живёт в шапке с mix-blend-mode: difference — поэтому только белый на прозрачном */
+  /* Постоянное место в правом нижнем углу; под шапкой (50) и меню (100) */
+  .player {
+    position: fixed;
+    right: calc(var(--inset) + clamp(12px, 1.4vw, 20px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--inset) + clamp(12px, 1.4vw, 20px));
+    z-index: 40;
+  }
+
+  /* Тёмное стекло — читается и на чёрных, и на светлых секциях */
   .hp {
     display: inline-flex;
     align-items: center;
     gap: 10px;
     height: 48px;
     padding: 3px 14px 3px 3px;
-    border: 1px solid rgb(255 255 255 / 0.28);
+    border: 1px solid rgb(255 255 255 / 0.12);
     border-radius: 999px;
+    background: rgb(12 13 14 / 0.72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    color: #fff;
     transition:
       padding 400ms var(--ease-out),
       border-color 300ms ease;
@@ -244,7 +256,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     }
 
     .hp:hover {
-      border-color: rgb(255 255 255 / 0.5);
+      border-color: rgb(255 255 255 / 0.3);
     }
   }
 
@@ -287,9 +299,9 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     backdrop-filter: blur(14px);
     box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
     color: var(--white);
-    transform-origin: top left;
+    transform-origin: bottom right;
     opacity: 0;
-    transform: translateY(-6px) scale(0.96);
+    transform: translateY(6px) scale(0.96);
     transition:
       opacity 180ms var(--ease-out),
       transform 180ms var(--ease-out),
@@ -305,7 +317,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
   @starting-style {
     .hp-card:popover-open {
       opacity: 0;
-      transform: translateY(-6px) scale(0.96);
+      transform: translateY(6px) scale(0.96);
     }
   }
 
@@ -395,9 +407,20 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     opacity: 0.35;
   }
 
-  /* На телефоне плеер живёт в правом нижнем углу (FloatPlayer) */
+  /* Телефон: только круглая пластинка, волна не нужна */
   @media (max-width: 899px) {
     .hp {
+      height: 56px;
+      padding: 0 7px;
+      gap: 0;
+    }
+
+    .hp__disc {
+      width: 42px;
+      height: 42px;
+    }
+
+    .hp__wave {
       display: none;
     }
   }

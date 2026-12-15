@@ -5,13 +5,14 @@
  * Логотип в шапке: знак ND + слово «Creative» (Inter SemiBold) — всегда, и после скролла тоже.
  * На телефоне — только знак. Подпись «Меню» и язык видны всегда.
  *
+ * В самом верху страницы шапка полная. После скролла — компактная: ниже, только знак ND,
+ * язык и «Меню» (навигация продублирована в мега-меню, музыка живёт в правом нижнем углу).
  * Шапка уезжает вверх, когда листают вниз, и возвращается, когда чуть листнули вверх
  * или (мышью) подвели курсор к верхнему краю экрана. В самом верху страницы видна всегда.
  * Пока на шапке курсор или фокус клавиатуры, либо открыто меню — не прячется.
  */
 import paths from '../assets/brand/logo-paths.json';
 import LangSwitch from './LangSwitch.astro';
-import HeaderPlayer from './HeaderPlayer.astro';
 import { nav } from '../data/site';
 ---
 
@@ -31,7 +32,6 @@ import { nav } from '../data/site';
   </nav>
 
   <div class="hdr__actions">
-    <HeaderPlayer />
     <LangSwitch />
     <button class="hdr__menu" type="button" aria-expanded="false" aria-controls="megamenu" data-menu-open>
       <span class="hdr__menu-label">Меню</span>
@@ -62,6 +62,7 @@ import { nav } from '../data/site';
       ticking = false;
       const y = scrollY;
       const d = y - lastY;
+      header.toggleAttribute('data-compact', y >= TOP);
       if (y < TOP) set(false);
       else if (d > DELTA) set(true);
       else if (d < -DELTA) set(false);
@@ -114,13 +115,34 @@ import { nav } from '../data/site';
     backdrop-filter: blur(18px) saturate(140%);
     color: #fff;
     /* появление — быстрое и мягкое, уход — чуть плавнее */
-    transition: transform 450ms var(--ease-out);
+    transition:
+      transform 450ms var(--ease-out),
+      height 400ms var(--ease-out);
   }
 
   .hdr[data-hidden] {
     transform: translateY(calc(-100% - var(--edge) - 12px));
-    transition-duration: 600ms;
-    transition-timing-function: var(--ease-in-out);
+    transition:
+      transform 600ms var(--ease-in-out),
+      height 400ms var(--ease-out);
+  }
+
+  /* Компактная шапка после скролла */
+  .hdr[data-compact] {
+    height: 56px;
+  }
+
+  .hdr[data-compact] .hdr__nav,
+  .hdr[data-compact] .hdr__word {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 200ms ease,
+      visibility 200ms;
+  }
+
+  .hdr[data-compact] .hdr__round {
+    scale: 0.84;
   }
 
   /* Фокус клавиатуры внутри шапки всегда возвращает её на экран */
@@ -163,6 +185,9 @@ import { nav } from '../data/site';
 
   .hdr__nav {
     justify-self: center;
+    transition:
+      opacity 300ms ease 100ms,
+      visibility 300ms;
     display: flex;
     gap: clamp(20px, 2.4vw, 40px);
     font-size: var(--fs-label);
@@ -234,7 +259,9 @@ import { nav } from '../data/site';
     height: 48px;
     border-radius: 12px;
     background: #fff;
-    transition: transform 160ms var(--ease-out);
+    transition:
+      transform 160ms var(--ease-out),
+      scale 400ms var(--ease-out);
   }
 
   .hdr__menu:active .hdr__round {
@@ -287,6 +314,10 @@ import { nav } from '../data/site';
 
     .hdr__menu {
       gap: 10px;
+    }
+
+    .hdr[data-compact] {
+      height: 54px;
     }
 
     .hdr__actions {

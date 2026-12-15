@@ -82,23 +82,45 @@ const words = ['NKDEMENKO'];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
-  /* ---------- 1. Имя на всю ширину ---------- */
+  /* ---------- 1. Имя на всю ширину ----------
+     Подгоняем по краям самих букв, а не по текстовому блоку: у «N» слева и у «O» справа
+     в шрифте есть встроенные поля (side bearings), из-за них буквы не доходили до линии сверху.
+     Поля меряем через canvas, слово сдвигаем влево на левое поле. */
   function fitName() {
     if (!nameEl) return;
-    const words = [...nameEl.querySelectorAll<HTMLElement>('.hero__word')];
-    const twoLines = false; // всегда одной строкой, одним словом
-    nameEl.toggleAttribute('data-two-lines', twoLines);
-    nameEl.style.fontSize = '100px';
+    const word = nameEl.querySelector<HTMLElement>('.hero__word');
+    const chars = word ? [...word.querySelectorAll<HTMLElement>('.ch')] : [];
+    if (!word || !chars.length) return;
+    nameEl.toggleAttribute('data-two-lines', false); // всегда одной строкой, одним словом
+    word.style.translate = '';
+    const first = chars[0];
+    const last = chars[chars.length - 1];
+    const ctx = document.createElement('canvas').getContext('2d');
+    const cs = getComputedStyle(nameEl);
+
+    const measure = (size: number) => {
+      nameEl.style.fontSize = `${size}px`;
+      let lb = 0, rb = 0, adv = last.getBoundingClientRect().width;
+      if (ctx) {
+        ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+        const f = ctx.measureText(first.textContent ?? '');
+        const l = ctx.measureText(last.textContent ?? '');
+        lb = -f.actualBoundingBoxLeft; // левое поле первой буквы
+        rb = l.width - l.actualBoundingBoxRight; // правое поле последней буквы
+        adv = l.width;
+      }
+      const inkLeft = first.getBoundingClientRect().left + lb;
+      const inkRight = last.getBoundingClientRect().left + adv - rb;
+      return { ink: inkRight - inkLeft, lb };
+    };
+
     const avail = nameEl.clientWidth;
-    const widths = words.map((w) => w.getBoundingClientRect().width);
-    const gap = parseFloat(getComputedStyle(nameEl).columnGap) || 0;
-    const widest = twoLines ? Math.max(...widths) : widths.reduce((a, b) => a + b, 0) + gap;
-    let size = (100 * avail) / widest;
-    // Inter меняет ширину букв с размером (оптический размер), поэтому уточняем вторым замером
-    nameEl.style.fontSize = `${size}px`;
-    const real = words.reduce((a, w) => a + w.getBoundingClientRect().width, 0) + (words.length - 1) * gap * (size / 100);
-    size *= avail / real;
-    nameEl.style.fontSize = `${Math.floor(size * 0.998 * 10) / 10}px`;
+    // Inter меняет ширину букв с размером (оптический размер), поэтому уточняем несколькими замерами
+    let size = 100;
+    for (let i = 0; i < 3; i++) size *= avail / measure(size).ink;
+    size = Math.floor(size * 10) / 10;
+    const { lb } = measure(size);
+    word.style.translate = `${-lb}px 0`;
   }
 
   /* ---------- 2. Появление после загрузочного экрана ---------- */

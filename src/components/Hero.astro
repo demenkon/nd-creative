@@ -27,7 +27,7 @@ const words = ['NKDEMENKO'];
         <p class="hero__kicker kicker" data-intro>Веб-дизайн и разработка</p>
         <h1 class="hero__title">
           <span class="hero__line"><span data-line>Дизайн, который</span></span>
-          <span class="hero__line"><span data-line>работает.</span></span>
+          <span class="hero__line"><span data-line>работает на бизнес</span></span>
         </h1>
       </div>
 
@@ -296,10 +296,10 @@ const words = ['NKDEMENKO'];
     align-self: start;
     margin: 0;
     font-size: var(--t);
-    font-weight: 700;
-    line-height: 0.94;
-    letter-spacing: -0.03em;
-    text-transform: uppercase;
+    /* тот же почерк, что у заголовков секций: обычный регистр, Medium 500, без точки */
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.045em;
     white-space: nowrap;
   }
 
@@ -323,7 +323,7 @@ const words = ['NKDEMENKO'];
     flex-direction: column;
     justify-content: space-between;
     gap: 20px;
-    padding-bottom: calc(var(--t) * 0.1);
+    padding-bottom: calc(var(--t) * 0.15);
   }
 
   .hero__side p {
@@ -435,8 +435,10 @@ const words = ['NKDEMENKO'];
       margin-top: 0;
     }
 
+    /* Всегда ровно 2 строки: самая длинная («работает на бизнес») ≈ 8.25em,
+       шрифт уменьшается так, чтобы она влезала в ширину карточки */
     .hero__title {
-      white-space: normal;
+      font-size: min(var(--t), calc((100vw - 64px) / 8.4));
     }
 
 

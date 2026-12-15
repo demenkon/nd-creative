@@ -2,7 +2,9 @@
 /**
  * Секция «Избранные работы» (белый лист продолжается после «Подхода»).
  * 1. Шапка: заголовок слева, короткий текст справа — та же сетка, что у секции «Работы».
- * 2. Сетка крупных работ: слева колонка из 2 больших, справа из 3 поменьше.
+ * 2. Сетка крупных работ: слева колонка из 2 больших, справа из 3 поменьше. Колонки одной
+ *    высоты (низ на одном уровне), промежутки между карточками в обеих одинаковые:
+ *    высоту задают левые картинки (4:3), правые делят оставшееся место поровну.
  *    Под картинкой — название и категория; на самой картинке ничего нет.
  *    При наведении за курсором едет общая круглая кнопка со стрелкой (scripts/go-cursor.ts).
  * 3. Список ещё 5 работ: при наведении строка темнеет и сдвигается, кружок со стрелкой
@@ -36,7 +38,7 @@ const list = [
 
 <section class="prj" id="projects" data-prj aria-labelledby="prj-title">
   <div class="prj__head">
-    <h2 class="h2" id="prj-title">Избранные работы</h2>
+    <h2 class="prj__title h2" id="prj-title">Избранные проекты, которые уже работают на бизнес</h2>
     <p class="prj__lead">
       За 5+ лет — больше 100 проектов: сайты, интернет-магазины, айдентика и презентации. Вот некоторые из них.
     </p>
@@ -159,6 +161,11 @@ const list = [
     gap: var(--col-gap);
   }
 
+  /* как заголовок секции «Работы»: ширина ограничена, чтобы он вставал в 2 строки */
+  .prj__title {
+    max-width: 13em;
+  }
+
   .prj__lead {
     margin: 0;
     padding-top: 0.6em;
@@ -183,15 +190,30 @@ const list = [
   }
 
   .prj__card {
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
 
   .prj__img {
     display: block;
-    aspect-ratio: 4 / 3;
     border-radius: clamp(12px, 1.2vw, 18px);
     overflow: hidden;
     transition: transform 600ms var(--ease-out);
+  }
+
+  .prj__col--big .prj__img {
+    aspect-ratio: 4 / 3;
+  }
+
+  /* Правая колонка тянется на высоту левой; три карточки делят её поровну */
+  .prj__col--small .prj__card {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .prj__col--small .prj__img {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
   .tone-0,
@@ -275,23 +297,35 @@ const list = [
       transform 500ms var(--ease-out);
   }
 
+  /* Стрелка: сначала просто крупная стрелка без обводки; при наведении под ней
+     проявляется чёрный круг (растёт из центра), стрелка становится белой и не поворачивается */
   .prj__circle {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid rgb(14 16 17 / 0.16);
-    border-radius: 50%;
+    width: 56px;
+    height: 56px;
     color: var(--ink);
+    transition: color 300ms ease;
+  }
+
+  .prj__circle::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0;
+    transform: scale(0.6);
     transition:
-      background-color 300ms ease,
-      border-color 300ms ease,
-      color 300ms ease;
+      opacity 250ms ease,
+      transform 450ms var(--ease-out);
   }
 
   .prj__circle :global(svg) {
-    width: 14px;
-    height: 14px;
+    position: relative;
+    width: 22px;
+    height: 22px;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -305,9 +339,12 @@ const list = [
     }
 
     .prj__row:hover .prj__circle {
-      border-color: var(--ink);
-      background: var(--ink);
       color: var(--white);
+    }
+
+    .prj__row:hover .prj__circle::before {
+      opacity: 1;
+      transform: none;
     }
   }
 
@@ -345,6 +382,11 @@ const list = [
     align-items: end;
   }
 
+  .prj__foot-side {
+    display: flex;
+    justify-content: flex-end;
+  }
+
   .prj__foot .prj__lead {
     max-width: 26em;
     color: var(--ink-muted);
@@ -360,6 +402,10 @@ const list = [
 
     .prj__lead {
       padding-top: 0;
+    }
+
+    .prj__foot-side {
+      justify-content: flex-start;
     }
 
     .prj__grid {
@@ -381,8 +427,23 @@ const list = [
     }
 
     .prj__circle {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
+    }
+
+    .prj__circle :global(svg) {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* на телефоне колонки друг под другом — всем картинкам снова 4:3 */
+    .prj__col--small .prj__card,
+    .prj__col--small .prj__img {
+      flex: none;
+    }
+
+    .prj__col--small .prj__img {
+      aspect-ratio: 4 / 3;
     }
 
     .prj__preview {

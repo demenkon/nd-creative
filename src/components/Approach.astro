@@ -69,8 +69,7 @@ const items = [
 
     <!-- ЗАГЛУШКА: сюда встанет видео (своё на каждый пункт или одно общее — решим позже) -->
     <div class="appr__media" aria-hidden="true">
-      <span class="appr__media-label mono">Здесь будет видео</span>
-      <span class="appr__media-n mono" data-appr-media-n>01 · {items[0].title}</span>
+      <span class="mono">Здесь будет видео</span>
     </div>
   </div>
 </section>
@@ -82,8 +81,6 @@ const items = [
   if (section) {
     const items = [...section.querySelectorAll<HTMLElement>('[data-appr-item]')];
     const fills = [...section.querySelectorAll<HTMLElement>('[data-appr-fill]')];
-    const mediaN = section.querySelector<HTMLElement>('[data-appr-media-n]');
-    const names = items.map((it) => it.querySelector('.appr__name')?.textContent ?? '');
     // Режим «прилипания»: широкий экран и анимации не отключены (совпадает с CSS ниже)
     const pinned = matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
     let active = 0;
@@ -98,7 +95,6 @@ const items = [
         const panel = it.querySelector<HTMLElement>('.appr__panel');
         if (panel) panel.inert = !on;
       });
-      if (mediaN) mediaN.textContent = `${String(index + 1).padStart(2, '0')} · ${names[index]}`;
     };
 
     // Прогресс по скроллу: 0..1 на всю секцию, каждому пункту — своя треть
@@ -316,9 +312,8 @@ const items = [
   /* ---------- Видео (заглушка) ---------- */
   .appr__media {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    display: grid;
+    place-items: center;
     min-height: 0;
     padding: 20px;
     border-radius: clamp(12px, 1.2vw, 18px);
@@ -329,10 +324,6 @@ const items = [
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--grey-2);
-  }
-
-  .appr__media-n {
-    align-self: flex-end;
   }
 
   /* ---------- Телефон и планшет: аккордеон, видео над пунктами ---------- */

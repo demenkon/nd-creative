@@ -148,13 +148,23 @@ const words = ['NKDEMENKO'];
     );
   }
 
-  /* ---------- 3. Скролл: карточка чуть уменьшается, имя уезжает ---------- */
+  /* ---------- 3. Скролл: карточка прилипает, следующая секция наезжает на неё,
+     а сама карточка чуть уменьшается и темнеет ----------
+     Если первый экран выше окна (телефон), он прилипает, только когда долистали до его низа:
+     top = окно − высота. Эффект начинается с этого же момента, до него карточка не меняется. */
+  let stickStart = 0;
+  function measureStick() {
+    if (!hero) return;
+    stickStart = Math.max(0, hero.offsetHeight - innerHeight);
+    hero.style.top = `${-stickStart}px`;
+  }
+
   function scrollFx() {
     if (!card || !nameEl || reduced) return;
     let ticking = false;
     const update = () => {
       ticking = false;
-      const p = Math.min(1, Math.max(0, scrollY / innerHeight));
+      const p = Math.min(1, Math.max(0, (scrollY - stickStart) / innerHeight));
       card.style.transform = `scale(${1 - p * 0.08})`;
       card.style.setProperty('--dim', String(p * 0.6));
       nameEl.style.transform = `translateY(${-p * 12}%)`;
@@ -174,8 +184,15 @@ const words = ['NKDEMENKO'];
 
   /* ---------- Запуск ---------- */
   fitName();
-  addEventListener('resize', fitName);
-  document.fonts?.ready.then(fitName);
+  measureStick();
+  addEventListener('resize', () => {
+    fitName();
+    measureStick();
+  });
+  document.fonts?.ready.then(() => {
+    fitName();
+    measureStick();
+  });
   scrollFx();
   if (bgCanvas && hero && startHeroBackground(bgCanvas, hero)) card?.setAttribute('data-gl', '');
 
@@ -490,19 +507,22 @@ const words = ['NKDEMENKO'];
     }
   }
 
-  /* Телефоны: первый экран растёт по содержимому и не прилипает,
-     иначе огромное имя обрезалось бы снизу */
+  /* Телефоны: первый экран растёт по содержимому (иначе огромное имя обрезалось бы снизу)
+     и прилипает, когда долистали до его низа — top задаёт скрипт (measureStick),
+     дальше следующая секция наезжает на него, как на компьютере */
   @media (max-width: 899px) {
+    /* отступ карточки — паддингом, а не margin: margin «выпадал» наружу, и при прилипании
+       карточка прижималась к самому верху экрана */
     .hero {
-      position: relative;
       height: auto;
       min-height: 100svh;
+      padding: var(--inset);
     }
 
     .hero__card {
       position: relative;
       inset: auto;
-      margin: var(--inset);
+      margin: 0;
       min-height: calc(100svh - var(--inset) * 2);
     }
   }

@@ -46,8 +46,6 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
               aria-hidden={copy ? 'true' : undefined}
               tabindex={copy ? -1 : undefined}
             >
-              <span class="work__card-n mono">({c.n})</span>
-              <span class="work__card-soon mono">Скоро</span>
             </a>
           )),
         )
@@ -236,24 +234,6 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
 
   .work__card--t2 {
     background: radial-gradient(120% 90% at 50% 80%, #e2e1dd, #cfcecb);
-  }
-
-  .work__card-n,
-  .work__card-soon {
-    position: absolute;
-    font-size: var(--fs-small);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .work__card-n {
-    top: 16px;
-    left: 18px;
-  }
-
-  .work__card-soon {
-    bottom: 16px;
-    left: 18px;
   }
 
   /* ---------- Телефон и планшет ---------- */

@@ -110,6 +110,29 @@ html.menu-open body {
 }
 
 /* Мелкие подписи капсом — моноширинный шрифт */
+/* ---------- Типографика секций: один почерк на весь сайт ----------
+   .kicker — надзаголовок над тайтлом: моно, КАПС, серый (как «Веб-дизайн и разработка»).
+   .h2 — заголовок секции: обычный регистр, первая буква заглавная, Medium 500. */
+.kicker {
+  margin: 0 0 clamp(16px, 2vh, 24px);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--grey-1);
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: 12px;

@@ -1,6 +1,6 @@
 ---
 /**
- * Секция «Подход»: тёмная карточка в рамке.
+ * Секция «Подход»: белый фон секции «Работы» продолжается, в нём стоит тёмная карточка-контейнер.
  * Слева заголовок и три пункта (уникальный дизайн · удобство · комплекс), справа — видео
  * (пока заглушка). Открыт всегда один пункт; линия над ним заполняется белым.
  *
@@ -31,10 +31,10 @@ const items = [
 <section class="appr" id="approach" data-appr aria-labelledby="appr-title">
   <div class="appr__card">
     <div class="appr__main">
-      <h2 class="appr__title" id="appr-title">
-        <span class="appr__pre">Каждый проект —</span>
-        инструмент продаж
-      </h2>
+      <div class="appr__intro">
+        <p class="kicker">Каждый проект —</p>
+        <h2 class="h2" id="appr-title">Инструмент продаж</h2>
+      </div>
 
       <ol class="appr__list">
         {
@@ -157,19 +157,21 @@ const items = [
 
 <style>
   /* ---------- Каркас ---------- */
+  /* Белый фон — продолжение секции «Работы»; низ скруглён, пока это последняя секция */
   .appr {
     position: relative;
     z-index: 1;
-    margin-top: var(--inset);
+    margin: 0 var(--inset);
+    padding: 0 var(--pad) var(--pad);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
   }
 
   .appr__card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--col-gap);
-    margin: 0 var(--inset);
     padding: clamp(48px, 7vh, 88px) var(--pad);
-    border: 1px solid rgb(255 255 255 / 0.06);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--white);
@@ -183,8 +185,8 @@ const items = [
 
     .appr__card {
       position: sticky;
-      top: var(--inset);
-      height: calc(100svh - var(--inset) * 2);
+      top: var(--pad);
+      height: calc(100svh - var(--pad) * 2);
       /* сверху место под шапку: она возвращается при прокрутке назад и не должна закрывать заголовок */
       padding-top: clamp(96px, 12vh, 128px);
     }
@@ -196,24 +198,6 @@ const items = [
     justify-content: space-between;
     gap: 48px;
     min-width: 0;
-  }
-
-  /* ---------- Заголовок ---------- */
-  .appr__title {
-    margin: 0;
-    font-size: var(--fs-h2);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.045em;
-  }
-
-  .appr__pre {
-    display: block;
-    margin-bottom: 0.35em;
-    font-size: var(--fs-lead);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    color: var(--grey-1);
   }
 
   /* ---------- Пункты ---------- */
@@ -360,7 +344,7 @@ const items = [
       display: contents;
     }
 
-    .appr__title {
+    .appr__intro {
       order: -2;
     }
 

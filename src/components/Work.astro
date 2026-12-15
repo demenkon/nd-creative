@@ -21,7 +21,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
 
 <section class="work" id="work" data-work>
   <div class="work__head">
-    <h2 class="work__title">Сайты и бренды, которые приводят новых клиентов</h2>
+    <h2 class="work__title h2">Сайты и бренды, которые приводят новых клиентов</h2>
     <div class="work__side">
       <p>Создаю сайты, фирменный стиль и айдентику, которые выделяют вас среди конкурентов.</p>
       <div class="work__ctas">
@@ -147,7 +147,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     min-height: 100svh;
     margin: 0 var(--inset);
     padding: clamp(120px, 18vh, 200px) 0 clamp(80px, 12vh, 140px);
-    border-radius: var(--radius);
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--paper);
     color: var(--ink);
     overflow: hidden;
@@ -164,12 +164,6 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
 
   .work__title {
     max-width: 13em;
-    margin: 0;
-    font-size: var(--fs-h2);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.045em;
-    text-wrap: balance;
   }
 
   .work__side {

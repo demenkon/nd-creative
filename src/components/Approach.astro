@@ -115,9 +115,11 @@ const items = [
       const seg = progress() * items.length;
       const index = Math.min(items.length - 1, Math.floor(seg));
       open(index);
+      // Белая линия только у активного пункта; пройденные снова серые (гаснут плавно)
       fills.forEach((f, i) => {
-        const v = i < index ? 1 : i > index ? 0 : Math.min(1, seg - index);
-        f.style.transform = `scaleX(${v})`;
+        const on = i === index;
+        if (on) f.style.transform = `scaleX(${Math.min(1, seg - index)})`;
+        f.style.opacity = on ? '1' : '0';
       });
     };
     const request = () => {
@@ -136,7 +138,7 @@ const items = [
 
     // Сменился режим (повернули планшет, изменили окно) — сбрасываем линии
     pinned.addEventListener('change', () => {
-      fills.forEach((f) => (f.style.transform = ''));
+      fills.forEach((f) => (f.style.transform = f.style.opacity = ''));
       request();
     });
 
@@ -174,7 +176,8 @@ const items = [
     gap: var(--col-gap);
     padding: var(--pad-y) var(--pad);
     border-radius: var(--radius);
-    background: var(--surface);
+    /* тот же чёрный, что у кнопок и текста */
+    background: var(--ink);
     color: var(--white);
   }
 
@@ -227,6 +230,7 @@ const items = [
     background: var(--white);
     transform: scaleX(0);
     transform-origin: left;
+    transition: opacity 400ms ease;
   }
 
   .appr__head {
@@ -360,7 +364,9 @@ const items = [
   /* Без прилипания линия у открытого пункта заполняется сама */
   @media (max-width: 899px), (prefers-reduced-motion: reduce) {
     .appr__line i {
-      transition: transform 700ms var(--ease-out);
+      transition:
+        transform 700ms var(--ease-out),
+        opacity 400ms ease;
     }
 
     .appr__item[data-open] .appr__line i {

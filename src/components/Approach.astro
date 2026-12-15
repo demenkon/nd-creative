@@ -157,21 +157,22 @@ const items = [
 
 <style>
   /* ---------- Каркас ---------- */
-  /* Белый фон — продолжение секции «Работы»; низ скруглён, пока это последняя секция */
+  /* Белый фон — продолжение секции «Работы» на всю ширину.
+     Карточка стоит в нём так же, как первый экран на чёрном: отступ var(--inset) со всех сторон. */
   .appr {
     position: relative;
     z-index: 1;
-    margin: 0 var(--inset);
-    padding: 0 var(--pad) var(--pad);
-    border-radius: 0 0 var(--radius) var(--radius);
+    padding: var(--inset);
     background: var(--paper);
   }
 
   .appr__card {
+    /* одинаковый отступ сверху и снизу; сверху его хватает, чтобы шапка не закрывала надзаголовок */
+    --pad-y: clamp(72px, 10vh, 112px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--col-gap);
-    padding: clamp(48px, 7vh, 88px) var(--pad);
+    padding: var(--pad-y) var(--pad);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--white);
@@ -185,10 +186,8 @@ const items = [
 
     .appr__card {
       position: sticky;
-      top: var(--pad);
-      height: calc(100svh - var(--pad) * 2);
-      /* сверху место под шапку: она возвращается при прокрутке назад и не должна закрывать заголовок */
-      padding-top: clamp(96px, 12vh, 128px);
+      top: var(--inset);
+      height: calc(100svh - var(--inset) * 2);
     }
   }
 
@@ -336,8 +335,8 @@ const items = [
   @media (max-width: 899px) {
     .appr__card {
       grid-template-columns: minmax(0, 1fr);
+      --pad-y: 40px;
       gap: 32px;
-      padding-block: 48px 24px;
     }
 
     .appr__main {

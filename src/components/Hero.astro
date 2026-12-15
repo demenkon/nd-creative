@@ -421,11 +421,13 @@ const words = ['NKDEMENKO'];
         'kicker'
         'title'
         'side';
-      gap: 20px;
+      /* расстояние надзаголовок → заголовок задаёт только .kicker — как во всех секциях */
+      row-gap: 0;
       padding-top: calc(8px + 60px + 28px);
     }
 
     .hero__side {
+      margin-top: 20px;
       padding-bottom: 0;
     }
 

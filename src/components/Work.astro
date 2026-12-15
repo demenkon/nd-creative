@@ -145,7 +145,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     position: relative;
     z-index: 1;
     min-height: 100svh;
-    margin: 0 var(--inset);
+    /* белый лист на всю ширину: дальше в нём стоят карточки шириной как первый экран */
     padding: clamp(120px, 18vh, 200px) 0 clamp(80px, 12vh, 140px);
     border-radius: var(--radius) var(--radius) 0 0;
     background: var(--paper);
@@ -159,7 +159,8 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     grid-template-columns: minmax(0, 1fr) var(--col-side);
     align-items: start;
     gap: var(--col-gap);
-    padding: 0 var(--pad);
+    /* контент на той же линии, что и в первом экране: отступ карточки + внутренний отступ */
+    padding: 0 calc(var(--inset) + var(--pad));
   }
 
   .work__title {

@@ -3,7 +3,8 @@
  * Музыка — постоянное место в правом нижнем углу на всех экранах.
  * Капсула: пластинка ND (это и есть кнопка play/pause) + живая волна; на телефоне — только
  * круглая пластинка. Пока играет, пластинка крутится.
- * Наведение мышью раскрывает над капсулой карточку «что играет».
+ * Наведение мышью раскрывает капсулу в карточку «что играет»: карточка встаёт на её место
+ * (правый нижний угол совпадает), а сама капсула прячется, чтобы волна не дублировалась.
  * Звук выключен по умолчанию; ничего не грузится и не играет, пока не нажали.
  */
 import paths from '../assets/brand/logo-paths.json';
@@ -94,12 +95,12 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     };
     toggles.forEach((t) => t.addEventListener('click', toggle));
 
-    // Карточка — только для мыши: наводишь на капсулу — раскрывается над ней, по правому краю
+    // Карточка — только для мыши: наводишь на капсулу — она раскрывается в карточку на том же месте
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
       let timer = 0;
       const place = () => {
         const r = root.getBoundingClientRect();
-        card.style.bottom = `${innerHeight - r.top + 10}px`;
+        card.style.bottom = `${innerHeight - r.bottom}px`;
         card.style.right = `${document.documentElement.clientWidth - r.right}px`;
       };
       const open = () => {
@@ -118,6 +119,10 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
         el.addEventListener('pointerenter', open);
         el.addEventListener('pointerleave', close);
       }
+      // Пока карточка открыта, капсула спрятана под ней
+      card.addEventListener('toggle', (e) => {
+        root.toggleAttribute('data-expanded', (e as ToggleEvent).newState === 'open');
+      });
       addEventListener('scroll', () => card.matches(':popover-open') && card.hidePopover(), { passive: true });
     }
 
@@ -162,7 +167,16 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     color: #fff;
     transition:
       padding 400ms var(--ease-out),
-      border-color 300ms ease;
+      border-color 300ms ease,
+      opacity 200ms ease,
+      transform 300ms var(--ease-out);
+  }
+
+  .hp[data-expanded] {
+    opacity: 0;
+    transform: scale(0.92);
+    transform-origin: bottom right;
+    pointer-events: none;
   }
 
   .hp__disc {
@@ -301,7 +315,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     color: var(--white);
     transform-origin: bottom right;
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    transform: scale(0.9);
     transition:
       opacity 180ms var(--ease-out),
       transform 180ms var(--ease-out),
@@ -317,7 +331,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
   @starting-style {
     .hp-card:popover-open {
       opacity: 0;
-      transform: translateY(6px) scale(0.96);
+      transform: scale(0.9);
     }
   }
 

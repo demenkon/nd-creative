@@ -12,6 +12,8 @@
  * 4. Низ: текст слева, кнопка «Смотреть все работы» справа — в колонке, где текст шапки.
  * Пока всё — серые заглушки. Ссылки ведут сюда же, пока нет страниц работ.
  *
+ * Телефон: пять карточек — слайдер, листается пальцем (нативный скролл + scroll-snap, без JS).
+ *
  * Производительность: превью — один fixed-элемент, двигаем только transform,
  * requestAnimationFrame крутится, только пока превью догоняет курсор. Телефон — без превью.
  */
@@ -410,9 +412,32 @@ const list = [
       justify-content: flex-start;
     }
 
+    /* Слайдер: 5 карточек в ряд, листаются пальцем и встают на место (scroll-snap).
+       Лента выходит до краёв экрана, первая карточка стоит на линии контента,
+       следующая выглядывает справа — видно, что дальше есть ещё. */
     .prj__grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--card-row-gap);
+      display: flex;
+      gap: var(--card-gap);
+      margin-inline: calc(-1 * (var(--inset) + var(--pad)));
+      padding-inline: calc(var(--inset) + var(--pad));
+      scroll-padding-inline: calc(var(--inset) + var(--pad));
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .prj__grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .prj__col {
+      display: contents;
+    }
+
+    .prj__card {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
     }
 
     .prj__meta {
@@ -433,13 +458,13 @@ const list = [
       height: 40px;
     }
 
-    /* на телефоне колонки друг под другом — всем картинкам снова 4:3 */
-    .prj__col--small .prj__card,
-    .prj__col--small .prj__img {
-      flex: none;
+    /* в слайдере все карточки одинаковые, 4:3 */
+    .prj__col--small .prj__card {
+      flex: 0 0 82%;
     }
 
     .prj__col--small .prj__img {
+      flex: none;
       aspect-ratio: 4 / 3;
     }
 

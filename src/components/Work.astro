@@ -211,7 +211,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
 
   .work__track {
     display: flex;
-    gap: clamp(12px, 1.2vw, 20px);
+    gap: var(--card-gap);
     width: max-content;
     will-change: transform;
   }

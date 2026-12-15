@@ -181,14 +181,14 @@ const list = [
   .prj__grid {
     display: grid;
     grid-template-columns: 3fr 2fr;
-    gap: clamp(12px, 1.2vw, 20px);
+    gap: var(--card-gap);
     margin-top: var(--space-block);
   }
 
   .prj__col {
     display: flex;
     flex-direction: column;
-    gap: clamp(28px, 2.6vw, 44px);
+    gap: var(--card-row-gap);
   }
 
   .prj__card {
@@ -412,7 +412,7 @@ const list = [
 
     .prj__grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: clamp(28px, 2.6vw, 44px);
+      gap: var(--card-row-gap);
     }
 
     .prj__meta {

@@ -102,6 +102,9 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
         const r = root.getBoundingClientRect();
         card.style.bottom = `${innerHeight - r.bottom}px`;
         card.style.right = `${document.documentElement.clientWidth - r.right}px`;
+        // Форма капсулы — отсюда карточка раскрывается и сюда же сворачивается
+        card.style.setProperty('--cap-w', `${r.width}px`);
+        card.style.setProperty('--cap-h', `${r.height}px`);
       };
       const open = () => {
         clearTimeout(timer);
@@ -165,18 +168,17 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     color: #fff;
+    /* возвращается, когда карточка уже почти свернулась обратно в её форму */
     transition:
-      padding 400ms var(--ease-out),
       border-color 300ms ease,
-      opacity 200ms ease,
-      transform 300ms var(--ease-out);
+      opacity 160ms ease 340ms;
   }
 
+  /* Карточка раскрывается из капсулы: сама капсула в этот момент исчезает под ней */
   .hp[data-expanded] {
     opacity: 0;
-    transform: scale(0.92);
-    transform-origin: bottom right;
     pointer-events: none;
+    transition: opacity 120ms ease;
   }
 
   .hp__disc {
@@ -299,8 +301,14 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     opacity: 0.45;
   }
 
-  /* ---------- Карточка «что играет» ---------- */
+  /* ---------- Карточка «что играет» ----------
+     Анимация «капсула превращается в карточку»: карточка стоит в том же правом нижнем углу,
+     её видимая область (clip-path) начинается ровно с формы капсулы (--cap-w × --cap-h)
+     и плавно раскрывается до полного размера. Содержимое проявляется следом, по очереди.
+     Закрытие — в обратном порядке: содержимое гаснет, форма сжимается в капсулу,
+     и капсула появляется на своём месте. */
   .hp-card {
+    --capsule: inset(calc(100% - var(--cap-h, 48px)) 0 0 calc(100% - var(--cap-w, 140px)) round calc(var(--cap-h, 48px) / 2));
     position: fixed;
     inset: auto;
     margin: 0;
@@ -308,30 +316,71 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     padding: 14px;
     border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 18px;
-    background: rgb(20 21 22 / 0.92);
+    background: rgb(12 13 14 / 0.9);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
-    box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
     color: var(--white);
-    transform-origin: bottom right;
+    clip-path: var(--capsule);
     opacity: 0;
-    transform: scale(0.9);
     transition:
-      opacity 180ms var(--ease-out),
-      transform 180ms var(--ease-out),
-      overlay 180ms allow-discrete,
-      display 180ms allow-discrete;
+      clip-path 400ms var(--ease-in-out) 60ms,
+      background-color 400ms ease 60ms,
+      opacity 140ms ease 380ms,
+      overlay 520ms allow-discrete,
+      display 520ms allow-discrete;
   }
 
   .hp-card:popover-open {
+    clip-path: inset(0 round 18px);
     opacity: 1;
-    transform: none;
+    transition:
+      clip-path 560ms var(--ease-drawer),
+      background-color 400ms ease,
+      opacity 0ms,
+      overlay 560ms allow-discrete,
+      display 560ms allow-discrete;
   }
 
   @starting-style {
     .hp-card:popover-open {
+      clip-path: var(--capsule);
+      background-color: rgb(12 13 14 / 0.72);
+    }
+  }
+
+  /* Содержимое: при открытии проявляется снизу вверх по очереди, при закрытии гаснет сразу */
+  .hp-card > * {
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 120ms ease,
+      transform 200ms ease;
+  }
+
+  .hp-card:popover-open > * {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 320ms ease var(--d, 0ms),
+      transform 500ms var(--ease-out) var(--d, 0ms);
+  }
+
+  .hp-card:popover-open > :nth-child(1) {
+    --d: 200ms;
+  }
+
+  .hp-card:popover-open > :nth-child(2) {
+    --d: 150ms;
+  }
+
+  .hp-card:popover-open > :nth-child(3) {
+    --d: 100ms;
+  }
+
+  @starting-style {
+    .hp-card:popover-open > * {
       opacity: 0;
-      transform: scale(0.9);
+      transform: translateY(8px);
     }
   }
 
@@ -417,7 +466,8 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     margin-top: 14px;
   }
 
-  .hp-card:not([data-playing]) .hp-card__wave {
+  /* приглушаем сами полоски, а не блок — блок участвует в анимации появления */
+  .hp-card:not([data-playing]) .hp-card__wave i {
     opacity: 0.35;
   }
 

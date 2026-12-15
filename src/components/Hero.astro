@@ -462,7 +462,8 @@ const words = ['NKDEMENKO'];
         'side';
       /* расстояние надзаголовок → заголовок задаёт только .kicker — как во всех секциях */
       row-gap: 0;
-      padding-top: calc(8px + 60px + 28px);
+      /* под шапкой: её отступ сверху + высота + воздух */
+      padding-top: calc(var(--inset) + 8px + 60px + 28px);
     }
 
     .hero__side {
@@ -496,8 +497,9 @@ const words = ['NKDEMENKO'];
       display: none;
     }
 
+    /* имя не прижимается к самому низу экрана (там полоска «домой» и панели браузера) */
     .hero__name {
-      margin-bottom: 0.03em;
+      margin-bottom: max(14px, env(safe-area-inset-bottom));
     }
   }
 
@@ -511,19 +513,21 @@ const words = ['NKDEMENKO'];
      и прилипает, когда долистали до его низа — top задаёт скрипт (measureStick),
      дальше следующая секция наезжает на него, как на компьютере */
   @media (max-width: 899px) {
-    /* отступ карточки — паддингом, а не margin: margin «выпадал» наружу, и при прилипании
-       карточка прижималась к самому верху экрана */
+    /* Телефон: первый экран во всю ширину и высоту, без чёрной рамки и скруглений —
+       места мало, имя не должно обрезаться. Контент стоит на той же линии, что и во всех
+       секциях: отступ рамки + внутренний отступ. */
     .hero {
       height: auto;
       min-height: 100svh;
-      padding: var(--inset);
     }
 
     .hero__card {
       position: relative;
       inset: auto;
       margin: 0;
-      min-height: calc(100svh - var(--inset) * 2);
+      min-height: 100svh;
+      padding: 0 calc(var(--inset) + var(--pad));
+      border-radius: 0;
     }
   }
 

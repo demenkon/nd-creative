@@ -102,7 +102,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
       const open = () => {
         clearTimeout(timer);
         timer = window.setTimeout(() => {
-          if (root.closest('[data-collapsed]') || card.matches(':popover-open')) return;
+          if (root.closest('[data-hidden]') || card.matches(':popover-open')) return;
           place();
           card.showPopover();
         }, 120);
@@ -268,17 +268,6 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
 
   .hp:not([data-playing]) .hp__wave {
     opacity: 0.45;
-  }
-
-  /* Свёрнутая шапка: остаётся одна пластинка */
-  :global(.hdr[data-collapsed]) .hp {
-    padding-right: 3px;
-    gap: 0;
-  }
-
-  :global(.hdr[data-collapsed]) .hp__wave {
-    width: 0;
-    opacity: 0;
   }
 
   /* ---------- Карточка «что играет» ---------- */

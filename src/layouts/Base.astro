@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { NAME, socials } from '../data/site';
 
 interface Props {
   title?: string;
@@ -10,6 +11,19 @@ const {
   description = 'Никита Деменко — функциональный дизайнер. Сайты, магазины и бренды, где каждое решение работает на цель: заявку, продажу, доверие.',
 } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Канонический адрес страницы: домен из astro.config (site) + путь с учётом base
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// Структурированные данные для поиска: кто это и чем занимается
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: NAME,
+  alternateName: 'Никита Деменко',
+  jobTitle: 'Веб-дизайнер, функциональный дизайнер',
+  url: canonical,
+  sameAs: socials.map((s) => s.href),
+  knowsAbout: ['Веб-дизайн', 'Разработка сайтов', 'Интернет-магазины', 'Фирменный стиль', 'Айдентика'],
+};
 ---
 
 <!doctype html>
@@ -21,6 +35,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <meta name="theme-color" content="#0a0b0c" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="index, follow" />
+    <link rel="sitemap" type="application/xml" href={`${base}/sitemap.xml`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:site_name" content="ND Creative" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <script is:inline>
       // До первой отрисовки: включаем загрузочный экран (только при работающем JS)

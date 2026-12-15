@@ -175,13 +175,12 @@ const words = ['NKDEMENKO'];
   }
 
   .hero__card {
-    --pad-x: clamp(20px, 2.6vw, 44px);
     position: absolute;
     inset: var(--inset);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
-    padding: 0 var(--pad-x);
+    padding: 0 var(--pad);
     border-radius: var(--radius);
     overflow: hidden;
     background: #050606;
@@ -272,13 +271,13 @@ const words = ['NKDEMENKO'];
     position: relative;
     display: grid;
     /* размер заголовка — от него считаем выравнивание правой колонки */
-    --t: clamp(36px, 5.6vw, 104px);
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+    --t: var(--fs-h1);
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
     grid-template-areas:
       'kicker .'
       'title side';
     align-content: end;
-    column-gap: 48px;
+    column-gap: var(--col-gap);
     /* место под плашку шапки */
     padding-top: calc(clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
   }
@@ -291,7 +290,7 @@ const words = ['NKDEMENKO'];
   .hero__kicker {
     grid-area: kicker;
     margin: 0 0 clamp(16px, 2vh, 24px);
-    font-size: 13px;
+    font-size: var(--fs-label);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--grey-1);
@@ -335,7 +334,7 @@ const words = ['NKDEMENKO'];
   .hero__side p {
     margin: 0;
     max-width: 30em;
-    font-size: clamp(16px, 1.2vw, 19px);
+    font-size: var(--fs-lead);
     line-height: 1.45;
     color: var(--grey-1);
     text-wrap: pretty;
@@ -361,7 +360,7 @@ const words = ['NKDEMENKO'];
     gap: 16px;
     padding: 18px 0 clamp(8px, 1.4vh, 16px);
     border-top: 1px solid rgb(255 255 255 / 0.14);
-    font-size: 13px;
+    font-size: var(--fs-label);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -440,7 +439,6 @@ const words = ['NKDEMENKO'];
     }
 
     .hero__title {
-      font-size: clamp(34px, 10.4vw, 64px);
       white-space: normal;
     }
 
@@ -452,7 +450,7 @@ const words = ['NKDEMENKO'];
 
     .hero__bar {
       flex-wrap: wrap;
-      font-size: 11px;
+      font-size: var(--fs-small);
       gap: 8px 16px;
     }
 

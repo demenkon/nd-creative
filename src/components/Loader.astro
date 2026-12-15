@@ -137,15 +137,15 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       // (в шапке вместо «ND Creative» — знак + слово Creative), а чёрный экран уезжает вверх
       const target = document.querySelector('.hdr__icon');
       const from = logo.getBoundingClientRect();
-      const icon = $('icon').getBoundingClientRect();
+      const iconBox = icon.getBoundingClientRect();
       const to = target ? target.getBoundingClientRect() : null;
       logo.style.transformOrigin = '0 0';
       let fly = 'translateY(-45vh) scale(0.3)';
       if (to) {
-        const s = to.width / icon.width;
-        fly = `translate(${to.left - from.left - (icon.left - from.left) * s}px, ${to.top - from.top - (icon.top - from.top) * s}px) scale(${s})`;
+        const s = to.width / iconBox.width;
+        fly = `translate(${to.left - from.left - (iconBox.left - from.left) * s}px, ${to.top - from.top - (iconBox.top - from.top) * s}px) scale(${s})`;
       }
-      for (const part of [$('nd'), $('creative')]) {
+      for (const part of [nd, creative]) {
         anim(part, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease' });
       }
       anim(logo, [{ transform: 'translate(0, 0) scale(1)' }, { transform: fly }], {
@@ -160,7 +160,11 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       finish();
     }
 
-    (reduced ? playReduced() : play()).catch(finish);
+    // Если анимация упала — пишем ошибку в консоль (чтобы не потерять поломку) и всё равно открываем сайт
+    (reduced ? playReduced() : play()).catch((err) => {
+      console.error('[loader]', err);
+      finish();
+    });
   })();
 </script>
 

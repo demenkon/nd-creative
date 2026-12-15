@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import MegaMenu from '../components/MegaMenu.astro';
 import Hero from '../components/Hero.astro';
 import Cursor from '../components/Cursor.astro';
+import Work from '../components/Work.astro';
 ---
 
 <Base>
@@ -17,12 +18,7 @@ import Cursor from '../components/Cursor.astro';
     <div class="stack">
       <Hero />
 
-      <!-- ВРЕМЕННО: заглушка следующей секции, чтобы было видно, как она наезжает на первый экран -->
-      <section class="next" id="work">
-        <p class="mono next__label">(01) Избранные работы</p>
-        <h2 class="next__title">Следующая секция — в работе</h2>
-        <p class="next__text">Здесь будут избранные кейсы. Прокрути обратно наверх, чтобы ещё раз посмотреть первый экран.</p>
-      </section>
+      <Work />
     </div>
   </main>
 </Base>
@@ -30,38 +26,3 @@ import Cursor from '../components/Cursor.astro';
 <script>
   import '../scripts/smooth-anchors';
 </script>
-
-<style>
-  .next {
-    position: relative;
-    z-index: 1;
-    min-height: 100svh;
-    margin: 0 var(--inset);
-    padding: clamp(80px, 14vh, 160px) var(--gutter);
-    border-radius: var(--radius) var(--radius) 0 0;
-    background: var(--paper);
-    color: var(--ink);
-  }
-
-  .next__label {
-    margin: 0 0 24px;
-    color: var(--ink-muted);
-  }
-
-  .next__title {
-    max-width: 14ch;
-    margin: 0 0 24px;
-    font-size: clamp(40px, 6vw, 96px);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.035em;
-  }
-
-  .next__text {
-    max-width: 44ch;
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.5;
-    color: var(--ink-muted);
-  }
-</style>

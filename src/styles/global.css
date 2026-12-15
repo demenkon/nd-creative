@@ -147,6 +147,16 @@ html.menu-open body {
   color: var(--white);
 }
 
+.pill--dark {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.pill--dark .pill__icon {
+  background: var(--white);
+  color: var(--ink);
+}
+
 .pill--ghost {
   border: 1px solid var(--line);
   color: var(--white);

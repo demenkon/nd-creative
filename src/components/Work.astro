@@ -1,0 +1,364 @@
+---
+/**
+ * Секция «Работы» (светлая, наезжает на первый экран).
+ * Сверху: заголовок слева, справа короткий текст + «Обсудить проект» и «Смотреть кейсы».
+ * Снизу: лента карточек кейсов медленно плывёт (бегущая строка). При наведении на ленту она
+ * плавно тормозит до остановки, над карточкой за курсором едет большая круглая кнопка со стрелкой.
+ * Пока кейсов нет — серые заглушки.
+ *
+ * Производительность: двигаем только transform ленты, один requestAnimationFrame;
+ * когда секция не видна или вкладка скрыта — не крутим. prefers-reduced-motion — лента стоит,
+ * её можно листать пальцем/трекпадом.
+ */
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+// Заглушки: оттенки серого чередуются, чтобы лента не сливалась в одну полосу
+const cases = Array.from({ length: 7 }, (_, i) => ({
+  n: String(i + 1).padStart(2, '0'),
+  tone: i % 3,
+}));
+---
+
+<section class="work" id="work" data-work>
+  <div class="work__head">
+    <h2 class="work__title">Сайты и бренды, которые приводят новых клиентов</h2>
+    <div class="work__side">
+      <p>Создаю сайты, фирменный стиль и айдентику, которые выделяют вас среди конкурентов.</p>
+      <div class="work__ctas">
+        <a class="pill pill--dark" href="#contact">
+          Обсудить проект
+          <span class="pill__icon" set:html={arrow} />
+        </a>
+        <a class="work__more" href="#work">Смотреть кейсы</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="work__marquee" data-marquee>
+    <div class="work__track" data-track>
+      {
+        [0, 1].map((copy) =>
+          cases.map((c) => (
+            <a
+              class:list={['work__card', `work__card--t${c.tone}`]}
+              href="#work"
+              aria-label={copy ? undefined : `Кейс ${c.n} — скоро`}
+              aria-hidden={copy ? 'true' : undefined}
+              tabindex={copy ? -1 : undefined}
+            >
+              <span class="work__card-n mono">({c.n})</span>
+              <span class="work__card-soon mono">Кейс скоро</span>
+            </a>
+          )),
+        )
+      }
+    </div>
+  </div>
+
+  <!-- Большая кнопка со стрелкой, которая едет за курсором над карточками -->
+  <span class="work__go" data-go aria-hidden="true"><span set:html={arrow} /></span>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-work]');
+  const marquee = section?.querySelector<HTMLElement>('[data-marquee]');
+  const track = section?.querySelector<HTMLElement>('[data-track]');
+  const go = section?.querySelector<HTMLElement>('[data-go]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  /* ---------- Бегущая лента ---------- */
+  if (marquee && track && !reduced) {
+    const SPEED = 28; // пикселей в секунду — очень медленно
+    let x = 0, v = SPEED, target = SPEED, last = 0, raf = 0, half = 0, visible = false;
+    const measure = () => {
+      // Ширина одного комплекта карточек = позиция первой копии
+      const items = track.children;
+      half = (items[items.length / 2] as HTMLElement).offsetLeft;
+    };
+    measure();
+    new ResizeObserver(measure).observe(track);
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000);
+      last = now;
+      v += (target - v) * (1 - Math.exp(-dt * 3)); // плавный тормоз и разгон
+      x -= v * dt;
+      if (half && -x >= half) x += half;
+      track.style.transform = `translate3d(${x}px, 0, 0)`;
+      raf = requestAnimationFrame(tick);
+    };
+    const update = () => {
+      const run = visible && !document.hidden;
+      if (run && !raf) {
+        last = 0;
+        raf = requestAnimationFrame(tick);
+      } else if (!run && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      update();
+    }).observe(marquee);
+    document.addEventListener('visibilitychange', update);
+
+    if (fine) {
+      marquee.addEventListener('pointerenter', () => (target = 0));
+      marquee.addEventListener('pointerleave', () => (target = SPEED));
+    }
+  }
+
+  /* ---------- Кнопка-стрелка за курсором ---------- */
+  if (marquee && go && fine) {
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0, last = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - (last || now - 16)) / 1000);
+      last = now;
+      const k = 1 - Math.exp(-dt * 10);
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      go.style.translate = `${x}px ${y}px`;
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.1 ? requestAnimationFrame(tick) : ((last = 0), 0);
+    };
+    marquee.addEventListener('pointermove', (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      const card = (e.target as Element).closest('.work__card');
+      if (card && !go.hasAttribute('data-on')) {
+        // Появляется прямо под курсором, без догоняния с прошлого места
+        x = tx;
+        y = ty;
+        go.style.translate = `${x}px ${y}px`;
+      }
+      go.toggleAttribute('data-on', !!card);
+      if (!raf) raf = requestAnimationFrame(tick);
+    });
+    marquee.addEventListener('pointerleave', () => go.removeAttribute('data-on'));
+    addEventListener('scroll', () => go.removeAttribute('data-on'), { passive: true });
+  }
+</script>
+
+<style>
+  .work {
+    position: relative;
+    z-index: 1;
+    min-height: 100svh;
+    margin: 0 var(--inset);
+    padding: clamp(120px, 18vh, 200px) 0 clamp(80px, 12vh, 140px);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ---------- Верх: заголовок и текст ---------- */
+  .work__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 440px);
+    align-items: start;
+    gap: 48px;
+    padding: 0 var(--gutter);
+  }
+
+  .work__title {
+    max-width: 13em;
+    margin: 0;
+    font-size: clamp(40px, 5.2vw, 92px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .work__side {
+    padding-top: 0.6em;
+  }
+
+  .work__side p {
+    margin: 0 0 32px;
+    font-size: clamp(17px, 1.3vw, 20px);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+
+  .work__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 32px;
+  }
+
+  /* «Смотреть кейсы»: линия есть всегда; при наведении уходит вправо и прорисовывается заново */
+  .work__more {
+    position: relative;
+    padding: 4px 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .work__more::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform-origin: right;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .work__more:hover::after {
+      animation: work-relink 700ms var(--ease-in-out);
+    }
+  }
+
+  @keyframes work-relink {
+    0% {
+      transform: scaleX(1);
+      transform-origin: right;
+    }
+    50% {
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+    50.01% {
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    100% {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+
+  /* ---------- Лента ---------- */
+  .work__marquee {
+    margin-top: clamp(80px, 14vh, 160px);
+    overflow: hidden;
+  }
+
+  .work__track {
+    display: flex;
+    gap: clamp(12px, 1.2vw, 20px);
+    width: max-content;
+    will-change: transform;
+  }
+
+  .work__card {
+    position: relative;
+    flex: none;
+    width: clamp(260px, 30vw, 460px);
+    aspect-ratio: 4 / 3.1;
+    border-radius: clamp(12px, 1.2vw, 18px);
+    overflow: hidden;
+    color: var(--ink-muted);
+  }
+
+  .work__card--t0 {
+    background: radial-gradient(120% 90% at 30% 20%, #dcdbd7, #c9c8c4);
+  }
+
+  .work__card--t1 {
+    background: radial-gradient(120% 90% at 70% 30%, #d2d1cd, #bdbcb8);
+  }
+
+  .work__card--t2 {
+    background: radial-gradient(120% 90% at 50% 80%, #e2e1dd, #cfcecb);
+  }
+
+  .work__card-n,
+  .work__card-soon {
+    position: absolute;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .work__card-n {
+    top: 16px;
+    left: 18px;
+  }
+
+  .work__card-soon {
+    bottom: 16px;
+    left: 18px;
+  }
+
+  /* ---------- Кнопка за курсором ---------- */
+  .work__go {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--white);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.5);
+    transition:
+      opacity 200ms ease,
+      transform 350ms var(--ease-out);
+  }
+
+  .work__go span {
+    display: grid;
+    transform: rotate(-45deg);
+    transition: transform 450ms var(--ease-out);
+  }
+
+  .work__go :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  .work__go[data-on] {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Стрелка доворачивается вправо-вверх, как в меню */
+  .work__go[data-on] span {
+    transform: rotate(0);
+  }
+
+  /* ---------- Телефон и планшет ---------- */
+  @media (max-width: 899px) {
+    .work {
+      padding-top: 96px;
+    }
+
+    .work__head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    .work__side {
+      padding-top: 0;
+    }
+
+    .work__side p {
+      margin-bottom: 24px;
+    }
+
+    .work__marquee {
+      margin-top: 56px;
+    }
+  }
+
+  /* Без анимации — ленту листают сами */
+  @media (prefers-reduced-motion: reduce) {
+    .work__marquee {
+      overflow-x: auto;
+    }
+  }
+</style>

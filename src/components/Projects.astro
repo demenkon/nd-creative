@@ -1,0 +1,392 @@
+---
+/**
+ * Секция «Избранные работы» (белый лист продолжается после «Подхода»).
+ * 1. Шапка: заголовок слева, короткий текст справа — та же сетка, что у секции «Работы».
+ * 2. Сетка крупных работ: слева колонка из 2 больших, справа из 3 поменьше.
+ *    Под картинкой — название и категория; на самой картинке ничего нет.
+ *    При наведении за курсором едет общая круглая кнопка со стрелкой (scripts/go-cursor.ts).
+ * 3. Список ещё 5 работ: при наведении строка темнеет и сдвигается, кружок со стрелкой
+ *    заливается чёрным, за курсором летит превью-картинка.
+ * 4. Низ: текст слева, кнопка «Смотреть все работы» справа — в колонке, где текст шапки.
+ * Пока всё — серые заглушки. Ссылки ведут сюда же, пока нет страниц работ.
+ *
+ * Производительность: превью — один fixed-элемент, двигаем только transform,
+ * requestAnimationFrame крутится, только пока превью догоняет курсор. Телефон — без превью.
+ */
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+// Заглушки: название и категория. Оттенок картинки чередуется, чтобы карточки не сливались.
+const big = [
+  { name: 'Название проекта', cat: 'Сайт' },
+  { name: 'Название проекта', cat: 'Айдентика' },
+];
+const small = [
+  { name: 'Название проекта', cat: 'Интернет-магазин' },
+  { name: 'Название проекта', cat: 'Презентация' },
+  { name: 'Название проекта', cat: 'Сайт' },
+];
+const list = [
+  { name: 'Название проекта', cat: 'Сайт' },
+  { name: 'Название проекта', cat: 'Фирменный стиль' },
+  { name: 'Название проекта', cat: 'Интернет-магазин' },
+  { name: 'Название проекта', cat: 'Лендинг' },
+  { name: 'Название проекта', cat: 'Презентация' },
+];
+---
+
+<section class="prj" id="projects" data-prj aria-labelledby="prj-title">
+  <div class="prj__head">
+    <h2 class="h2" id="prj-title">Избранные работы</h2>
+    <p class="prj__lead">
+      За 5+ лет — больше 100 проектов: сайты, интернет-магазины, айдентика и презентации. Вот некоторые из них.
+    </p>
+  </div>
+
+  <div class="prj__grid" data-prj-grid>
+    {
+      [big, small].map((col, c) => (
+        <div class:list={['prj__col', c === 0 ? 'prj__col--big' : 'prj__col--small']}>
+          {col.map((p, i) => (
+            <a class="prj__card" href="#projects">
+              <span class:list={['prj__img', `tone-${(i + c) % 3}`]} />
+              <span class="prj__meta">
+                <span class="prj__name">{p.name}</span>
+                <span class="prj__cat mono">{p.cat}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+
+  <ol class="prj__list" data-prj-list>
+    {
+      list.map((p, i) => (
+        <li>
+          <a class="prj__row" href="#projects" data-tone={i % 3}>
+            <span class="prj__n mono">{String(i + 1).padStart(2, '0')}</span>
+            <span class="prj__row-name">{p.name}</span>
+            <span class="prj__row-cat mono">{p.cat}</span>
+            <span class="prj__circle" set:html={arrow} />
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="prj__foot">
+    <p class="prj__lead">Здесь только часть проектов. Остальные — на странице со всеми работами.</p>
+    <div class="prj__foot-side">
+      <a class="pill pill--dark" href="#projects">
+        Смотреть все работы
+        <span class="pill__icon" set:html={arrow} />
+      </a>
+    </div>
+  </div>
+
+  <!-- Превью работы, которое летит за курсором над списком -->
+  <span class="prj__preview" data-prj-preview aria-hidden="true"></span>
+</section>
+
+<script>
+  import { attachGoCursor } from '../scripts/go-cursor';
+
+  const section = document.querySelector<HTMLElement>('[data-prj]');
+  const grid = section?.querySelector<HTMLElement>('[data-prj-grid]');
+  const listEl = section?.querySelector<HTMLElement>('[data-prj-list]');
+  const preview = section?.querySelector<HTMLElement>('[data-prj-preview]');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (grid) attachGoCursor(grid, '.prj__card');
+
+  /* ---------- Превью за курсором над списком ---------- */
+  if (listEl && preview && fine) {
+    let tx = 0, ty = 0, x = 0, y = 0, r = 0, raf = 0, last = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - (last || now - 16)) / 1000);
+      last = now;
+      const k = 1 - Math.exp(-dt * 8);
+      const dx = (tx - x) * k;
+      x += dx;
+      y += (ty - y) * k;
+      // Лёгкий наклон по скорости — карточка «тянется» за курсором
+      const target = reduced ? 0 : Math.max(-10, Math.min(10, dx * 0.6));
+      r += (target - r) * (1 - Math.exp(-dt * 10));
+      preview.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${r}deg)`;
+      if (Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(r) > 0.1) raf = requestAnimationFrame(tick);
+      else raf = last = 0;
+    };
+
+    listEl.addEventListener('pointermove', (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      const row = (e.target as Element).closest<HTMLElement>('.prj__row');
+      if (row) {
+        if (!preview.hasAttribute('data-on')) {
+          x = tx;
+          y = ty;
+        }
+        preview.dataset.tone = row.dataset.tone;
+      }
+      preview.toggleAttribute('data-on', !!row);
+      if (!raf) raf = requestAnimationFrame(tick);
+    });
+    const hide = () => preview.removeAttribute('data-on');
+    listEl.addEventListener('pointerleave', hide);
+    addEventListener('scroll', hide, { passive: true });
+  }
+</script>
+
+<style>
+  /* Белый лист продолжается; сверху и снизу — общий шаг между секциями */
+  .prj {
+    position: relative;
+    z-index: 1;
+    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) var(--space-section);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* ---------- Шапка и низ: та же сетка, что у секции «Работы» ---------- */
+  .prj__head,
+  .prj__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    align-items: start;
+    gap: var(--col-gap);
+  }
+
+  .prj__lead {
+    margin: 0;
+    padding-top: 0.6em;
+    font-size: var(--fs-lead);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+
+  /* ---------- Сетка: 2 больших слева, 3 поменьше справа ---------- */
+  .prj__grid {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: clamp(12px, 1.2vw, 20px);
+    margin-top: var(--space-block);
+  }
+
+  .prj__col {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(28px, 2.6vw, 44px);
+  }
+
+  .prj__card {
+    display: block;
+  }
+
+  .prj__img {
+    display: block;
+    aspect-ratio: 4 / 3;
+    border-radius: clamp(12px, 1.2vw, 18px);
+    overflow: hidden;
+    transition: transform 600ms var(--ease-out);
+  }
+
+  .tone-0,
+  .prj__preview[data-tone='0'] {
+    background: radial-gradient(120% 90% at 30% 20%, #dcdbd7, #c9c8c4);
+  }
+
+  .tone-1,
+  .prj__preview[data-tone='1'] {
+    background: radial-gradient(120% 90% at 70% 30%, #d2d1cd, #bdbcb8);
+  }
+
+  .tone-2,
+  .prj__preview[data-tone='2'] {
+    background: radial-gradient(120% 90% at 50% 80%, #e2e1dd, #cfcecb);
+  }
+
+  .prj__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .prj__name {
+    font-size: clamp(20px, 1.6vw, 26px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  .prj__cat,
+  .prj__row-cat {
+    font-size: var(--fs-label);
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prj__card:hover .prj__img {
+      transform: scale(0.985);
+    }
+  }
+
+  /* ---------- Список ещё 5 работ ---------- */
+  .prj__list {
+    margin: var(--space-block) 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid rgb(14 16 17 / 0.12);
+  }
+
+  .prj__list li {
+    border-bottom: 1px solid rgb(14 16 17 / 0.12);
+  }
+
+  .prj__row {
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr) minmax(0, 0.6fr) auto;
+    align-items: center;
+    gap: clamp(20px, 3vw, 48px);
+    padding: clamp(18px, 2.2vw, 28px) 0;
+  }
+
+  .prj__n {
+    font-size: var(--fs-label);
+    color: var(--ink-muted);
+    transition: color 300ms ease;
+  }
+
+  /* Как пункты в «Подходе»: серый → чёрный */
+  .prj__row-name {
+    font-size: clamp(24px, 2.4vw, 40px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    color: var(--ink-muted);
+    transition:
+      color 300ms ease,
+      transform 500ms var(--ease-out);
+  }
+
+  .prj__circle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgb(14 16 17 / 0.16);
+    border-radius: 50%;
+    color: var(--ink);
+    transition:
+      background-color 300ms ease,
+      border-color 300ms ease,
+      color 300ms ease;
+  }
+
+  .prj__circle :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prj__row:hover .prj__n,
+    .prj__row:hover .prj__row-name {
+      color: var(--ink);
+    }
+
+    .prj__row:hover .prj__row-name {
+      transform: translateX(12px);
+    }
+
+    .prj__row:hover .prj__circle {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--white);
+    }
+  }
+
+  /* Превью за курсором */
+  .prj__preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 55;
+    width: clamp(220px, 18vw, 300px);
+    aspect-ratio: 4 / 3;
+    margin: calc(clamp(220px, 18vw, 300px) * -0.375) 0 0 calc(clamp(220px, 18vw, 300px) * -0.5);
+    border-radius: clamp(12px, 1.2vw, 18px);
+    box-shadow: 0 24px 60px rgb(14 16 17 / 0.18);
+    pointer-events: none;
+  }
+
+  /* Появление: внутренний слой масштабируется отдельно от движения */
+  .prj__preview {
+    opacity: 0;
+    scale: 0.85;
+    transition:
+      opacity 250ms ease,
+      scale 450ms var(--ease-out);
+  }
+
+  .prj__preview[data-on] {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* ---------- Низ: текст слева, кнопка в правой колонке ---------- */
+  .prj__foot {
+    margin-top: var(--space-block);
+    align-items: end;
+  }
+
+  .prj__foot .prj__lead {
+    max-width: 26em;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Телефон и планшет ---------- */
+  @media (max-width: 899px) {
+    .prj__head,
+    .prj__foot {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    .prj__lead {
+      padding-top: 0;
+    }
+
+    .prj__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(28px, 2.6vw, 44px);
+    }
+
+    .prj__meta {
+      margin-top: 12px;
+    }
+
+    .prj__row {
+      grid-template-columns: 2em minmax(0, 1fr) auto;
+      gap: 16px;
+    }
+
+    .prj__row-cat {
+      display: none;
+    }
+
+    .prj__circle {
+      width: 40px;
+      height: 40px;
+    }
+
+    .prj__preview {
+      display: none;
+    }
+  }
+</style>

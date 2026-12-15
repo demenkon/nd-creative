@@ -1,10 +1,10 @@
 ---
 /**
  * Секция «Работы» (светлая, наезжает на первый экран).
- * Сверху: заголовок слева, справа короткий текст + «Обсудить проект» и «Смотреть кейсы».
- * Снизу: лента карточек кейсов медленно плывёт (бегущая строка). При наведении на ленту она
+ * Сверху: заголовок слева, справа короткий текст + «Обсудить проект» и «Смотреть работы».
+ * Снизу: лента карточек работ медленно плывёт (бегущая строка). При наведении на ленту она
  * плавно тормозит до остановки, над карточкой за курсором едет большая круглая кнопка со стрелкой.
- * Пока кейсов нет — серые заглушки.
+ * Пока работ нет — серые заглушки.
  *
  * Производительность: двигаем только transform ленты, один requestAnimationFrame;
  * когда секция не видна или вкладка скрыта — не крутим. prefers-reduced-motion — лента стоит,
@@ -29,7 +29,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
           Обсудить проект
           <span class="pill__icon" set:html={arrow} />
         </a>
-        <a class="work__more" href="#work">Смотреть кейсы</a>
+        <a class="work__more" href="#projects">Смотреть работы</a>
       </div>
     </div>
   </div>
@@ -42,28 +42,26 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
             <a
               class:list={['work__card', `work__card--t${c.tone}`]}
               href="#work"
-              aria-label={copy ? undefined : `Кейс ${c.n} — скоро`}
+              aria-label={copy ? undefined : `Работа ${c.n} — скоро`}
               aria-hidden={copy ? 'true' : undefined}
               tabindex={copy ? -1 : undefined}
             >
               <span class="work__card-n mono">({c.n})</span>
-              <span class="work__card-soon mono">Кейс скоро</span>
+              <span class="work__card-soon mono">Скоро</span>
             </a>
           )),
         )
       }
     </div>
   </div>
-
-  <!-- Большая кнопка со стрелкой, которая едет за курсором над карточками -->
-  <span class="work__go" data-go aria-hidden="true"><span set:html={arrow} /></span>
 </section>
 
 <script>
+  import { attachGoCursor } from '../scripts/go-cursor';
+
   const section = document.querySelector<HTMLElement>('[data-work]');
   const marquee = section?.querySelector<HTMLElement>('[data-marquee]');
   const track = section?.querySelector<HTMLElement>('[data-track]');
-  const go = section?.querySelector<HTMLElement>('[data-go]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -110,43 +108,18 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     }
   }
 
-  /* ---------- Кнопка-стрелка за курсором ---------- */
-  if (marquee && go && fine) {
-    let tx = 0, ty = 0, x = 0, y = 0, raf = 0, last = 0;
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - (last || now - 16)) / 1000);
-      last = now;
-      const k = 1 - Math.exp(-dt * 10);
-      x += (tx - x) * k;
-      y += (ty - y) * k;
-      go.style.translate = `${x}px ${y}px`;
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.1 ? requestAnimationFrame(tick) : ((last = 0), 0);
-    };
-    marquee.addEventListener('pointermove', (e) => {
-      tx = e.clientX;
-      ty = e.clientY;
-      const card = (e.target as Element).closest('.work__card');
-      if (card && !go.hasAttribute('data-on')) {
-        // Появляется прямо под курсором, без догоняния с прошлого места
-        x = tx;
-        y = ty;
-        go.style.translate = `${x}px ${y}px`;
-      }
-      go.toggleAttribute('data-on', !!card);
-      if (!raf) raf = requestAnimationFrame(tick);
-    });
-    marquee.addEventListener('pointerleave', () => go.removeAttribute('data-on'));
-    addEventListener('scroll', () => go.removeAttribute('data-on'), { passive: true });
-  }
+  /* ---------- Кнопка-стрелка за курсором (общая для всех секций с работами) ---------- */
+  if (marquee) attachGoCursor(marquee, '.work__card');
 </script>
 
 <style>
   .work {
     position: relative;
     z-index: 1;
-    min-height: 100svh;
     /* белый лист на всю ширину: дальше в нём стоят карточки шириной как первый экран */
-    padding: clamp(120px, 18vh, 200px) 0 clamp(80px, 12vh, 140px);
+    /* сверху и снизу — общий шаг между секциями; снизу минус рамка следующей карточки,
+       чтобы видимое расстояние до неё было ровно --space-section */
+    padding: var(--space-section) 0 calc(var(--space-section) - var(--inset));
     border-radius: var(--radius) var(--radius) 0 0;
     background: var(--paper);
     color: var(--ink);
@@ -186,7 +159,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     gap: 14px 32px;
   }
 
-  /* «Смотреть кейсы»: линия есть всегда; при наведении уходит вправо и прорисовывается заново */
+  /* «Смотреть работы»: линия есть всегда; при наведении уходит вправо и прорисовывается заново */
   .work__more {
     position: relative;
     padding: 4px 0;
@@ -232,7 +205,7 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
 
   /* ---------- Лента ---------- */
   .work__marquee {
-    margin-top: clamp(80px, 14vh, 160px);
+    margin-top: var(--space-block);
     overflow: hidden;
   }
 
@@ -283,55 +256,8 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     left: 18px;
   }
 
-  /* ---------- Кнопка за курсором ---------- */
-  .work__go {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 60;
-    display: grid;
-    place-items: center;
-    width: 96px;
-    height: 96px;
-    margin: -48px 0 0 -48px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--white);
-    pointer-events: none;
-    opacity: 0;
-    transform: scale(0.5);
-    transition:
-      opacity 200ms ease,
-      transform 350ms var(--ease-out);
-  }
-
-  .work__go span {
-    display: grid;
-    transform: rotate(-45deg);
-    transition: transform 450ms var(--ease-out);
-  }
-
-  .work__go :global(svg) {
-    width: 22px;
-    height: 22px;
-  }
-
-  .work__go[data-on] {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  /* Стрелка доворачивается вправо-вверх, как в меню */
-  .work__go[data-on] span {
-    transform: rotate(0);
-  }
-
   /* ---------- Телефон и планшет ---------- */
   @media (max-width: 899px) {
-    .work {
-      padding-top: 96px;
-    }
-
     .work__head {
       grid-template-columns: minmax(0, 1fr);
       gap: 24px;
@@ -343,10 +269,6 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
 
     .work__side p {
       margin-bottom: 24px;
-    }
-
-    .work__marquee {
-      margin-top: 56px;
     }
   }
 

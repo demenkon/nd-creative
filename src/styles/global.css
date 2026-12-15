@@ -36,6 +36,13 @@
   --col-gap: clamp(32px, 3.4vw, 64px);
   --radius: clamp(16px, 1.6vw, 24px);
 
+  /* ---------- Вертикальный ритм: два шага на всю страницу ----------
+     --space-section — между секциями: от края листа до заголовка, от последнего блока
+       секции до следующей карточки/заголовка. Везде один и тот же.
+     --space-block — внутри секции: от шапки секции до контента и между её блоками. */
+  --space-section: clamp(120px, 11vw, 176px);
+  --space-block: clamp(64px, 6vw, 104px);
+
   /* ---------- Шрифтовая шкала ----------
      Одна H1 на странице (первый экран), H2 у секций — заметно меньше H1.
      Огромное имя внизу первого экрана — не заголовок, а графика (подгоняется под ширину). */
@@ -53,6 +60,8 @@
     --fs-h2: clamp(28px, 7.6vw, 48px);
     --fs-label: 12px;
     --fs-small: 11px;
+    --space-section: 88px;
+    --space-block: 48px;
   }
 }
 
@@ -301,4 +310,47 @@ html.menu-open body {
   .ulink--cta:hover .ulink__arrow {
     transform: translateX(5px);
   }
+}
+
+/* ---------- Кнопка-стрелка за курсором над карточками работ (scripts/go-cursor.ts) ---------- */
+.go-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 200ms ease,
+    transform 350ms var(--ease-out);
+}
+
+.go-cursor span {
+  display: grid;
+  transform: rotate(-45deg);
+  transition: transform 450ms var(--ease-out);
+}
+
+.go-cursor svg {
+  width: 22px;
+  height: 22px;
+}
+
+.go-cursor[data-on] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Стрелка доворачивается вправо-вверх, как в меню */
+.go-cursor[data-on] span {
+  transform: rotate(0);
 }

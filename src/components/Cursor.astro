@@ -1,9 +1,14 @@
 ---
 /**
- * Курсор: маленький белый квадрат плавно догоняет мышь (мягкая задержка, не зависит от частоты кадров).
- * На ссылках и кнопках квадрат исчезает — там свой отклик (стрелка, линия, смена цвета).
+ * Курсор сайта: белый квадрат вместо системной стрелки.
+ * — идёт за мышью плавно, но почти без отставания (иначе трудно попадать по кнопкам);
+ * — над ссылками и кнопками сжимается в маленькую точку: отклик даёт сама кнопка;
+ * — над карточками работ прячется: там курсор — большой круг со стрелкой (scripts/go-cursor.ts);
+ * — при нажатии чуть сжимается.
  * mix-blend-mode: difference — на чёрном квадрат белый, на белом чёрный.
- * Только для мыши; на телефоне и при prefers-reduced-motion — обычный курсор без квадрата.
+ *
+ * Системный курсор прячется только после первого движения мыши (класс has-cursor на <html>):
+ * без JS, на тач-экранах и при prefers-reduced-motion остаётся обычный курсор.
  */
 ---
 
@@ -11,39 +16,51 @@
 
 <script>
   const el = document.querySelector<HTMLElement>('[data-cursor]');
+  const root = document.documentElement;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const INTERACTIVE = 'a, button, [role="button"], label, summary, select';
+
   if (el && fine && !reduced) {
-    const OFFSET = 14; // квадрат чуть справа снизу от стрелки мыши
     let tx = 0, ty = 0, x = 0, y = 0, raf = 0, last = 0, shown = false;
+
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - (last || now - 16)) / 1000);
       last = now;
-      const k = 1 - Math.exp(-dt * 6); // меньше — плавнее и дольше догоняет
+      const k = 1 - Math.exp(-dt * 24); // ≈40 мс на догонку: мягко, но точно
       x += (tx - x) * k;
       y += (ty - y) * k;
-      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      el.style.translate = `${x}px ${y}px`;
       if (Math.abs(tx - x) + Math.abs(ty - y) > 0.1) raf = requestAnimationFrame(tick);
       else raf = last = 0;
     };
+
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
-      tx = e.clientX + OFFSET;
-      ty = e.clientY + OFFSET;
+      tx = e.clientX;
+      ty = e.clientY;
       if (!shown) {
         x = tx;
         y = ty;
+        el.style.translate = `${x}px ${y}px`;
         shown = true;
         el.setAttribute('data-on', '');
+        root.classList.add('has-cursor');
       }
       const target = e.target as Element | null;
-      el.toggleAttribute('data-hide', !!target?.closest('a, button, [role="button"], label, input, textarea, select'));
+      el.toggleAttribute('data-link', !!target?.closest(INTERACTIVE));
       if (!raf) raf = requestAnimationFrame(tick);
     });
-    document.documentElement.addEventListener('pointerleave', () => {
+
+    addEventListener('pointerdown', () => el.setAttribute('data-down', ''));
+    addEventListener('pointerup', () => el.removeAttribute('data-down'));
+
+    const away = () => {
       el.removeAttribute('data-on');
       shown = false;
-    });
+    };
+    root.addEventListener('pointerleave', away);
+    addEventListener('blur', away);
   }
 </script>
 
@@ -53,12 +70,13 @@
     top: 0;
     left: 0;
     z-index: 1000;
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
     pointer-events: none;
     mix-blend-mode: difference;
     opacity: 0;
+    transition: opacity 200ms ease;
   }
 
   .cursor::before {
@@ -66,16 +84,40 @@
     position: absolute;
     inset: 0;
     background: #fff;
-    transform: scale(1);
-    transition: transform 200ms var(--ease-out);
+    transition: scale 300ms var(--ease-out);
   }
 
   .cursor[data-on] {
     opacity: 1;
   }
 
-  .cursor[data-hide]::before {
-    transform: scale(0);
+  /* над ссылкой/кнопкой — маленькая точка */
+  .cursor[data-link]::before {
+    scale: 0.45;
+  }
+
+  .cursor[data-down]::before {
+    scale: 0.7;
+    transition-duration: 120ms;
+  }
+
+  .cursor[data-link][data-down]::before {
+    scale: 0.3;
+  }
+
+  /* над карточками работ — только большой круг со стрелкой */
+  :global(html[data-go]) .cursor::before {
+    scale: 0;
+  }
+
+  /* системный курсор скрыт, когда работает свой; в полях ввода — обычная каретка */
+  :global(html.has-cursor),
+  :global(html.has-cursor *) {
+    cursor: none !important;
+  }
+
+  :global(html.has-cursor :is(input, textarea, [contenteditable])) {
+    cursor: text !important;
   }
 
   @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {

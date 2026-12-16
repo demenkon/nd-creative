@@ -9,7 +9,12 @@ const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 let el: HTMLElement | null = null;
 let tx = 0, ty = 0, x = 0, y = 0, raf = 0, last = 0;
 
-const hide = () => el?.removeAttribute('data-on');
+/* Пока круг на экране, у <html> стоит data-go: системная рука и квадрат-курсор прячутся */
+const setOn = (on: boolean) => {
+  el?.toggleAttribute('data-on', on);
+  document.documentElement.toggleAttribute('data-go', on);
+};
+const hide = () => setOn(false);
 
 function ensure() {
   if (el) return el;
@@ -47,7 +52,7 @@ export function attachGoCursor(area: HTMLElement, selector: string) {
       y = ty;
       go.style.translate = `${x}px ${y}px`;
     }
-    go.toggleAttribute('data-on', over);
+    setOn(over);
     if (!raf) raf = requestAnimationFrame(tick);
   });
   area.addEventListener('pointerleave', hide);

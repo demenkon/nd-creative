@@ -179,13 +179,22 @@ html.menu-open body {
   font-weight: 500;
   white-space: nowrap;
   transition:
-    transform 160ms var(--ease-out),
+    transform 400ms var(--ease-out),
     background-color 200ms ease,
     color 200ms ease;
 }
 
+/* Все кнопки: при наведении плавно чуть уменьшаются, при нажатии — ещё немного.
+   Широкие (pill) — на 3%, круглые иконки — на 6%: на глаз это одинаковый сдвиг края. */
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover {
+    transform: scale(0.97);
+  }
+}
+
 .pill:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
+  transition-duration: 160ms;
 }
 
 .pill__icon {
@@ -401,6 +410,12 @@ html.menu-open body {
     transform: scaleX(1);
     transform-origin: left;
   }
+}
+
+/* Над карточками курсор — только круг со стрелкой: системную руку прячем всегда */
+html[data-go],
+html[data-go] * {
+  cursor: none !important;
 }
 
 /* ---------- Кнопка-стрелка за курсором над карточками работ (scripts/go-cursor.ts) ---------- */

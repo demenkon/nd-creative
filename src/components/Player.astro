@@ -231,11 +231,18 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    transition: transform 160ms var(--ease-out);
+    transition: transform 400ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hp__disc:hover {
+      transform: scale(0.94);
+    }
   }
 
   .hp__disc:active {
-    transform: scale(0.94);
+    transform: scale(0.9);
+    transition-duration: 160ms;
   }
 
   /* Пластинка: бороздки и белая «яблочко» с ND, крутится, пока играет */
@@ -469,11 +476,18 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     border-radius: 50%;
     background: var(--white);
     color: var(--ink);
-    transition: transform 160ms var(--ease-out);
+    transition: transform 400ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hp-card__play:hover {
+      transform: scale(0.94);
+    }
   }
 
   .hp-card__play:active {
-    transform: scale(0.92);
+    transform: scale(0.9);
+    transition-duration: 160ms;
   }
 
   .hp-card__play :global(.hp__i-pause),

@@ -259,12 +259,19 @@ import { nav } from '../data/site';
     border-radius: 12px;
     background: #fff;
     transition:
-      transform 160ms var(--ease-out),
+      transform 400ms var(--ease-out),
       scale 400ms var(--ease-out);
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    .hdr__menu:hover .hdr__round {
+      transform: scale(0.94);
+    }
+  }
+
   .hdr__menu:active .hdr__round {
-    transform: scale(0.94);
+    transform: scale(0.9);
+    transition-duration: 160ms;
   }
 
   .hdr__round i {

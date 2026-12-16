@@ -31,6 +31,11 @@ import { nav } from '../data/site';
     {nav.map((item) => <a href={item.href}>{item.label}</a>)}
   </nav>
 
+  <!-- Компактная шапка: на месте навигации — моё время (София). Заполняется скриптом. -->
+  <p class="hdr__time caps" data-clock aria-hidden="true">
+    <span>София</span><time data-clock-time>--:--</time><span data-clock-zone>GMT+2</span>
+  </p>
+
   <div class="hdr__actions">
     <LangSwitch />
     <button class="hdr__menu" type="button" aria-expanded="false" aria-controls="megamenu" data-menu-open>
@@ -43,6 +48,30 @@ import { nav } from '../data/site';
 </header>
 
 <script>
+  // Часы: всегда время Софии — там я работаю; клиенту важно, когда я на связи.
+  // Своё время посетитель и так видит на устройстве, поэтому по IP/языку ничего не вычисляем.
+  const clock = document.querySelector<HTMLElement>('[data-clock]');
+  if (clock) {
+    const timeEl = clock.querySelector<HTMLElement>('[data-clock-time]')!;
+    const zoneEl = clock.querySelector<HTMLElement>('[data-clock-zone]')!;
+    const TZ = 'Europe/Sofia';
+    const fmtTime = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    let fmtZone: Intl.DateTimeFormat | null = null;
+    try {
+      fmtZone = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, timeZoneName: 'shortOffset' });
+    } catch {
+      /* старый браузер — оставляем GMT+2 из разметки */
+    }
+    const tick = () => {
+      const now = new Date();
+      timeEl.textContent = fmtTime.format(now);
+      if (fmtZone) zoneEl.textContent = fmtZone.formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+2';
+      // следующее обновление — ровно на смене минуты
+      setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+    };
+    tick();
+  }
+
   const header = document.querySelector<HTMLElement>('[data-header]');
   if (header) {
     const root = document.documentElement;
@@ -138,6 +167,39 @@ import { nav } from '../data/site';
     transition:
       opacity 200ms ease,
       visibility 200ms;
+  }
+
+  /* Часы стоят в той же ячейке, что и навигация; видны только в компактной шапке */
+  .hdr__nav,
+  .hdr__time {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hdr__time {
+    justify-self: center;
+    display: flex;
+    gap: 10px;
+    margin: 0;
+    font-size: var(--fs-label);
+    color: rgb(255 255 255 / 0.62);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 200ms ease,
+      visibility 200ms;
+  }
+
+  .hdr__time time {
+    color: #fff;
+  }
+
+  .hdr[data-compact] .hdr__time {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 300ms ease 100ms,
+      visibility 300ms;
   }
 
   .hdr[data-compact] .hdr__round {
@@ -302,8 +364,8 @@ import { nav } from '../data/site';
   }
 
   @media (max-width: 1100px) {
-    .hdr {
-      grid-template-columns: 1fr auto;
+    .hdr__actions {
+      grid-column: 3;
     }
 
     .hdr__nav {
@@ -337,6 +399,11 @@ import { nav } from '../data/site';
 
     .hdr__icon {
       width: 30px;
+    }
+
+    /* На телефоне места под часы нет — между знаком и «RU · Меню» они впритык */
+    .hdr__time {
+      display: none;
     }
 
     /* На телефоне — только знак */

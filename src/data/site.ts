@@ -23,6 +23,7 @@ export const socials = [
   { label: 'Instagram', href: 'https://www.instagram.com/nkdemenko/' },
   { label: 'Telegram', href: 'https://t.me/nkdemenko' },
   { label: 'Facebook', href: 'https://www.facebook.com/nikita.demenko.50' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/nikita-demenko/' },
   { label: 'Viber', href: VIBER, app: true },
   { label: 'Behance', href: 'https://www.behance.net/nikita_demenko' },
 ];

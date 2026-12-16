@@ -15,7 +15,7 @@ const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
 
 const stats = [
   { prefix: '', value: 5000, suffix: '+', label: 'заказов' },
-  { prefix: 'за', value: 1, suffix: ' год', label: 'от запуска до этих цифр' },
+  { prefix: 'за ', value: 1, suffix: ' год', label: 'от запуска до этих цифр' },
 ];
 ---
 
@@ -45,7 +45,7 @@ const stats = [
           stats.map((s) => (
             <li class="res__stat">
               <span class="res__num">
-                {s.prefix && <span class="res__pre">{s.prefix}</span>}
+                {s.prefix}
                 <span data-count={s.value >= 100 ? s.value : undefined}>{fmt(s.value)}</span>
                 {s.suffix}
               </span>
@@ -122,10 +122,11 @@ const stats = [
     color: var(--white);
   }
 
-  /* Шапка — та же сетка, что у «Работ» и «Проектов»: заголовок слева, текст справа */
+  /* Шапка: заголовок слева, текст справа. Колонка текста шире, чем у «Работ» и «Проектов»:
+     абзац длиннее, и в ней он укладывается в 3–4 строки */
   .res__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 540px);
     align-items: start;
     gap: var(--col-gap);
   }
@@ -154,20 +155,12 @@ const stats = [
   }
 
   .res__plus,
-  .res__cur,
-  .res__pre {
+  .res__cur {
     color: var(--grey-2);
   }
 
   .res__cur {
     margin-left: 0.12em;
-  }
-
-  /* «за» перед цифрой — серым и чуть мельче, как «+» и «€» у суммы */
-  .res__pre {
-    margin-right: 0.2em;
-    font-size: 0.6em;
-    letter-spacing: -0.02em;
   }
 
   .res__caption {

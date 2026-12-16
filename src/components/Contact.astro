@@ -1,8 +1,8 @@
 ---
 /**
  * Секция «Контакты» на белом фоне (продолжение «Обо мне»).
- * Слева: надзаголовок + заголовок, внизу короткий текст. Справа: мессенджеры строками
- * и кнопка «Отправить заявку». Внизу — линия: следующая белая секция начнётся под ней.
+ * Слева: надзаголовок + заголовок, внизу короткий текст и кнопка «Отправить заявку».
+ * Справа: мессенджеры и почта строками. Внизу — линия: следующая белая секция начнётся под ней.
  *
  * Строка мессенджера ведёт себя как пункт навигации в меню: при наведении текст и линии
  * становятся чёрными, справа вырастает чёрный круг со стрелкой.
@@ -18,9 +18,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     <h2 class="h2" id="ct-title">Обсудим ваш проект</h2>
   </div>
 
-  <p class="ct__lead">
-    Напишите в удобный мессенджер или оставьте заявку — обсудим задачу и предложу решение под ваш бизнес.
-  </p>
+  <div class="ct__bottom">
+    <p class="ct__lead">
+      Напишите в удобный мессенджер или оставьте заявку — обсудим задачу и предложу решение под ваш бизнес.
+    </p>
+
+    <!-- позже: отдельная страница «Контакты» с формой заявки; пока — калькулятор на этой странице -->
+    <a class="pill pill--dark pill--lg ct__cta" href="#calculator">
+      Отправить заявку
+      <span class="pill__icon" set:html={arrow} />
+    </a>
+  </div>
 
   <ul class="ct__list">
     {
@@ -41,12 +49,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       ))
     }
   </ul>
-
-  <!-- позже: отдельная страница «Контакты» с формой заявки; пока — калькулятор на этой странице -->
-  <a class="pill pill--dark pill--lg ct__cta" href="#calculator">
-    Отправить заявку
-    <span class="pill__icon" set:html={arrow} />
-  </a>
 </section>
 
 <style>
@@ -58,8 +60,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       'head list'
-      'lead cta';
-    grid-template-rows: auto auto;
+      'bottom list';
+    grid-template-rows: auto 1fr;
     column-gap: var(--col-gap);
     row-gap: var(--space-block);
     padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) 0;
@@ -81,21 +83,18 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     grid-area: head;
   }
 
-  .ct__lead {
-    grid-area: lead;
+  .ct__bottom {
+    grid-area: bottom;
     align-self: end;
+  }
+
+  .ct__lead {
     max-width: 30em;
-    margin: 0;
+    margin: 0 0 32px;
     font-size: var(--fs-lead);
     line-height: 1.45;
     color: var(--ink-muted);
     text-wrap: pretty;
-  }
-
-  .ct__cta {
-    grid-area: cta;
-    align-self: end;
-    justify-self: start;
   }
 
   /* ---------- Мессенджеры ---------- */
@@ -208,9 +207,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
         'head'
-        'lead'
-        'list'
-        'cta';
+        'bottom'
+        'list';
       row-gap: 32px;
     }
 
@@ -239,7 +237,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     }
 
     .ct__cta {
-      justify-self: stretch;
+      width: 100%;
     }
   }
 </style>

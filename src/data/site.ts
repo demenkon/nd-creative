@@ -15,6 +15,7 @@ export const nav = [
 
 /** Телефон для Viber (международный формат) */
 export const PHONE = '+359877611376';
+export const EMAIL = 'demenkonikita@gmail.com';
 const VIBER = `viber://chat?number=%2B${PHONE.slice(1)}`;
 
 /** Соцсети в меню. Viber — чат в приложении, не сайт (поэтому без новой вкладки и не в sameAs). */
@@ -26,11 +27,12 @@ export const socials = [
   { label: 'Behance', href: 'https://www.behance.net/nikita_demenko' },
 ];
 
-/** Секция «Контакты»: мессенджеры */
+/** Секция «Контакты»: мессенджеры и почта */
 export const contacts = [
   { label: 'Telegram', handle: '@nkdemenko', href: 'https://t.me/nkdemenko' },
   { label: 'Instagram', handle: '@nkdemenko', href: 'https://www.instagram.com/nkdemenko/' },
   { label: 'Viber', handle: '+359 877 611 376', href: VIBER, app: true },
+  { label: 'Почта', handle: EMAIL, href: `mailto:${EMAIL}`, app: true },
 ];
 
 export const stats = [

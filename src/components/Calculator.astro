@@ -1,0 +1,841 @@
+---
+/**
+ * Калькулятор стоимости сайта: 3 вопроса + контакт. Цену не показываем — расчёт присылаю сам.
+ * Слева заголовок и текст, внизу — выход для других услуг. Справа светло-серая карточка с шагами.
+ *
+ * Форма — обычные radio/input, поэтому работает клавиатурой и читается скринридером.
+ * Все шаги лежат в одной ячейке сетки: высота карточки = самый высокий шаг, при переключении
+ * ничего не прыгает. Выбор варианта сам переводит на следующий шаг.
+ * Отправка — scripts/lead.ts (обработчик подключим позже).
+ */
+import { getImage } from 'astro:assets';
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const back = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M12.5 7H2M6 2.8 1.8 7 6 11.2" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const ext = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+// Свои линейные иконки: 24×24, линия 1.5, прямые углы — как стрелки сайта
+const ico = (d: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${d}</svg>`;
+const icons = {
+  landing: ico('<rect x="4" y="3" width="16" height="18"/><path d="M4 8h16M8 12.5h8M8 16h5"/>'),
+  corporate: ico('<rect x="7" y="3" width="13" height="15"/><path d="M4 7v14h13"/><path d="M10 8h7M10 11.5h7M10 15h4"/>'),
+  shop: ico('<path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>'),
+  unsure: ico('<rect x="3.5" y="3.5" width="17" height="17"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17v.5"/>'),
+  ready: ico('<path d="M6 3h9l4 4v14H6V3Z"/><path d="M15 3v4h4"/><path d="m9.5 14 2 2 4-4.5"/>'),
+  draft: ico('<path d="M4 20h16"/><path d="m14.5 4.5 3 3L9 16H6v-3l8.5-8.5Z"/>'),
+  none: ico('<path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8.5 10.5h.5M12 10.5h.5M15.5 10.5h.5"/>'),
+  urgent: ico('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/>'),
+  month: ico('<rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2"/>'),
+  calm: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+};
+
+const steps = [
+  {
+    name: 'siteType',
+    q: 'Какой сайт вам нужен?',
+    options: [
+      { v: 'Лендинг', sub: 'одна страница под услугу или товар', icon: icons.landing },
+      { v: 'Корпоративный сайт', sub: 'несколько страниц о компании и услугах', icon: icons.corporate },
+      { v: 'Интернет-магазин', sub: 'каталог, корзина и оплата онлайн', icon: icons.shop },
+      { v: 'Ещё не знаю', sub: 'помогу выбрать', icon: icons.unsure },
+    ],
+  },
+  {
+    name: 'brief',
+    q: 'Есть ли техническое задание?',
+    options: [
+      { v: 'Да, есть', sub: 'готовое ТЗ или бриф', icon: icons.ready },
+      { v: 'Есть наброски', sub: 'идеи и примеры', icon: icons.draft },
+      { v: 'Пока нет', sub: 'нужна консультация', icon: icons.none },
+    ],
+  },
+  {
+    name: 'timing',
+    q: 'Когда нужен сайт?',
+    options: [
+      { v: 'Срочно', sub: 'в ближайшие 2 недели', icon: icons.urgent },
+      { v: 'В течение месяца', sub: 'есть время на проработку', icon: icons.month },
+      { v: 'Не спешу', sub: 'важнее результат, чем сроки', icon: icons.calm },
+    ],
+  },
+];
+const TOTAL = steps.length + 1;
+
+const methods = [
+  { v: 'Telegram', type: 'text', mode: 'text', auto: 'off', ph: '@username или телефон' },
+  { v: 'WhatsApp', type: 'tel', mode: 'tel', auto: 'tel', ph: '+359 …' },
+  { v: 'Телефон', type: 'tel', mode: 'tel', auto: 'tel', ph: '+359 …' },
+  { v: 'Почта', type: 'email', mode: 'email', auto: 'email', ph: 'you@mail.com' },
+];
+
+// Фото: положите файл в src/assets/nikita.(jpg|png|webp) — подхватится само; иначе серый круг
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/nikita.{jpg,jpeg,png,webp}', { eager: true });
+const photoSrc = Object.values(photos)[0]?.default;
+const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112, format: 'webp' }) : null;
+---
+
+<section class="calc" id="calculator" aria-labelledby="calc-title">
+  <div class="calc__intro">
+    <p class="kicker">Калькулятор</p>
+    <h2 class="h2" id="calc-title">Узнайте стоимость сайта</h2>
+    <p class="calc__lead">
+      Ответьте на 3 коротких вопроса и оставьте контакт — я посчитаю, сколько будет стоить сайт под вашу задачу.
+    </p>
+  </div>
+
+  <div class="calc__other">
+    <p class="calc__note">Цена сайта зависит от задач, которые он решает. Ответы помогут сразу назвать реальную сумму.</p>
+    <p class="calc__other-q">Нужен логотип, фирменный стиль или презентация?</p>
+    <div class="calc__other-ctas">
+      <a class="pill pill--dark" href="#services">
+        Все услуги
+        <span class="pill__icon" set:html={arrow} />
+      </a>
+      <a class="tlink" href="https://t.me/nkdemenko" target="_blank" rel="noopener">
+        <span class="tlink__text">Написать напрямую</span>
+        <span class="tlink__icon" set:html={ext} />
+      </a>
+    </div>
+  </div>
+
+  <form class="calc__card" data-calc novalidate>
+    <div class="calc__top">
+      <p class="calc__count caps" aria-live="polite">Шаг <span data-calc-n>1</span> из {TOTAL}</p>
+      <div class="calc__progress" aria-hidden="true">
+        {Array.from({ length: TOTAL }, (_, i) => <i data-done={i === 0 ? '' : undefined} />)}
+      </div>
+    </div>
+
+    <div class="calc__steps">
+      {
+        steps.map((s, i) => (
+          <fieldset class="calc__step" data-step={i} data-active={i === 0 ? '' : undefined} inert={i !== 0}>
+            <legend class="calc__q" tabindex="-1">{s.q}</legend>
+            <div class={`calc__opts calc__opts--${s.options.length}`}>
+              {s.options.map((o) => (
+                <label class="calc__opt">
+                  <input class="sr-only" type="radio" name={s.name} value={o.v} />
+                  <span class="calc__ico" set:html={o.icon} />
+                  <span class="calc__opt-text">
+                    <span class="calc__opt-title">{o.v}</span>
+                    <span class="calc__opt-sub">{o.sub}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+
+      <fieldset class="calc__step calc__step--contact" data-step={steps.length} inert>
+        <legend class="calc__q" tabindex="-1">Куда прислать расчёт?</legend>
+
+        <div class="calc__me">
+          {
+            photo ? (
+              <img class="calc__avatar" src={photo.src} width="56" height="56" alt="" loading="lazy" decoding="async" />
+            ) : (
+              <span class="calc__avatar" aria-hidden="true" />
+            )
+          }
+          <span>
+            <span class="calc__me-name">Никита Деменко</span>
+            <span class="calc__me-role">дизайнер, ND Creative · веду проект сам</span>
+          </span>
+        </div>
+
+        <label class="calc__field">
+          <span class="calc__label">Как вас зовут</span>
+          <input class="calc__input" type="text" name="name" autocomplete="name" placeholder="Имя" required />
+        </label>
+
+        <div class="calc__field">
+          <span class="calc__label" id="calc-method">Как удобнее связаться</span>
+          <div class="calc__chips" role="radiogroup" aria-labelledby="calc-method">
+            {
+              methods.map((m, i) => (
+                <label class="calc__chip">
+                  <input
+                    class="sr-only"
+                    type="radio"
+                    name="method"
+                    value={m.v}
+                    checked={i === 0}
+                    data-type={m.type}
+                    data-mode={m.mode}
+                    data-auto={m.auto}
+                    data-ph={m.ph}
+                  />
+                  {m.v}
+                </label>
+              ))
+            }
+          </div>
+          <input
+            class="calc__input"
+            type="text"
+            name="contact"
+            inputmode="text"
+            autocomplete="off"
+            placeholder={methods[0].ph}
+            aria-labelledby="calc-method"
+            required
+            data-calc-contact
+          />
+        </div>
+
+        <label class="calc__agree">
+          <input class="sr-only" type="checkbox" name="agree" required />
+          <span class="calc__box" aria-hidden="true">
+            <svg viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="currentColor" stroke-width="1.8" /></svg>
+          </span>
+          <span>Соглашаюсь с <a href="#privacy">политикой конфиденциальности</a></span>
+        </label>
+
+        <!-- ловушка для спам-ботов: люди это поле не видят и не заполняют -->
+        <input class="calc__trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      </fieldset>
+    </div>
+
+    <p class="calc__error" role="alert" data-calc-error hidden></p>
+
+    <div class="calc__nav">
+      <button class="pill calc__back" type="button" data-calc-back hidden>
+        <span class="calc__back-ico" set:html={back} />
+        Назад
+      </button>
+      <button class="pill pill--dark calc__next" type="button" data-calc-next disabled>
+        Далее
+        <span class="pill__icon" set:html={arrow} />
+      </button>
+      <button class="pill pill--dark calc__next" type="submit" data-calc-submit hidden>
+        Узнать стоимость
+        <span class="pill__icon" set:html={arrow} />
+      </button>
+    </div>
+  </form>
+</section>
+
+<script>
+  import { sendLead, THANKS_URL } from '../scripts/lead';
+
+  const form = document.querySelector<HTMLFormElement>('[data-calc]');
+  if (form) {
+    const stepsEl = [...form.querySelectorAll<HTMLFieldSetElement>('.calc__step')];
+    const bars = [...form.querySelectorAll<HTMLElement>('.calc__progress i')];
+    const nEl = form.querySelector<HTMLElement>('[data-calc-n]')!;
+    const backBtn = form.querySelector<HTMLButtonElement>('[data-calc-back]')!;
+    const nextBtn = form.querySelector<HTMLButtonElement>('[data-calc-next]')!;
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-calc-submit]')!;
+    const errorEl = form.querySelector<HTMLElement>('[data-calc-error]')!;
+    const contact = form.querySelector<HTMLInputElement>('[data-calc-contact]')!;
+    const last = stepsEl.length - 1;
+    let current = 0;
+    let advanceTimer = 0;
+
+    const answered = (i: number) => !!stepsEl[i].querySelector('input[type="radio"]:checked');
+
+    const show = (i: number, focus = true) => {
+      current = i;
+      stepsEl.forEach((s, k) => {
+        s.toggleAttribute('data-active', k === i);
+        s.inert = k !== i;
+      });
+      bars.forEach((b, k) => b.toggleAttribute('data-done', k <= i));
+      nEl.textContent = String(i + 1);
+      backBtn.hidden = i === 0;
+      nextBtn.hidden = i === last;
+      submitBtn.hidden = i !== last;
+      nextBtn.disabled = i < last && !answered(i);
+      hideError();
+      if (focus) stepsEl[i].querySelector<HTMLElement>('.calc__q')?.focus({ preventScroll: true });
+    };
+
+    const showError = (text: string) => {
+      errorEl.textContent = text;
+      errorEl.hidden = false;
+    };
+    const hideError = () => {
+      errorEl.hidden = true;
+    };
+
+    // Выбор варианта: включает «Далее» и через мгновение сам переводит дальше
+    form.addEventListener('change', (e) => {
+      const input = e.target as HTMLInputElement;
+      if (input.type === 'radio' && input.name !== 'method') {
+        nextBtn.disabled = false;
+        clearTimeout(advanceTimer);
+        const from = current;
+        advanceTimer = window.setTimeout(() => current === from && show(from + 1), 380);
+      }
+      if (input.name === 'method') {
+        contact.type = input.dataset.type!;
+        contact.inputMode = input.dataset.mode as typeof contact.inputMode;
+        contact.autocomplete = input.dataset.auto as AutoFill;
+        contact.placeholder = input.dataset.ph!;
+        contact.removeAttribute('aria-invalid');
+      }
+      if (input.name === 'agree' || input.name === 'name' || input.name === 'contact') input.removeAttribute('aria-invalid');
+    });
+
+    form.addEventListener('input', (e) => (e.target as HTMLElement).removeAttribute('aria-invalid'));
+
+    nextBtn.addEventListener('click', () => answered(current) && show(current + 1));
+    backBtn.addEventListener('click', () => {
+      clearTimeout(advanceTimer);
+      show(current - 1);
+    });
+
+    const valid = (method: string, value: string) => {
+      if (method === 'Почта') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+      if (method === 'Telegram') return /^@?[a-zA-Z0-9_]{4,}$/.test(value) || value.replace(/\D/g, '').length >= 8;
+      return value.replace(/\D/g, '').length >= 8;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      if (data.get('company')) return; // бот
+
+      const name = String(data.get('name') ?? '').trim();
+      const method = String(data.get('method') ?? '');
+      const value = String(data.get('contact') ?? '').trim();
+      const nameEl = form.elements.namedItem('name') as HTMLInputElement;
+      const agreeEl = form.elements.namedItem('agree') as HTMLInputElement;
+
+      const problems: string[] = [];
+      if (!name) {
+        nameEl.setAttribute('aria-invalid', 'true');
+        problems.push('имя');
+      }
+      if (!valid(method, value)) {
+        contact.setAttribute('aria-invalid', 'true');
+        problems.push(method === 'Почта' ? 'почту' : method === 'Telegram' ? 'Telegram' : 'номер телефона');
+      }
+      if (!agreeEl.checked) {
+        agreeEl.setAttribute('aria-invalid', 'true');
+        problems.push('согласие с политикой');
+      }
+      if (problems.length) {
+        showError(`Проверьте: ${problems.join(', ')}.`);
+        return;
+      }
+
+      [nameEl, contact, agreeEl].forEach((el) => el.removeAttribute('aria-invalid'));
+      hideError();
+      submitBtn.disabled = true;
+      form.setAttribute('aria-busy', 'true');
+      try {
+        await sendLead({
+          source: 'calculator',
+          siteType: String(data.get('siteType') ?? ''),
+          brief: String(data.get('brief') ?? ''),
+          timing: String(data.get('timing') ?? ''),
+          name,
+          method,
+          contact: value,
+          page: location.href,
+        });
+        location.assign(THANKS_URL);
+      } catch (err) {
+        console.error(err);
+        showError('Не получилось отправить заявку. Попробуйте ещё раз чуть позже или напишите мне в Telegram.');
+      } finally {
+        submitBtn.disabled = false;
+        form.removeAttribute('aria-busy');
+      }
+    });
+
+    show(0, false);
+  }
+</script>
+
+<style>
+  /* Белый фон продолжается после карточки Probiotiv; низ страницы — скругление */
+  .calc {
+    --surface: #eceae6;
+    --tile: #faf9f7;
+    --error: #c8473f;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-areas:
+      'intro card'
+      'other card';
+    grid-template-rows: auto 1fr;
+    column-gap: var(--col-gap);
+    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) var(--space-section);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .calc__intro {
+    grid-area: intro;
+  }
+
+  .calc__lead {
+    margin: 24px 0 0;
+    max-width: 30em;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Низ левой колонки: другие услуги ---------- */
+  .calc__other {
+    grid-area: other;
+    align-self: end;
+    max-width: 30em;
+    padding-top: var(--space-block);
+  }
+
+  .calc__note {
+    margin: 0 0 32px;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .calc__other-q {
+    margin: 0 0 16px;
+    padding-top: 24px;
+    border-top: 1px solid rgb(14 16 17 / 0.12);
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .calc__other-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 28px;
+  }
+
+  /* ---------- Карточка ---------- */
+  .calc__card {
+    grid-area: card;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(24px, 2.6vw, 40px);
+    margin: 0;
+    padding: clamp(24px, 3vw, 48px);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .calc__count {
+    margin: 0 0 14px;
+    color: var(--ink-muted);
+  }
+
+  .calc__progress {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .calc__progress i {
+    position: relative;
+    height: 2px;
+    background: rgb(14 16 17 / 0.12);
+  }
+
+  .calc__progress i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 500ms var(--ease-out);
+  }
+
+  .calc__progress i[data-done]::after {
+    transform: scaleX(1);
+  }
+
+  /* Все шаги в одной ячейке: высота = самый высокий шаг, ничего не прыгает */
+  .calc__steps {
+    display: grid;
+    flex: 1;
+  }
+
+  .calc__step {
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    transform: translateY(10px);
+    visibility: hidden;
+    transition:
+      opacity 250ms ease,
+      transform 400ms var(--ease-out),
+      visibility 0s linear 250ms;
+  }
+
+  .calc__step[data-active] {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition:
+      opacity 300ms ease 80ms,
+      transform 500ms var(--ease-out) 80ms,
+      visibility 0s;
+  }
+
+  .calc__q {
+    display: block;
+    margin: 0 0 clamp(20px, 2vw, 28px);
+    padding: 0;
+    font-size: clamp(24px, 2.1vw, 34px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    outline: none;
+  }
+
+  /* ---------- Варианты ответа ---------- */
+  .calc__opts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .calc__opts--3 .calc__opt:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .calc__opt {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    min-height: clamp(140px, 17svh, 184px);
+    padding: clamp(18px, 1.6vw, 24px);
+    border-radius: calc(var(--radius) * 0.7);
+    background: var(--tile);
+    transition:
+      background-color 250ms ease,
+      color 250ms ease,
+      transform 400ms var(--ease-out);
+  }
+
+  .calc__ico {
+    flex: none;
+  }
+
+  .calc__ico :global(svg) {
+    display: block;
+    width: 28px;
+    height: 28px;
+  }
+
+  .calc__opt-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .calc__opt-title {
+    font-size: clamp(18px, 1.4vw, 21px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .calc__opt-sub {
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink-muted);
+    transition: color 250ms ease;
+  }
+
+  .calc__opt:has(input:checked) {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .calc__opt:has(input:checked) .calc__opt-sub {
+    color: var(--grey-1);
+  }
+
+  .calc__opt:has(input:focus-visible),
+  .calc__chip:has(input:focus-visible),
+  .calc__agree:has(input:focus-visible) .calc__box {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .calc__opt:hover {
+      background: #fff;
+      transform: scale(0.985);
+    }
+
+    .calc__opt:has(input:checked):hover {
+      background: var(--ink);
+    }
+  }
+
+  /* ---------- Контакт ---------- */
+  .calc__me {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .calc__avatar {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #d6d4cf;
+    object-fit: cover;
+    filter: grayscale(1);
+  }
+
+  .calc__me-name {
+    display: block;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .calc__me-role {
+    display: block;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .calc__field {
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .calc__label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .calc__input {
+    display: block;
+    width: 100%;
+    height: 56px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--tile);
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    transition: border-color 200ms ease;
+  }
+
+  .calc__input::placeholder {
+    color: rgb(14 16 17 / 0.35);
+  }
+
+  .calc__input:focus {
+    border-color: var(--ink);
+    outline: none;
+  }
+
+  .calc__input[aria-invalid='true'] {
+    border-color: var(--error);
+  }
+
+  .calc__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .calc__chip {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid rgb(14 16 17 / 0.14);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      transform 400ms var(--ease-out);
+  }
+
+  .calc__chip:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .calc__chip:hover {
+      transform: scale(0.96);
+    }
+  }
+
+  .calc__agree {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .calc__agree a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .calc__box {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 1px solid rgb(14 16 17 / 0.3);
+    border-radius: 6px;
+    background: var(--tile);
+    color: transparent;
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease;
+  }
+
+  .calc__box svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .calc__agree:has(input:checked) .calc__box {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .calc__agree:has(input[aria-invalid='true']) .calc__box {
+    border-color: var(--error);
+  }
+
+  .calc__trap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  /* ---------- Ошибка ---------- */
+  .calc__error {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgb(200 71 63 / 0.09);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--error);
+  }
+
+  .calc__error[hidden] {
+    display: none;
+  }
+
+  /* ---------- Кнопки ---------- */
+  .calc__nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .calc__back {
+    gap: 10px;
+    padding: 0 22px 0 18px;
+    border: 1px solid rgb(14 16 17 / 0.15);
+    color: var(--ink);
+  }
+
+  .calc__back-ico :global(svg) {
+    display: block;
+    width: 14px;
+    height: 14px;
+  }
+
+  .calc__back[hidden] {
+    display: inline-flex;
+    visibility: hidden;
+  }
+
+  .calc__next {
+    margin-left: auto;
+  }
+
+  .calc__next[hidden] {
+    display: none;
+  }
+
+  .calc__next:disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .calc__card[aria-busy='true'] [data-calc-submit] {
+    opacity: 0.6;
+  }
+
+  /* ---------- Телефон ---------- */
+  @media (max-width: 899px) {
+    .calc {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'intro'
+        'card'
+        'other';
+      grid-template-rows: auto;
+      row-gap: var(--space-block);
+    }
+
+    .calc__lead {
+      margin-top: 20px;
+    }
+
+    .calc__other {
+      padding-top: 0;
+    }
+
+    /* карточка до края рамки (8px), как тёмные карточки; содержимое — на общей линии 28px */
+    .calc__card {
+      margin-inline: calc(-1 * var(--pad));
+      padding: 28px var(--pad);
+    }
+
+    .calc__opts {
+      grid-template-columns: 1fr;
+    }
+
+    .calc__opt {
+      flex-direction: row;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 16px;
+      min-height: 0;
+    }
+  }
+</style>

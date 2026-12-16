@@ -14,8 +14,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
 
 const stats = [
-  { value: 5000, suffix: '+', label: 'заказов' },
-  { value: 1, suffix: ' год', label: 'от запуска до этих цифр' },
+  { prefix: '', value: 5000, suffix: '+', label: 'заказов' },
+  { prefix: 'за', value: 1, suffix: ' год', label: 'от запуска до этих цифр' },
 ];
 ---
 
@@ -23,12 +23,12 @@ const stats = [
   <div class="res__card">
     <div class="res__head">
       <div>
-        <p class="kicker">Проверено на своём бренде</p>
-        <h2 class="h2" id="res-title">Знаю, какой дизайн продаёт</h2>
+        <p class="kicker">Probiotiv — мой бренд</p>
+        <h2 class="h2" id="res-title">Сначала проверил на себе</h2>
       </div>
       <p class="res__lead">
-        Я с нуля создал свой бренд и вывел его на 150&nbsp;000&nbsp;€ оборота. Поэтому не рисую красивые картинки — делаю
-        дизайн, который работает на результат.
+        Прежде чем делать дизайн для других, я проверил его на своём бизнесе. Поэтому для меня важна не красивая
+        картинка, а то, помогает ли дизайн продавать.
       </p>
     </div>
 
@@ -36,13 +36,17 @@ const stats = [
       <p class="res__big">
         <span class="res__plus">+</span><span data-count="150000">{fmt(150000)}</span><span class="res__cur">€</span>
       </p>
-      <p class="res__caption">оборот моего бренда Probiotiv — интернет-магазина пробиотиков в Болгарии</p>
+      <p class="res__caption">
+        Оборот Probiotiv за первый год. Это мой интернет-магазин пробиотиков в&nbsp;Болгарии: я запустил его с нуля, сам
+        сделал фирменный стиль и сайт и выстроил их так, чтобы человек быстро понимал пользу продукта и доходил до покупки.
+      </p>
 
       <ul class="res__stats" role="list">
         {
           stats.map((s) => (
             <li class="res__stat">
               <span class="res__num">
+                {s.prefix && <span class="res__pre">{s.prefix}</span>}
                 <span data-count={s.value >= 100 ? s.value : undefined}>{fmt(s.value)}</span>
                 {s.suffix}
               </span>
@@ -58,7 +62,7 @@ const stats = [
         <span class="tlink__text">Смотреть проект подробнее</span>
         <span class="tlink__icon" set:html={arrow} />
       </a>
-      <a class="pill pill--light res__cta" href="#contact">
+      <a class="pill pill--light pill--lg" href="#contact">
         Связаться со мной
         <span class="pill__icon" set:html={arrow} />
       </a>
@@ -151,7 +155,8 @@ const stats = [
   }
 
   .res__plus,
-  .res__cur {
+  .res__cur,
+  .res__pre {
     color: var(--grey-2);
   }
 
@@ -159,9 +164,16 @@ const stats = [
     margin-left: 0.12em;
   }
 
+  /* «за» перед цифрой — серым и чуть мельче, как «+» и «€» у суммы */
+  .res__pre {
+    margin-right: 0.2em;
+    font-size: 0.6em;
+    letter-spacing: -0.02em;
+  }
+
   .res__caption {
-    margin: 20px 0 0;
-    max-width: 34em;
+    margin: 24px 0 0;
+    max-width: 40em;
     font-size: var(--fs-lead);
     line-height: 1.4;
     color: var(--grey-1);
@@ -242,7 +254,7 @@ const stats = [
       align-self: flex-start;
     }
 
-    .res__cta {
+    .res__foot .pill--lg {
       justify-content: space-between;
     }
   }

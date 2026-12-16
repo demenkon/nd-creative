@@ -320,6 +320,27 @@ html.menu-open body {
   }
 }
 
+/* Крупная кнопка — главный призыв секции («Связаться со мной» в «Результате») */
+.pill--lg {
+  --h: clamp(60px, 4.6vw, 72px);
+  gap: 24px;
+  min-width: clamp(280px, 24vw, 360px);
+  height: var(--h);
+  padding: 0 calc((var(--h) - 48px) / 2) 0 clamp(24px, 2vw, 32px);
+  justify-content: space-between;
+  font-size: clamp(16px, 1.25vw, 19px);
+}
+
+.pill--lg .pill__icon {
+  width: 48px;
+  height: 48px;
+}
+
+.pill--lg .pill__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* ---------- Текстовая ссылка (.tlink): «Смотреть работы», «Смотреть проект подробнее» ----------
    Линия под текстом есть всегда; при наведении уходит вправо и прорисовывается заново.
    Необязательная стрелка .tlink__icon — для ссылок, которые ведут наружу (↗). */

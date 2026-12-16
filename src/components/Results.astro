@@ -111,11 +111,15 @@ const stats = [
     background: var(--paper);
   }
 
+  /* Компьютер: карточка ровно в один экран (белые поля сверху и снизу = отступ рамки),
+     отступы внутри зависят от высоты экрана */
   .res__card {
-    --pad-y: clamp(72px, 10vh, 112px);
+    --pad-y: clamp(48px, 9svh, 112px);
     display: flex;
     flex-direction: column;
-    gap: var(--space-block);
+    justify-content: space-between;
+    gap: clamp(28px, 5svh, 72px);
+    min-height: calc(100svh - var(--inset) * 2);
     padding: var(--pad-y) var(--pad);
     border-radius: var(--radius);
     background: var(--ink);
@@ -145,7 +149,8 @@ const stats = [
     display: flex;
     align-items: baseline;
     margin: 0;
-    font-size: clamp(64px, 11vw, 196px);
+    /* по ширине и по высоте экрана — чтобы карточка помещалась в один экран */
+    font-size: min(clamp(64px, 11vw, 196px), 17svh);
     font-weight: 400;
     line-height: 0.9;
     letter-spacing: -0.05em;
@@ -176,8 +181,8 @@ const stats = [
     display: flex;
     gap: clamp(40px, 5vw, 96px);
     max-width: 820px;
-    margin: clamp(32px, 3vw, 48px) 0 0;
-    padding: clamp(24px, 2.4vw, 36px) 0 0;
+    margin: clamp(24px, 4svh, 48px) 0 0;
+    padding: clamp(20px, 3svh, 36px) 0 0;
     border-top: 1px solid var(--line);
     list-style: none;
   }
@@ -215,6 +220,7 @@ const stats = [
     .res__card {
       --pad-y: 40px;
       gap: 40px;
+      min-height: 0;
     }
 
     .res__head {

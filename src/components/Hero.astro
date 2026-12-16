@@ -37,11 +37,10 @@ const words = ['NKDEMENKO'];
           Веду проект сам — от стратегии до запуска.
         </p>
         <div class="hero__ctas">
-          <a class="pill pill--light" href="#contact">
+          <a class="pill pill--light pill--lg" href="#contact">
             Обсудить проект
             <span class="pill__icon" set:html={arrow} />
           </a>
-          <a class="pill pill--ghost" href="#work">Смотреть работы</a>
         </div>
       </div>
     </div>
@@ -356,8 +355,10 @@ const words = ['NKDEMENKO'];
 
   /* Текст наверху, кнопки внизу; нижний отступ = расстояние от низа строки до базовой линии
      заголовка, чтобы низ кнопок совпал с низом букв */
+  /* Колонка ровно по ширине абзаца: кнопка под ним той же ширины */
   .hero__side {
     grid-area: side;
+    max-width: calc(var(--fs-lead) * 30);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -367,7 +368,6 @@ const words = ['NKDEMENKO'];
 
   .hero__side p {
     margin: 0;
-    max-width: 30em;
     font-size: var(--fs-lead);
     line-height: 1.45;
     color: var(--grey-1);
@@ -379,10 +379,8 @@ const words = ['NKDEMENKO'];
     color: var(--white);
   }
 
-  .hero__ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+  .hero__ctas .pill {
+    width: 100%;
   }
 
   /* ---------- Строка под линией ---------- */
@@ -483,15 +481,12 @@ const words = ['NKDEMENKO'];
     }
 
 
-    .hero__ctas .pill {
-      flex: 1 1 auto;
-      justify-content: space-between;
-    }
-
     .hero__bar {
       flex-wrap: wrap;
       font-size: var(--fs-small);
-      gap: 8px 16px;
+      /* минимальный промежуток 8px: три подписи помещаются в одну строку, лишнее место
+         раздаёт space-between */
+      gap: 8px;
     }
 
     .hero__scroll {
@@ -501,12 +496,6 @@ const words = ['NKDEMENKO'];
     /* имя не прижимается к самому низу экрана (там полоска «домой» и панели браузера) */
     .hero__name {
       margin-bottom: max(14px, env(safe-area-inset-bottom));
-    }
-  }
-
-  @media (max-width: 520px) {
-    .hero__ctas .pill--ghost {
-      justify-content: center;
     }
   }
 

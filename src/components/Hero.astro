@@ -311,8 +311,10 @@ const words = ['NKDEMENKO'];
     /* размер заголовка — от него считаем выравнивание правой колонки */
     --t: var(--fs-h1);
     grid-template-columns: minmax(0, 1fr) var(--col-side);
+    /* правая колонка — от надзаголовка до низа заголовка: текст вровень с надзаголовком,
+       кнопка — на линии букв, между ними свободное место */
     grid-template-areas:
-      'kicker .'
+      'kicker side'
       'title side';
     align-content: end;
     column-gap: var(--col-gap);
@@ -362,7 +364,8 @@ const words = ['NKDEMENKO'];
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 20px;
+    /* минимальный воздух между текстом и кнопкой; обычно его больше (колонка выше содержимого) */
+    gap: 32px;
     padding-bottom: calc(var(--t) * 0.15);
   }
 

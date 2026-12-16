@@ -1,10 +1,11 @@
 ---
 /**
  * Загрузочный экран.
- * 1. Чёрный фон, проявляется паттерн из знаков ND (едва заметный белый) и знак по центру.
- * 2. Знак «загорается» белым.
- * 3. Паттерн гаснет, логотип сдвигается, справа от знака раскрывается «Creative»
- *    (как в шапке: Inter SemiBold, те же пропорции знак/отступ/кегль).
+ * 1. Чёрный фон, проявляется паттерн из знаков ND (едва заметный белый) и ND по центру.
+ * 2. Центральный ND «загорается» белым.
+ * 3. Паттерн гаснет, ND сжимается и превращается в иконку: вокруг него вырастает рамка знака.
+ *    Потом логотип сдвигается и справа раскрывается «Creative»
+ *    (как в шапке: Inter SemiBold, те же пропорции знак/отступ/кегль). Отдельного слова ND нет.
  * 4. Ждём загрузку страницы, знак садится на знак в шапке, экран уезжает.
  *
  * Анимации — только transform / opacity / clip-path через Web Animations API:
@@ -26,6 +27,10 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
         <path d={paths.iconNd}></path>
       </svg>
     </span>
+    <!-- большой ND по центру знака: загорается первым, потом сжимается в ND внутри иконки -->
+    <span class="l-nd" data-l="nd">
+      <svg viewBox="215.98 42.76 111.17 74.63" fill="currentColor"><path d={paths.nd}></path></svg>
+    </span>
     <span class="l-creative" data-l="creative">Creative</span>
   </div>
 </div>
@@ -45,6 +50,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
     const pattern = $('pattern');
     const logo = $('logo');
     const icon = $('icon');
+    const nd = $('nd');
     const creative = $('creative');
 
     const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
@@ -82,6 +88,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
 
     async function playReduced() {
       icon.style.opacity = '1';
+      nd.style.opacity = '0';
       creative.style.clipPath = 'none';
       pattern.style.opacity = '0';
       await fontReady;
@@ -94,21 +101,35 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
     }
 
     async function play() {
-      // 1. Паттерн и знак по центру проявляются вместе, лёгкий «наезд» камеры
+      // 1. Паттерн и центральный ND проявляются вместе, лёгкий «наезд» камеры
       const intro = { duration: 1100, easing: EASE_OUT, delay: 150 };
       anim(pattern, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
-      await anim(icon, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
+      await anim(nd, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
 
-      // 2. Знак плавно становится белым — без мерцания и свечения
-      await anim(icon, [{ opacity: ALPHA }, { opacity: 1 }], { duration: 600, easing: EASE_OUT });
+      // 2. Центральный ND плавно становится белым — без мерцания и свечения
+      await anim(nd, [{ opacity: ALPHA }, { opacity: 1 }], { duration: 600, easing: EASE_OUT });
 
-      // 3. Паттерн гаснет, логотип съезжает влево и встаёт по центру, «Creative» раскрывается
-      await fontReady;
-      const shift = -tail() / 2;
+      // 3. Паттерн гаснет, ND сжимается до размера ND внутри иконки, вокруг вырастает рамка знака
+      //    (в иконке ND шириной 66.64 из 111.17 → 0.6; центр смещён на 0.32 / 0.71 единицы)
+      const U = parseFloat(getComputedStyle(logo).getPropertyValue('--u')) || 0.5;
       anim(pattern, [{ opacity: ALPHA, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.04)' }], {
         duration: 700,
         easing: EASE_OUT,
       });
+      anim(nd, [{ transform: 'none' }, { transform: `translate(${0.32 * U}px, ${0.71 * U}px) scale(0.5995)` }], {
+        duration: 800,
+        easing: EASE_IN_OUT,
+      });
+      anim(nd, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, delay: 750, easing: 'ease' });
+      await anim(icon, [{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'scale(1)' }], {
+        duration: 700,
+        delay: 300,
+        easing: EASE_OUT,
+      });
+
+      // 4. Логотип съезжает влево и встаёт по центру, «Creative» раскрывается — как раньше
+      await fontReady;
+      const shift = -tail() / 2;
       anim(logo, [{ transform: 'translateX(0)' }, { transform: `translateX(${shift}px)` }], {
         duration: 1000,
         easing: EASE_IN_OUT,
@@ -123,7 +144,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
         { duration: 1000, easing: EASE_IN_OUT, delay: 160 },
       );
 
-      // 4. Ждём, пока страница догрузится, короткая пауза — и логотип улетает
+      // 5. Ждём, пока страница догрузится, короткая пауза — и логотип улетает
       await Promise.all([pageReady, wait(350)]);
       dispatchEvent(new CustomEvent('loader:exit'));
 
@@ -232,6 +253,16 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
   /* Пропорции как в шапке: знак 31px, отступ 11px, кегль 21px */
   .l-icon {
     width: calc(158.517 * var(--u));
+    opacity: 0;
+  }
+
+  /* ND по центру знака (центр экрана — под ним же знак паттерна) */
+  .l-nd {
+    position: absolute;
+    left: calc(23.67 * var(--u));
+    top: calc(43.02 * var(--u));
+    width: calc(111.17 * var(--u));
+    line-height: 0;
     opacity: 0;
   }
 

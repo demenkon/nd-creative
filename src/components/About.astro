@@ -1,7 +1,7 @@
 ---
 /**
  * Секция «Обо мне»: тёмная карточка на белом фоне (продолжение калькулятора).
- * Сверху логотип на всю ширину, как в шапке: знак ND + «Creative» (Inter 600) — SVG,
+ * Сверху на всю ширину знак ND + имя NKDEMENKO (Inter 600, пропорции шапки) — SVG,
  * масштабируется вместе с шириной без JS-подгонки. Ниже слева два факта, справа текст.
  *
  * Текст при прокрутке проявляется по словам: серый → белый (как линии в «Подходе»).
@@ -10,15 +10,16 @@
  */
 import paths from '../assets/brand/logo-paths.json';
 
-// Логотип как в шапке: знак + «Creative» Inter SemiBold 600, -0.02em.
+// Знак + NKDEMENKO: Inter SemiBold 600, -0.02em, как слово в шапке.
 // Пропорции шапки (знак 31px, отступ 11px, шрифт 21px) в единицах, где кегль = 100.
 const F = 100;
 const ICON_W = (31 / 21) * F; // 147.6
 const ICON_H = ICON_W * (160.66 / 158.52);
 const GAP = (11 / 21) * F;
-const INK_L = 3.5; // левый «воздух» буквы C в Inter
-const INK_R = 366.3; // правый край надписи при кегле 100
-const CAP = 73.9; // высота заглавной C
+const WORD = 'NKDEMENKO';
+const INK_L = 6.03; // левый «воздух» буквы N в Inter
+const INK_R = 605.77; // правый край надписи при кегле 100
+const CAP = 73.9; // высота заглавных
 const textX = ICON_W + GAP - INK_L;
 const baseline = ICON_H / 2 + CAP / 2; // буквы по центру знака, как в шапке
 const iconScale = ICON_W / 158.52;
@@ -36,14 +37,14 @@ const words = text.split(' ');
 
 <section class="about" id="about" data-about aria-labelledby="about-title">
   <div class="about__card">
-  <h2 class="sr-only" id="about-title">Обо мне — ND Creative</h2>
+  <h2 class="sr-only" id="about-title">Обо мне — Nikita Demenko</h2>
 
   <svg class="about__logo" viewBox={viewBox} fill="currentColor" aria-hidden="true">
     <g transform={`scale(${iconScale.toFixed(5)})`}>
       <path fill-rule="evenodd" d={paths.iconRing}></path>
       <path d={paths.iconNd}></path>
     </g>
-    <text class="about__word" x={textX.toFixed(1)} y={baseline.toFixed(1)} font-size={F}>Creative</text>
+    <text class="about__word" x={textX.toFixed(1)} y={baseline.toFixed(1)} font-size={F}>{WORD}</text>
   </svg>
 
   <div class="about__body">

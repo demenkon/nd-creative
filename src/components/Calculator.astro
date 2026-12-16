@@ -12,6 +12,7 @@ import { getImage } from 'astro:assets';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.6"/></svg>`;
 const back = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M12.5 7H2M6 2.8 1.8 7 6 11.2" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const right = `<svg class="ulink__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
 const ext = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 
 // Свои линейные иконки: 24×24, линия 1.5, прямые углы — как стрелки сайта
@@ -85,19 +86,15 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
   </div>
 
   <div class="calc__other">
-    <p class="calc__note">Цена сайта зависит от задач, которые он решает. Ответы помогут сразу назвать реальную сумму.</p>
-    <p class="calc__other-q">Нужен другой дизайн?</p>
-    <p class="calc__other-list">
-      Логотипы, фирменный стиль, презентации, упаковка и этикетки, баннеры, визитки, макеты для печати — и многое другое.
-    </p>
+    <p class="calc__other-q">Делаю не только сайты. Посмотрите все услуги или напишите мне напрямую.</p>
     <div class="calc__other-ctas">
       <a class="pill pill--dark" href="#services">
         Все услуги
         <span class="pill__icon" set:html={ext} />
       </a>
-      <a class="tlink" href="https://t.me/nkdemenko" target="_blank" rel="noopener">
-        <span class="tlink__text">Написать напрямую</span>
-        <span class="tlink__icon" set:html={ext} />
+      <a class="ulink ulink--cta calc__direct" href="https://t.me/nkdemenko" target="_blank" rel="noopener">
+        <span class="ulink__text">Написать напрямую</span>
+        <Fragment set:html={right} />
       </a>
     </div>
   </div>
@@ -143,8 +140,8 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
             )
           }
           <span>
-            <span class="calc__me-name">ND Creative</span>
-            <span class="calc__me-role">Никита Деменко · 5+ лет в дизайне · 100+ проектов</span>
+            <span class="calc__me-name">Никита Деменко</span>
+            <span class="calc__me-role">ND Creative</span>
           </span>
         </div>
 
@@ -403,29 +400,21 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
     padding-top: var(--space-block);
   }
 
-  .calc__note {
-    margin: 0 0 32px;
-    font-size: var(--fs-body);
-    line-height: 1.5;
-    color: var(--ink-muted);
-    text-wrap: pretty;
-  }
-
+  /* Одна-две строки, чёрным: обобщение + куда идти дальше */
   .calc__other-q {
-    margin: 0 0 8px;
+    margin: 0 0 20px;
     padding-top: 24px;
     border-top: 1px solid rgb(14 16 17 / 0.12);
     font-size: var(--fs-lead);
     font-weight: 500;
     line-height: 1.35;
+    color: var(--ink);
+    text-wrap: pretty;
   }
 
-  .calc__other-list {
-    margin: 0 0 20px;
-    font-size: var(--fs-body);
-    line-height: 1.5;
-    color: var(--ink-muted);
-    text-wrap: pretty;
+  /* как «Написать в Telegram» в меню */
+  .calc__direct {
+    font-size: 16px;
   }
 
   .calc__other-ctas {

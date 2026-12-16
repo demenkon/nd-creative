@@ -32,7 +32,7 @@ export const contacts = [
   { label: 'Telegram', handle: '@nkdemenko', href: 'https://t.me/nkdemenko' },
   { label: 'Instagram', handle: '@nkdemenko', href: 'https://www.instagram.com/nkdemenko/' },
   { label: 'Viber', handle: '+359 877 611 376', href: VIBER, app: true },
-  { label: 'Почта', handle: EMAIL, href: `mailto:${EMAIL}`, app: true },
+  { label: 'Email', handle: EMAIL, href: `mailto:${EMAIL}`, app: true },
 ];
 
 export const stats = [

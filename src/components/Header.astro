@@ -33,7 +33,7 @@ import { nav } from '../data/site';
 
   <!-- Компактная шапка: на месте навигации — моё время (София). Заполняется скриптом. -->
   <p class="hdr__time caps" data-clock aria-hidden="true">
-    <span>София</span><time data-clock-time>--:--</time><span data-clock-zone>GMT+2</span>
+    <span>София</span><time data-clock-time>--:--:--</time><span data-clock-zone>GMT+2</span>
   </p>
 
   <div class="hdr__actions">
@@ -55,7 +55,7 @@ import { nav } from '../data/site';
     const timeEl = clock.querySelector<HTMLElement>('[data-clock-time]')!;
     const zoneEl = clock.querySelector<HTMLElement>('[data-clock-zone]')!;
     const TZ = 'Europe/Sofia';
-    const fmtTime = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const fmtTime = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     let fmtZone: Intl.DateTimeFormat | null = null;
     try {
       fmtZone = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, timeZoneName: 'shortOffset' });
@@ -66,8 +66,8 @@ import { nav } from '../data/site';
       const now = new Date();
       timeEl.textContent = fmtTime.format(now);
       if (fmtZone) zoneEl.textContent = fmtZone.formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+2';
-      // следующее обновление — ровно на смене минуты
-      setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+      // следующее обновление — ровно на смене секунды
+      setTimeout(tick, 1000 - now.getMilliseconds() + 20);
     };
     tick();
   }
@@ -190,8 +190,10 @@ import { nav } from '../data/site';
       visibility 200ms;
   }
 
+  /* цифры одной ширины — секунды не «прыгают» */
   .hdr__time time {
     color: #fff;
+    font-variant-numeric: tabular-nums;
   }
 
   .hdr[data-compact] .hdr__time {

@@ -111,7 +111,6 @@ button {
   background: none;
   border: 0;
   padding: 0;
-  cursor: pointer;
 }
 
 :focus-visible {
@@ -410,6 +409,50 @@ html.menu-open body {
     transform: scaleX(1);
     transform-origin: left;
   }
+}
+
+/* ---------- Курсор: обычная стрелка, цвет по фону ----------
+   На тёмных секциях — белая стрелка с чёрным контуром, на светлых — чёрная с белым.
+   Две картинки (1x и 2x), чтобы на ретине стрелка была чёткой. Остриё — в точке 5,3.
+   Без var(): если браузер не поймёт image-set, сработает строка выше (url).
+   На ссылках и кнопках та же стрелка (не «рука»): отклик даёт сама кнопка. */
+/* тёмный фон → белая стрелка */
+html,
+.hdr,
+.player,
+.hp-card,
+.appr__card,
+.res__card,
+.mm__card--dark {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, auto;
+  cursor: -webkit-image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, auto;
+  cursor: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, auto;
+}
+
+/* светлый фон → чёрная стрелка (тёмные карточки внутри перекрывают правилом выше) */
+.work,
+.prj,
+.appr,
+.res,
+.mm__panel,
+.lang-menu {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23000' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, auto;
+  cursor: -webkit-image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23000' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23000' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, auto;
+  cursor: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23000' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 1x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L5 19.2 L9.3 15.2 L12 21.2 L14.8 20 L12.1 14 L18 14 Z' fill='%23000' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 2x) 5 3, auto;
+}
+
+a,
+button,
+[role='button'],
+label,
+summary,
+select {
+  cursor: inherit;
+}
+
+input,
+textarea {
+  cursor: text;
 }
 
 /* Над карточками курсор — только круг со стрелкой: системную руку прячем всегда */

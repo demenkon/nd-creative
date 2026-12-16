@@ -135,7 +135,8 @@ html.menu-open body {
   line-height: 1.5;
   letter-spacing: var(--track-caps);
   text-transform: uppercase;
-  color: var(--grey-1);
+  /* серый от цвета текста секции: на тёмных — светло-серый, на белых — тёмно-серый */
+  color: color-mix(in srgb, currentColor 62%, transparent);
 }
 
 .h2 {

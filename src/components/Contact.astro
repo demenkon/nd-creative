@@ -1,0 +1,245 @@
+---
+/**
+ * Секция «Контакты» на белом фоне (продолжение «Обо мне»).
+ * Слева: надзаголовок + заголовок, внизу короткий текст. Справа: мессенджеры строками
+ * и кнопка «Отправить заявку». Внизу — линия: следующая белая секция начнётся под ней.
+ *
+ * Строка мессенджера ведёт себя как пункт навигации в меню: при наведении текст и линии
+ * становятся чёрными, справа вырастает чёрный круг со стрелкой.
+ */
+import { contacts } from '../data/site';
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+---
+
+<section class="ct" id="contact" aria-labelledby="ct-title">
+  <div class="ct__head">
+    <p class="kicker">Давайте</p>
+    <h2 class="h2" id="ct-title">Обсудим ваш проект</h2>
+  </div>
+
+  <p class="ct__lead">
+    Напишите в удобный мессенджер или оставьте заявку — обсудим задачу и предложу решение под ваш бизнес.
+  </p>
+
+  <ul class="ct__list">
+    {
+      contacts.map((c) => (
+        <li>
+          <a
+            class="ct__row"
+            href={c.href}
+            target={c.app ? undefined : '_blank'}
+            rel={c.app ? undefined : 'noopener'}
+            aria-label={`${c.label}: ${c.handle}`}
+          >
+            <span class="ct__name">{c.label}</span>
+            <span class="ct__handle">{c.handle}</span>
+            <span class="ct__go" set:html={arrow} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <!-- позже: отдельная страница «Контакты» с формой заявки; пока — калькулятор на этой странице -->
+  <a class="pill pill--dark pill--lg ct__cta" href="#calculator">
+    Отправить заявку
+    <span class="pill__icon" set:html={arrow} />
+  </a>
+</section>
+
+<style>
+  /* Последняя секция: белый фон, скругление снизу. Линия внизу — граница со следующей секцией. */
+  .ct {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'head list'
+      'lead cta';
+    grid-template-rows: auto auto;
+    column-gap: var(--col-gap);
+    row-gap: var(--space-block);
+    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* линия внизу на ширину контента, под ней ещё отступ секции */
+  .ct::after {
+    content: '';
+    grid-column: 1 / -1;
+    height: 1px;
+    margin: calc(var(--space-section) - var(--space-block)) 0 var(--space-section);
+    background: rgb(14 16 17 / 0.12);
+  }
+
+  .ct__head {
+    grid-area: head;
+  }
+
+  .ct__lead {
+    grid-area: lead;
+    align-self: end;
+    max-width: 30em;
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .ct__cta {
+    grid-area: cta;
+    align-self: end;
+    justify-self: start;
+  }
+
+  /* ---------- Мессенджеры ---------- */
+  .ct__list {
+    grid-area: list;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ct__list li {
+    border-top: 1px solid rgb(14 16 17 / 0.12);
+    transition: border-color 250ms ease;
+  }
+
+  .ct__list li:last-child {
+    border-bottom: 1px solid rgb(14 16 17 / 0.12);
+  }
+
+  .ct__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    align-items: center;
+    gap: 24px;
+    padding: clamp(14px, 1.8vw, 26px) 0;
+    color: rgb(14 16 17 / 0.42);
+    transition: color 250ms ease;
+  }
+
+  .ct__name {
+    font-size: clamp(30px, 3.4vw, 52px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .ct__handle {
+    font-size: var(--fs-body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Стрелка: тонкая по умолчанию, при наведении под ней вырастает чёрный круг (как в меню) */
+  .ct__go {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .ct__go::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 200ms ease,
+      transform 300ms var(--ease-out);
+  }
+
+  .ct__go :global(svg) {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    transition: color 200ms ease;
+  }
+
+  .ct__row:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ct__list li:hover,
+    .ct__list li:hover + li {
+      border-top-color: var(--ink);
+    }
+
+    .ct__list li:last-child:hover {
+      border-bottom-color: var(--ink);
+    }
+
+    .ct__row:hover {
+      color: var(--ink);
+    }
+
+    .ct__row:hover .ct__go::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .ct__row:hover .ct__go :global(svg) {
+      color: var(--paper);
+    }
+  }
+
+  /* На телефоне наведения нет — строки сразу чёрные */
+  @media (hover: none), (pointer: coarse) {
+    .ct__row {
+      color: var(--ink);
+    }
+  }
+
+  /* ---------- Телефон ---------- */
+  @media (max-width: 899px) {
+    .ct {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'head'
+        'lead'
+        'list'
+        'cta';
+      row-gap: 32px;
+    }
+
+    .ct::after {
+      margin-top: var(--space-block);
+    }
+
+    .ct__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 16px;
+    }
+
+    .ct__name {
+      font-size: 30px;
+    }
+
+    .ct__handle {
+      grid-row: 2;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .ct__go {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+
+    .ct__cta {
+      justify-self: stretch;
+    }
+  }
+</style>

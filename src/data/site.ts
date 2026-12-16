@@ -13,11 +13,24 @@ export const nav = [
   { label: 'Контакты', href: '#contact' },
 ];
 
+/** Телефон для Viber (международный формат) */
+export const PHONE = '+359877611376';
+const VIBER = `viber://chat?number=%2B${PHONE.slice(1)}`;
+
+/** Соцсети в меню. Viber — чат в приложении, не сайт (поэтому без новой вкладки и не в sameAs). */
 export const socials = [
   { label: 'Instagram', href: 'https://www.instagram.com/nkdemenko/' },
   { label: 'Telegram', href: 'https://t.me/nkdemenko' },
-  { label: 'Behance', href: 'https://www.behance.net/nikita_demenko' },
   { label: 'Facebook', href: 'https://www.facebook.com/nikita.demenko.50' },
+  { label: 'Viber', href: VIBER, app: true },
+  { label: 'Behance', href: 'https://www.behance.net/nikita_demenko' },
+];
+
+/** Секция «Контакты»: мессенджеры */
+export const contacts = [
+  { label: 'Telegram', handle: '@nkdemenko', href: 'https://t.me/nkdemenko' },
+  { label: 'Instagram', handle: '@nkdemenko', href: 'https://www.instagram.com/nkdemenko/' },
+  { label: 'Viber', handle: '+359 877 611 376', href: VIBER, app: true },
 ];
 
 export const stats = [

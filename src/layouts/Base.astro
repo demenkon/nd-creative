@@ -21,7 +21,7 @@ const jsonLd = {
   alternateName: 'Никита Деменко',
   jobTitle: 'Веб-дизайнер, функциональный дизайнер',
   url: canonical,
-  sameAs: socials.map((s) => s.href),
+  sameAs: socials.filter((s) => s.href.startsWith('http')).map((s) => s.href),
   knowsAbout: ['Веб-дизайн', 'Разработка сайтов', 'Интернет-магазины', 'Фирменный стиль', 'Айдентика'],
 };
 ---

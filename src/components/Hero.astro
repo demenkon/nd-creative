@@ -311,8 +311,8 @@ const words = ['NKDEMENKO'];
     /* размер заголовка — от него считаем выравнивание правой колонки */
     --t: var(--fs-h1);
     grid-template-columns: minmax(0, 1fr) var(--col-side);
-    /* правая колонка — от надзаголовка до низа заголовка: текст вровень с надзаголовком,
-       кнопка — на линии букв, между ними свободное место */
+    /* правая колонка — от надзаголовка до низа заголовка: кнопка стоит на линии букв,
+       текст — над ней с фиксированным отступом (верх текста между надзаголовком и заголовком) */
     grid-template-areas:
       'kicker side'
       'title side';
@@ -363,9 +363,9 @@ const words = ['NKDEMENKO'];
     max-width: calc(var(--fs-lead) * 30);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    /* минимальный воздух между текстом и кнопкой; обычно его больше (колонка выше содержимого) */
-    gap: 32px;
+    justify-content: flex-end;
+    /* воздух между текстом и кнопкой */
+    gap: 30px;
     padding-bottom: calc(var(--t) * 0.15);
   }
 
@@ -386,15 +386,16 @@ const words = ['NKDEMENKO'];
     width: 100%;
   }
 
-  /* ---------- Строка под линией ---------- */
+  /* ---------- Строка над линией (линия — между цифрами и именем) ---------- */
   .hero__bar {
     position: relative;
     align-self: end;
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    padding: 18px 0 clamp(8px, 1.4vh, 16px);
-    border-top: 1px solid rgb(255 255 255 / 0.14);
+    margin-bottom: clamp(12px, 1.8vh, 20px);
+    padding: 0 0 clamp(14px, 1.8vh, 18px);
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
     font-size: var(--fs-label);
     text-transform: uppercase;
     letter-spacing: var(--track-caps);

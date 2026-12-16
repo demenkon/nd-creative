@@ -1,0 +1,225 @@
+---
+/**
+ * Секция «Обо мне» на чёрном фоне (после калькулятора, под его скруглением).
+ * Сверху логотип на всю ширину: знак ND + «Creative» (пути из фирменного логотипа, масштабируется
+ * вместе с шириной — без JS-подгонки). Ниже слева два факта, справа текст.
+ *
+ * Текст при прокрутке проявляется по словам: серый → белый (как линии в «Подходе»).
+ * Двигаем только opacity слов, один requestAnimationFrame на скролл, слушаем скролл
+ * только пока секция на экране. Без JS и при prefers-reduced-motion текст сразу белый.
+ */
+import paths from '../assets/brand/logo-paths.json';
+
+// Геометрия логотипа: знак выше заглавных букв в ~1.25 раза и стоит по их центру.
+// «Creative» в исходном логотипе: x 355.45…743.39, y 41.88…118.8.
+const ICON_H = 96;
+const s = ICON_H / 160.66;
+const iconW = 158.52 * s;
+const GAP = 40;
+const textX = 355.45;
+const textW = 387.94;
+const midY = 41.88 + 76.92 / 2;
+const top = midY - ICON_H / 2;
+const shift = iconW + GAP - textX;
+const viewBox = `0 ${top.toFixed(2)} ${(iconW + GAP + textW).toFixed(2)} ${ICON_H}`;
+
+const facts = [
+  { value: 'Лично', label: 'веду каждый проект от брифа до запуска' },
+  { value: 'С 2021 года', label: 'в дизайне' },
+];
+
+const text =
+  'Я не делаю дизайн ради красивой картинки. Мне важно, чтобы он работал: приводил клиентов, понятно объяснял ваше предложение и помогал продавать. Поэтому каждый проект начинаю с вашего бизнеса — кто ваши клиенты, что для них важно и почему они должны выбрать именно вас. Каждое решение в дизайне подчинено одной цели: чтобы он окупался.';
+const words = text.split(' ');
+---
+
+<section class="about" id="about" data-about aria-labelledby="about-title">
+  <h2 class="sr-only" id="about-title">Обо мне — ND Creative</h2>
+
+  <svg class="about__logo" viewBox={viewBox} fill="currentColor" aria-hidden="true">
+    <g transform={`translate(0 ${top.toFixed(2)}) scale(${s.toFixed(5)})`}>
+      <path fill-rule="evenodd" d={paths.iconRing}></path>
+      <path d={paths.iconNd}></path>
+    </g>
+    <path transform={`translate(${shift.toFixed(2)} 0)`} d={paths.creative}></path>
+  </svg>
+
+  <div class="about__body">
+    <ul class="about__facts">
+      {
+        facts.map((f) => (
+          <li class="about__fact">
+            <span class="about__value">{f.value}</span>
+            <span class="about__label">{f.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="about__text" data-about-text>
+      {words.map((w, i) => (
+        <Fragment>
+          <span class="about__w">{w}</span>
+          {i < words.length - 1 ? ' ' : ''}
+        </Fragment>
+      ))}
+    </p>
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-about]');
+  const textEl = section?.querySelector<HTMLElement>('[data-about-text]');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (section && textEl && !calm.matches) {
+    const words = [...textEl.querySelectorAll<HTMLElement>('.about__w')];
+    const n = words.length;
+    const SOFT = 4; // сколько слов одновременно «проявляются» — мягкий край
+    const MIN = 0.28; // серый = белый с прозрачностью
+    const last = new Float32Array(n).fill(-1);
+    section.toggleAttribute('data-ready', true);
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const r = textEl.getBoundingClientRect();
+      const vh = innerHeight;
+      // старт: верх текста на 85% экрана; финиш: низ текста на 55% экрана,
+      // но не позже конца страницы — иначе у последней секции текст не дойдёт до белого
+      const y = scrollY;
+      const start = y + r.top - vh * 0.85;
+      const maxScroll = document.documentElement.scrollHeight - vh;
+      const end = Math.max(start + 1, Math.min(y + r.bottom - vh * 0.55, maxScroll));
+      const p = Math.min(1, Math.max(0, (y - start) / (end - start)));
+      const head = p * (n + SOFT);
+      for (let i = 0; i < n; i++) {
+        const v = Math.min(1, Math.max(0, (head - i) / SOFT));
+        const o = Math.round((MIN + (1 - MIN) * v) * 100) / 100;
+        if (o !== last[i]) {
+          last[i] = o;
+          words[i].style.opacity = String(o);
+        }
+      }
+    };
+    const request = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        addEventListener('scroll', request, { passive: true });
+        addEventListener('resize', request);
+        request();
+      } else {
+        removeEventListener('scroll', request);
+        removeEventListener('resize', request);
+      }
+    }).observe(textEl);
+  }
+</script>
+
+<style>
+  /* Чёрный фон страницы виден под скруглённым низом калькулятора */
+  .about {
+    position: relative;
+    z-index: 1;
+    padding: var(--space-section) calc(var(--inset) + var(--pad));
+    background: var(--black);
+    color: var(--white);
+  }
+
+  .about__logo {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .about__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+    column-gap: var(--col-gap);
+    margin-top: var(--space-section);
+  }
+
+  /* ---------- Факты слева ---------- */
+  .about__facts {
+    display: flex;
+    flex-direction: column;
+    max-width: 380px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about__fact {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px 0 40px;
+    border-top: 1px solid var(--line);
+  }
+
+  .about__value {
+    font-size: clamp(28px, 2.5vw, 40px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .about__label {
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--grey-1);
+  }
+
+  /* ---------- Текст справа ---------- */
+  .about__text {
+    margin: 0;
+    font-size: clamp(26px, 2.7vw, 46px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    text-wrap: pretty;
+  }
+
+  /* серый до прокрутки — только когда скрипт готов вести проявление */
+  .about[data-ready] .about__w {
+    opacity: 0.28;
+  }
+
+  /* ---------- Телефон ---------- */
+  @media (max-width: 899px) {
+    .about__body {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-block);
+    }
+
+    .about__facts {
+      flex-direction: row;
+      gap: 20px;
+      max-width: none;
+    }
+
+    .about__fact {
+      flex: 1;
+      padding-bottom: 0;
+    }
+
+    .about__value {
+      font-size: 24px;
+    }
+
+    .about__label {
+      font-size: 14px;
+    }
+
+    .about__text {
+      font-size: clamp(24px, 6.6vw, 30px);
+      line-height: 1.2;
+    }
+  }
+</style>

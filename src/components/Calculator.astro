@@ -359,7 +359,7 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
 </script>
 
 <style>
-  /* Белый фон продолжается после карточки Probiotiv; низ страницы — скругление */
+  /* Белый фон продолжается после карточки Probiotiv и дальше — в «Обо мне» */
   .calc {
     --surface: #eceae6;
     --tile: #faf9f7;
@@ -373,8 +373,7 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
       'other card';
     grid-template-rows: auto 1fr;
     column-gap: var(--col-gap);
-    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) var(--space-section);
-    border-radius: 0 0 var(--radius) var(--radius);
+    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad));
     background: var(--paper);
     color: var(--ink);
   }

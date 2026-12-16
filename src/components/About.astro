@@ -1,8 +1,8 @@
 ---
 /**
- * Секция «Обо мне» на чёрном фоне (после калькулятора, под его скруглением).
- * Сверху логотип на всю ширину: знак ND + «Creative» (пути из фирменного логотипа, масштабируется
- * вместе с шириной — без JS-подгонки). Ниже слева два факта, справа текст.
+ * Секция «Обо мне»: тёмная карточка на белом фоне (продолжение калькулятора).
+ * Сверху логотип на всю ширину, как в шапке: знак ND + «Creative» (Inter 600) — SVG,
+ * масштабируется вместе с шириной без JS-подгонки. Ниже слева два факта, справа текст.
  *
  * Текст при прокрутке проявляется по словам: серый → белый (как линии в «Подходе»).
  * Двигаем только opacity слов, один requestAnimationFrame на скролл, слушаем скролл
@@ -10,18 +10,19 @@
  */
 import paths from '../assets/brand/logo-paths.json';
 
-// Геометрия логотипа: знак выше заглавных букв в ~1.25 раза и стоит по их центру.
-// «Creative» в исходном логотипе: x 355.45…743.39, y 41.88…118.8.
-const ICON_H = 96;
-const s = ICON_H / 160.66;
-const iconW = 158.52 * s;
-const GAP = 40;
-const textX = 355.45;
-const textW = 387.94;
-const midY = 41.88 + 76.92 / 2;
-const top = midY - ICON_H / 2;
-const shift = iconW + GAP - textX;
-const viewBox = `0 ${top.toFixed(2)} ${(iconW + GAP + textW).toFixed(2)} ${ICON_H}`;
+// Логотип как в шапке: знак + «Creative» Inter SemiBold 600, -0.02em.
+// Пропорции шапки (знак 31px, отступ 11px, шрифт 21px) в единицах, где кегль = 100.
+const F = 100;
+const ICON_W = (31 / 21) * F; // 147.6
+const ICON_H = ICON_W * (160.66 / 158.52);
+const GAP = (11 / 21) * F;
+const INK_L = 3.5; // левый «воздух» буквы C в Inter
+const INK_R = 366.3; // правый край надписи при кегле 100
+const CAP = 73.9; // высота заглавной C
+const textX = ICON_W + GAP - INK_L;
+const baseline = ICON_H / 2 + CAP / 2; // буквы по центру знака, как в шапке
+const iconScale = ICON_W / 158.52;
+const viewBox = `0 0 ${(textX + INK_R).toFixed(1)} ${ICON_H.toFixed(1)}`;
 
 const facts = [
   { value: 'Лично', label: 'веду каждый проект от брифа до запуска' },
@@ -34,14 +35,15 @@ const words = text.split(' ');
 ---
 
 <section class="about" id="about" data-about aria-labelledby="about-title">
+  <div class="about__card">
   <h2 class="sr-only" id="about-title">Обо мне — ND Creative</h2>
 
   <svg class="about__logo" viewBox={viewBox} fill="currentColor" aria-hidden="true">
-    <g transform={`translate(0 ${top.toFixed(2)}) scale(${s.toFixed(5)})`}>
+    <g transform={`scale(${iconScale.toFixed(5)})`}>
       <path fill-rule="evenodd" d={paths.iconRing}></path>
       <path d={paths.iconNd}></path>
     </g>
-    <path transform={`translate(${shift.toFixed(2)} 0)`} d={paths.creative}></path>
+    <text class="about__word" x={textX.toFixed(1)} y={baseline.toFixed(1)} font-size={F}>Creative</text>
   </svg>
 
   <div class="about__body">
@@ -64,6 +66,7 @@ const words = text.split(' ');
         </Fragment>
       ))}
     </p>
+  </div>
   </div>
 </section>
 
@@ -123,12 +126,19 @@ const words = text.split(' ');
 </script>
 
 <style>
-  /* Чёрный фон страницы виден под скруглённым низом калькулятора */
+  /* Белый фон калькулятора продолжается, в нём тёмная карточка — как «Подход» и Probiotiv */
   .about {
     position: relative;
     z-index: 1;
-    padding: var(--space-section) calc(var(--inset) + var(--pad));
-    background: var(--black);
+    padding: var(--inset);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
+  }
+
+  .about__card {
+    padding: clamp(48px, 9svh, 112px) var(--pad);
+    border-radius: var(--radius);
+    background: var(--ink);
     color: var(--white);
   }
 
@@ -136,6 +146,13 @@ const words = text.split(' ');
     display: block;
     width: 100%;
     height: auto;
+    overflow: visible;
+  }
+
+  .about__word {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   .about__body {

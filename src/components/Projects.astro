@@ -150,8 +150,8 @@ const list = [
   .prj {
     position: relative;
     z-index: 1;
-    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) var(--space-section);
-    border-radius: 0 0 var(--radius) var(--radius);
+    /* снизу отступ до тёмной карточки «Результата» — как между «Работами» и «Подходом» */
+    padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad));
     background: var(--paper);
     color: var(--ink);
   }

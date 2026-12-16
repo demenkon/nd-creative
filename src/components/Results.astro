@@ -1,0 +1,249 @@
+---
+/**
+ * Секция «Результат»: доказательство на собственном бренде Probiotiv.
+ * Та же тёмная карточка на белом, что и у «Подхода». Композиция: заголовок слева и текст справа,
+ * крупная сумма, строка цифр, внизу — ссылка на проект и кнопка «Связаться со мной».
+ *
+ * Цифры при первом появлении на экране досчитываются от нуля (~1.4 с, только textContent,
+ * ширина не прыгает — цифры одной ширины). В HTML сразу стоят настоящие значения:
+ * без JS, для поисковиков и при prefers-reduced-motion видно итог.
+ */
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+// Узкий неразрывный пробел между разрядами: «150 000» не разорвётся и не расползётся
+const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
+
+const stats = [
+  { value: 5000, suffix: '+', label: 'заказов' },
+  { value: 1, suffix: ' год', label: 'от запуска до этих цифр' },
+];
+---
+
+<section class="res" id="results" aria-labelledby="res-title">
+  <div class="res__card">
+    <div class="res__head">
+      <div>
+        <p class="kicker">Проверено на своём бренде</p>
+        <h2 class="h2" id="res-title">Знаю, какой дизайн продаёт</h2>
+      </div>
+      <p class="res__lead">
+        Я с нуля создал свой бренд и вывел его на 150&nbsp;000&nbsp;€ оборота. Поэтому не рисую красивые картинки — делаю
+        дизайн, который работает на результат.
+      </p>
+    </div>
+
+    <div class="res__main">
+      <p class="res__big">
+        <span class="res__plus">+</span><span data-count="150000">{fmt(150000)}</span><span class="res__cur">€</span>
+      </p>
+      <p class="res__caption">оборот моего бренда Probiotiv — интернет-магазина пробиотиков в Болгарии</p>
+
+      <ul class="res__stats" role="list">
+        {
+          stats.map((s) => (
+            <li class="res__stat">
+              <span class="res__num">
+                <span data-count={s.value >= 100 ? s.value : undefined}>{fmt(s.value)}</span>
+                {s.suffix}
+              </span>
+              <span class="res__label">{s.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="res__foot">
+      <a class="tlink" href="https://www.probiotivbg.com/" target="_blank" rel="noopener">
+        <span class="tlink__text">Смотреть проект подробнее</span>
+        <span class="tlink__icon" set:html={arrow} />
+      </a>
+      <a class="pill pill--light res__cta" href="#contact">
+        Связаться со мной
+        <span class="pill__icon" set:html={arrow} />
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  /* Досчёт цифр, когда карточка появилась на экране. Один раз. */
+  const nums = [...document.querySelectorAll<HTMLElement>('.res [data-count]')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
+
+  if (nums.length && !reduced && 'IntersectionObserver' in window) {
+    const card = nums[0].closest('.res__card')!;
+    // Если карточка уже на экране при загрузке (переход по якорю) — не обнуляем
+    if (card.getBoundingClientRect().top > innerHeight) {
+      nums.forEach((el) => (el.textContent = fmt(0)));
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          io.disconnect();
+          const start = performance.now();
+          const dur = 1400;
+          const tick = (now: number) => {
+            const t = Math.min(1, (now - start) / dur);
+            const k = 1 - Math.pow(1 - t, 4); // быстрый старт, мягкая остановка
+            nums.forEach((el) => (el.textContent = fmt(Math.round(Number(el.dataset.count) * k))));
+            if (t < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        },
+        { threshold: 0.35 },
+      );
+      io.observe(card);
+    }
+  }
+</script>
+
+<style>
+  /* Белый фон «Проектов» продолжается; внизу страницы — скругление, дальше тёмный фон */
+  .res {
+    position: relative;
+    z-index: 1;
+    padding: var(--inset);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
+  }
+
+  .res__card {
+    --pad-y: clamp(72px, 10vh, 112px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-block);
+    padding: var(--pad-y) var(--pad);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  /* Шапка — та же сетка, что у «Работ» и «Проектов»: заголовок слева, текст справа */
+  .res__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    align-items: start;
+    gap: var(--col-gap);
+  }
+
+  .res__lead {
+    margin: 0;
+    padding-top: 0.6em;
+    font-size: var(--fs-lead);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    color: var(--grey-1);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Сумма ---------- */
+  .res__big {
+    display: flex;
+    align-items: baseline;
+    margin: 0;
+    font-size: clamp(64px, 11vw, 196px);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .res__plus,
+  .res__cur {
+    color: var(--grey-2);
+  }
+
+  .res__cur {
+    margin-left: 0.12em;
+  }
+
+  .res__caption {
+    margin: 20px 0 0;
+    max-width: 34em;
+    font-size: var(--fs-lead);
+    line-height: 1.4;
+    color: var(--grey-1);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Строка цифр ---------- */
+  .res__stats {
+    display: flex;
+    gap: clamp(40px, 5vw, 96px);
+    max-width: 820px;
+    margin: clamp(32px, 3vw, 48px) 0 0;
+    padding: clamp(24px, 2.4vw, 36px) 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .res__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .res__num {
+    font-size: clamp(36px, 3.6vw, 60px);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .res__label {
+    font-size: var(--fs-body);
+    color: var(--grey-1);
+  }
+
+  /* ---------- Низ ---------- */
+  .res__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  @media (max-width: 899px) {
+    .res__card {
+      --pad-y: 40px;
+      gap: 40px;
+    }
+
+    .res__head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .res__lead {
+      padding-top: 0;
+    }
+
+    /* «+150 000 €» всегда в одну строку на ширину контента */
+    .res__big {
+      font-size: min(96px, calc((100vw - 2 * (var(--inset) + var(--pad))) / 5.4));
+    }
+
+    .res__stats {
+      gap: 32px;
+    }
+
+    .res__foot {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 28px;
+    }
+
+    .res__foot .tlink {
+      align-self: flex-start;
+    }
+
+    .res__cta {
+      justify-content: space-between;
+    }
+  }
+</style>

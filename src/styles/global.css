@@ -320,6 +320,68 @@ html.menu-open body {
   }
 }
 
+/* ---------- Текстовая ссылка (.tlink): «Смотреть работы», «Смотреть проект подробнее» ----------
+   Линия под текстом есть всегда; при наведении уходит вправо и прорисовывается заново.
+   Необязательная стрелка .tlink__icon — для ссылок, которые ведут наружу (↗). */
+.tlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+
+.tlink__text {
+  position: relative;
+}
+
+.tlink__text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: right;
+}
+
+.tlink__icon {
+  width: 12px;
+  height: 12px;
+  transition: transform 400ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tlink:hover .tlink__text::after {
+    animation: tlink-relink 700ms var(--ease-in-out);
+  }
+
+  .tlink:hover .tlink__icon {
+    transform: translate(2px, -2px);
+  }
+}
+
+@keyframes tlink-relink {
+  0% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  50% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  50.01% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
 /* ---------- Кнопка-стрелка за курсором над карточками работ (scripts/go-cursor.ts) ---------- */
 .go-cursor {
   position: fixed;

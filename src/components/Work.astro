@@ -26,10 +26,10 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
       <p>Создаю сайты, фирменный стиль и айдентику, которые выделяют вас среди конкурентов.</p>
       <div class="work__ctas">
         <a class="pill pill--dark" href="#contact">
-          Обсудить проект
+          Связаться со мной
           <span class="pill__icon" set:html={arrow} />
         </a>
-        <a class="work__more" href="#projects">Смотреть работы</a>
+        <a class="tlink" href="#projects"><span class="tlink__text">Смотреть работы</span></a>
       </div>
     </div>
   </div>
@@ -155,50 +155,6 @@ const cases = Array.from({ length: 7 }, (_, i) => ({
     flex-wrap: wrap;
     align-items: center;
     gap: 14px 32px;
-  }
-
-  /* «Смотреть работы»: линия есть всегда; при наведении уходит вправо и прорисовывается заново */
-  .work__more {
-    position: relative;
-    padding: 4px 0;
-    font-size: var(--fs-body);
-    font-weight: 500;
-  }
-
-  .work__more::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 1px;
-    background: currentColor;
-    transform-origin: right;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .work__more:hover::after {
-      animation: work-relink 700ms var(--ease-in-out);
-    }
-  }
-
-  @keyframes work-relink {
-    0% {
-      transform: scaleX(1);
-      transform-origin: right;
-    }
-    50% {
-      transform: scaleX(0);
-      transform-origin: right;
-    }
-    50.01% {
-      transform: scaleX(0);
-      transform-origin: left;
-    }
-    100% {
-      transform: scaleX(1);
-      transform-origin: left;
-    }
   }
 
   /* ---------- Лента ---------- */

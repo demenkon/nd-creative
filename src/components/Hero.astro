@@ -386,16 +386,15 @@ const words = ['NKDEMENKO'];
     width: 100%;
   }
 
-  /* ---------- Строка над линией (линия — между цифрами и именем) ---------- */
+  /* ---------- Строка под линией ---------- */
   .hero__bar {
     position: relative;
     align-self: end;
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: clamp(12px, 1.8vh, 20px);
-    padding: 0 0 clamp(14px, 1.8vh, 18px);
-    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+    padding: 18px 0 clamp(8px, 1.4vh, 16px);
+    border-top: 1px solid rgb(255 255 255 / 0.14);
     font-size: var(--fs-label);
     text-transform: uppercase;
     letter-spacing: var(--track-caps);

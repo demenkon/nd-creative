@@ -17,7 +17,7 @@ const globe = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke
 </button>
 
 <div class="lang-menu" id="lang-menu" popover data-lang-menu>
-  <p class="lang-menu__title mono">Язык сайта</p>
+  <p class="lang-menu__title caps">Язык сайта</p>
   <ul>
     {
       languages.map((l) => (
@@ -28,7 +28,7 @@ const globe = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke
             aria-current={l.ready && l.code === current.code ? 'true' : undefined}
             aria-disabled={l.ready ? undefined : 'true'}
           >
-            <span class="lang-menu__code mono">{l.code}</span>
+            <span class="lang-menu__code caps">{l.code}</span>
             <span class="lang-menu__name">{l.label}</span>
             {l.code === current.code ? (
               <svg class="lang-menu__check" viewBox="0 0 14 14" aria-hidden="true">

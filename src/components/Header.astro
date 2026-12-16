@@ -1,7 +1,7 @@
 ---
 /**
  * Шапка — тёмная скруглённая плашка поверх первого экрана.
- * Слева логотип, по центру навигация (моно, капсом), справа музыка, язык и «Меню».
+ * Слева логотип, по центру навигация (капсом), справа музыка, язык и «Меню».
  * Логотип в шапке: знак ND + слово «Creative» (Inter SemiBold) — всегда, и после скролла тоже.
  * На телефоне — только знак. Подпись «Меню» и язык видны всегда.
  *
@@ -27,7 +27,7 @@ import { nav } from '../data/site';
     </span>
   </a>
 
-  <nav class="hdr__nav mono" aria-label="Основная навигация">
+  <nav class="hdr__nav caps" aria-label="Основная навигация">
     {nav.map((item) => <a href={item.href}>{item.label}</a>)}
   </nav>
 
@@ -191,7 +191,7 @@ import { nav } from '../data/site';
     gap: clamp(20px, 2.4vw, 40px);
     font-size: var(--fs-label);
     text-transform: uppercase;
-    letter-spacing: 0.02em;
+    letter-spacing: var(--track-caps);
   }
 
   .hdr__nav a {

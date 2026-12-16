@@ -57,7 +57,7 @@ const list = [
               <span class:list={['prj__img', `tone-${(i + c) % 3}`]} />
               <span class="prj__meta">
                 <span class="prj__name">{p.name}</span>
-                <span class="prj__cat mono">{p.cat}</span>
+                <span class="prj__cat caps">{p.cat}</span>
               </span>
             </a>
           ))}
@@ -71,9 +71,9 @@ const list = [
       list.map((p, i) => (
         <li>
           <a class="prj__row" href="#projects" data-tone={i % 3}>
-            <span class="prj__n mono">{String(i + 1).padStart(2, '0')}</span>
+            <span class="prj__n caps">{String(i + 1).padStart(2, '0')}</span>
             <span class="prj__row-name">{p.name}</span>
-            <span class="prj__row-cat mono">{p.cat}</span>
+            <span class="prj__row-cat caps">{p.cat}</span>
             <span class="prj__circle" set:html={plus} />
           </a>
         </li>

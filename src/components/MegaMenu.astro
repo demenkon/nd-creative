@@ -18,7 +18,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       <a class="mm__brand" href="#top" data-menu-close aria-label="ND Creative — наверх">
         <Logo class="mm__logo" />
       </a>
-      <p class="mm__meta mono">
+      <p class="mm__meta caps">
         <span>{NAME}</span>
         <span class="mm__muted">Веб-дизайн и разработка</span>
       </p>
@@ -77,7 +77,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       </div>
 
       <a class="mm__card mm__card--dark" href="#contact" data-menu-close data-mm-item>
-        <span class="mono mm__card-kicker">4 вопроса · 1 минута</span>
+        <span class="caps mm__card-kicker">4 вопроса · 1 минута</span>
         <span class="mm__card-title">Рассчитайте стоимость вашего сайта</span>
         <span class="mm__card-btn" set:html={arrow} />
       </a>
@@ -89,7 +89,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         rel="noopener"
         data-mm-item
       >
-        <span class="mono mm__card-kicker">Новый проект</span>
+        <span class="caps mm__card-kicker">Новый проект</span>
         <span class="mm__case-visual" aria-hidden="true">
           <span class="mm__case-word">PakSmeTuk</span>
         </span>
@@ -387,8 +387,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     padding: 0 10px;
     border: 1px solid rgb(14 16 17 / 0.15);
     border-radius: 999px;
-    font-family: var(--font-mono);
     font-size: 12px;
+    letter-spacing: var(--track-caps);
   }
 
   .mm__lang.is-current {

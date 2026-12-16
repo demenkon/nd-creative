@@ -52,7 +52,7 @@ const items = [
                   aria-controls={`appr-panel-${i}`}
                   data-appr-btn
                 >
-                  <span class="appr__n mono">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="appr__n caps">{String(i + 1).padStart(2, '0')}</span>
                   <span class="appr__name">{item.title}</span>
                 </button>
               </h3>
@@ -69,7 +69,7 @@ const items = [
 
     <!-- ЗАГЛУШКА: сюда встанет видео (своё на каждый пункт или одно общее — решим позже) -->
     <div class="appr__media" aria-hidden="true">
-      <span class="mono">Здесь будет видео</span>
+      <span class="caps">Здесь будет видео</span>
     </div>
   </div>
 </section>
@@ -322,7 +322,7 @@ const items = [
       #1d1f21;
     font-size: var(--fs-small);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--track-caps);
     color: var(--grey-2);
   }
 

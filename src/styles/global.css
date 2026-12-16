@@ -3,7 +3,6 @@
  * Шрифты лежат в проекте (fontsource → /_astro), браузер качает только кириллицу и латиницу.
  */
 @import '@fontsource-variable/inter/opsz.css';
-@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 :root {
   /* Цвета: только чёрный, белый и серые */
@@ -19,7 +18,8 @@
   --paper: #f4f3f0;
 
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* разрядка для мелких подписей капсом (Inter): капс без разрядки слипается */
+  --track-caps: 0.06em;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -53,8 +53,8 @@
   --fs-h2: clamp(32px, 4vw, 72px);
   --fs-lead: clamp(16px, 1.2vw, 19px);
   --fs-body: 16px;
-  --fs-label: 13px; /* моно, капсом */
-  --fs-small: 12px; /* моно, капсом */
+  --fs-label: 13px; /* подписи капсом */
+  --fs-small: 12px; /* подписи капсом */
 }
 
 @media (max-width: 899px) {
@@ -126,17 +126,15 @@ html.menu-open body {
   overflow: hidden;
 }
 
-/* Мелкие подписи капсом — моноширинный шрифт */
-/* ---------- Типографика секций: один почерк на весь сайт ----------
-   .kicker — надзаголовок над тайтлом: моно, КАПС, серый (как «Веб-дизайн и разработка»).
+/* ---------- Типографика секций: один почерк на весь сайт (только Inter) ----------
+   .kicker — надзаголовок над тайтлом: КАПС с разрядкой, серый (как «Веб-дизайн и разработка»).
    .h2 — заголовок секции: обычный регистр, первая буква заглавная, Medium 500. */
 .kicker {
   margin: 0 0 clamp(16px, 2vh, 24px);
-  font-family: var(--font-mono);
   font-size: var(--fs-label);
   font-weight: 400;
   line-height: 1.5;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--track-caps);
   text-transform: uppercase;
   color: var(--grey-1);
 }
@@ -150,12 +148,14 @@ html.menu-open body {
   text-wrap: balance;
 }
 
-.mono {
-  font-family: var(--font-mono);
+/* .caps — мелкая подпись капсом: номера, категории, служебные метки.
+   Цифры одной ширины, чтобы 01–05 стояли ровным столбиком. */
+.caps {
   font-size: 12px;
   line-height: 1.5;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--track-caps);
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }
 
 .sr-only {

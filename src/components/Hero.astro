@@ -4,7 +4,7 @@
  * Карточка со скруглёнными углами, внутри — живой фон (WebGL: жидкий чёрный металл, курсор оставляет
  * небольшую рябь, в такт музыке блики вспыхивают).
  * Композиция: вверху подпись и заголовок слева; справа текст и кнопки — верх текста на уровне
- * верха заголовка, кнопки на уровне его низа. Внизу — линия, строка моно-подписей
+ * верха заголовка, кнопки на уровне его низа. Внизу — линия, строка подписей капсом
  * и белое NKDEMENKO одним словом — максимально крупно, ровно по ширине карточки.
  */
 import { NAME, stats } from '../data/site';
@@ -46,7 +46,7 @@ const words = ['NKDEMENKO'];
       </div>
     </div>
 
-    <div class="hero__bar mono" data-intro>
+    <div class="hero__bar caps" data-intro>
       {
         stats.map((s) => (
           <span>
@@ -396,7 +396,8 @@ const words = ['NKDEMENKO'];
     border-top: 1px solid rgb(255 255 255 / 0.14);
     font-size: var(--fs-label);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--track-caps);
+    font-variant-numeric: tabular-nums;
   }
 
   .hero__scroll {

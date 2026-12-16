@@ -69,7 +69,7 @@ const methods = [
   { v: 'Почта', type: 'email', mode: 'email', auto: 'email', ph: 'you@mail.com' },
 ];
 
-// Фото: положите файл в src/assets/nikita.(jpg|png|webp) — подхватится само; иначе серый круг
+// Фото: src/assets/nikita.(jpg|png|webp) — подхватится само, в цвете; без файла — серый круг
 const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/nikita.{jpg,jpeg,png,webp}', { eager: true });
 const photoSrc = Object.values(photos)[0]?.default;
 const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112, format: 'webp' }) : null;
@@ -86,11 +86,14 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
 
   <div class="calc__other">
     <p class="calc__note">Цена сайта зависит от задач, которые он решает. Ответы помогут сразу назвать реальную сумму.</p>
-    <p class="calc__other-q">Нужен логотип, фирменный стиль или презентация?</p>
+    <p class="calc__other-q">Нужен другой дизайн?</p>
+    <p class="calc__other-list">
+      Логотипы, фирменный стиль, презентации, упаковка и этикетки, баннеры, визитки, макеты для печати — и многое другое.
+    </p>
     <div class="calc__other-ctas">
       <a class="pill pill--dark" href="#services">
         Все услуги
-        <span class="pill__icon" set:html={arrow} />
+        <span class="pill__icon" set:html={ext} />
       </a>
       <a class="tlink" href="https://t.me/nkdemenko" target="_blank" rel="noopener">
         <span class="tlink__text">Написать напрямую</span>
@@ -140,8 +143,8 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
             )
           }
           <span>
-            <span class="calc__me-name">Никита Деменко</span>
-            <span class="calc__me-role">дизайнер, ND Creative · веду проект сам</span>
+            <span class="calc__me-name">ND Creative</span>
+            <span class="calc__me-role">Никита Деменко · 5+ лет в дизайне · 100+ проектов</span>
           </span>
         </div>
 
@@ -260,15 +263,22 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
       errorEl.hidden = true;
     };
 
-    // Выбор варианта: включает «Далее» и через мгновение сам переводит дальше
+    // Выбор варианта: включает «Далее» и через мгновение сам переводит дальше.
+    // click, а не change: повторное нажатие на уже выбранный вариант тоже ведёт дальше.
+    form.addEventListener('click', (e) => {
+      const input = e.target as HTMLInputElement;
+      if (input.type !== 'radio' || input.name === 'method') return;
+      const from = Number(input.closest<HTMLElement>('.calc__step')?.dataset.step);
+      if (from !== current) return;
+      nextBtn.disabled = false;
+      clearTimeout(advanceTimer);
+      // стрелки/пробел с клавиатуры (detail === 0) только выбирают — дальше по кнопке «Далее»
+      if ((e as MouseEvent).detail === 0) return;
+      advanceTimer = window.setTimeout(() => current === from && show(from + 1), 380);
+    });
+
     form.addEventListener('change', (e) => {
       const input = e.target as HTMLInputElement;
-      if (input.type === 'radio' && input.name !== 'method') {
-        nextBtn.disabled = false;
-        clearTimeout(advanceTimer);
-        const from = current;
-        advanceTimer = window.setTimeout(() => current === from && show(from + 1), 380);
-      }
       if (input.name === 'method') {
         contact.type = input.dataset.type!;
         contact.inputMode = input.dataset.mode as typeof contact.inputMode;
@@ -402,12 +412,20 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
   }
 
   .calc__other-q {
-    margin: 0 0 16px;
+    margin: 0 0 8px;
     padding-top: 24px;
     border-top: 1px solid rgb(14 16 17 / 0.12);
     font-size: var(--fs-lead);
     font-weight: 500;
     line-height: 1.35;
+  }
+
+  .calc__other-list {
+    margin: 0 0 20px;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--ink-muted);
+    text-wrap: pretty;
   }
 
   .calc__other-ctas {
@@ -599,7 +617,10 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
     border-radius: 50%;
     background: #d6d4cf;
     object-fit: cover;
-    filter: grayscale(1);
+  }
+
+  img.calc__avatar {
+    background: none;
   }
 
   .calc__me-name {
@@ -785,6 +806,11 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
 
   .calc__next {
     margin-left: auto;
+  }
+
+  /* «Далее» и «Узнать стоимость»: стрелка всегда смотрит прямо, кнопка только уменьшается */
+  .calc__next:hover .pill__icon {
+    transform: none;
   }
 
   .calc__next[hidden] {

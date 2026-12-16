@@ -122,11 +122,10 @@ const stats = [
     color: var(--white);
   }
 
-  /* Шапка: заголовок слева, текст справа. Колонка текста шире, чем у «Работ» и «Проектов»:
-     абзац длиннее, и в ней он укладывается в 3–4 строки */
+  /* Шапка: заголовок слева, текст справа узкой колонкой (≈ четверть ширины экрана) */
   .res__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 540px);
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 400px);
     align-items: start;
     gap: var(--col-gap);
   }

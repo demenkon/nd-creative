@@ -1,46 +1,38 @@
 ---
 /**
- * Секция «Блог / соцсети» на белом фоне — продолжение «Контактов» (под их линией).
+ * Секция «Соцсети» на белом фоне — продолжение «Контактов» (под их линией).
  * Сверху: слева надзаголовок + заголовок, справа короткий текст.
- * Ниже четыре карточки по 25%: Instagram и Threads (работают), Telegram-блог и YouTube-канал (скоро).
+ * Ниже карточки 2 : 1 : 1 : 1 — Instagram (работает, широкая) и Threads, Telegram, YouTube (скоро).
  *
- * Карточки — светло-серые, как карточка калькулятора. При наведении любая становится чёрной.
- * Рабочие: круглая кнопка белеет, стрелка ↗ поворачивается вправо, наклонённый телефон
- * приподнимается. «Скоро» — не ссылки: значок чуть поднимается, пометка «Скоро» белеет.
+ * Карточки светло-серые, как карточка калькулятора; при наведении любая становится чёрной.
+ * Instagram: круглая кнопка белеет, стрелка ↗ поворачивается вправо, телефон приподнимается.
+ * «Скоро» — не ссылки: значок чуть поднимается, пометка «Скоро» белеет.
  *
- * Экран телефона: если в src/assets лежит скриншот (instagram-feed / threads-feed .png/.jpg/.webp),
- * показываем его; иначе — схема (фото, ник, полоски) без выдуманных цифр.
+ * Телефон — ровный макет iPhone на CSS (титановая рамка, чёрная рамка экрана, Dynamic Island,
+ * боковые кнопки, блик стекла). На экране — настоящий скриншот профиля (src/assets/instagram-feed.webp,
+ * пропорции экрана iPhone 1179×2556).
  */
 import { getImage } from 'astro:assets';
+import feedSrc from '../assets/instagram-feed.webp';
+
+const feed = await getImage({ src: feedSrc, width: 640, format: 'webp', quality: 86 });
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 
-// Свои линейные знаки для «скоро»: 48×48, линия 1.5
+// Свои линейные знаки: 48×48, линия 1.5
 const ico = (d: string) =>
-  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const soon = [
-  { title: 'Telegram-блог', icon: ico('<path d="M41 8 5 22.5l12 4.5 4 13 7-8.5 10 7.5L41 8Z"/><path d="m17 27 24-19-17 24.5"/>') },
-  { title: 'YouTube-канал', icon: ico('<rect x="5" y="11" width="38" height="26" rx="7"/><path d="m21 18.5 9 5.5-9 5.5v-11Z"/>') },
+  {
+    title: 'Threads',
+    // знак Threads — «@»
+    icon: ico(
+      '<circle cx="24" cy="24" r="5.5"/><path d="M29.5 18.5V26c0 3 1.8 4.5 4 4.5 3 0 5.5-2.5 5.5-7.5 0-8.6-6.9-15-15-15S8.5 15.4 8.5 24 15.4 39.5 24 39.5c3.3 0 6.3-1 8.7-2.8"/>',
+    ),
+  },
+  { title: 'Telegram', icon: ico('<path d="M41 8 5 22.5l12 4.5 4 13 7-8.5 10 7.5L41 8Z"/><path d="m17 27 24-19-17 24.5"/>') },
+  { title: 'YouTube', icon: ico('<rect x="5" y="11" width="38" height="26" rx="7"/><path d="m21 18.5 9 5.5-9 5.5v-11Z"/>') },
 ];
-
-// Скриншоты лент для экранов телефонов (необязательно)
-const feeds = import.meta.glob<{ default: ImageMetadata }>('../assets/{instagram,threads}-feed.{jpg,jpeg,png,webp}', { eager: true });
-const feed = async (name: string) => {
-  const hit = Object.entries(feeds).find(([k]) => k.includes(`/${name}-feed.`));
-  return hit ? await getImage({ src: hit[1].default, width: 560, format: 'webp' }) : null;
-};
-const igFeed = await feed('instagram');
-const thFeed = await feed('threads');
-
-// Знак Threads — упрощённая линейная «@»
-const threadsLogo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16.5 11.2c-.3-2.6-1.9-3.9-4.2-3.9-2.2 0-3.7 1.4-3.7 3.4 0 1.9 1.4 3.1 3.4 3.1 2.6 0 4.1-1.9 4.1-5"/><path d="M16.1 8.6c.6 5.1-.4 9-4.6 9-3.6 0-5.7-2.4-5.7-5.6S7.9 6.4 12 6.4"/></svg>`;
-
-const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/nikita.{jpg,jpeg,png,webp}', { eager: true });
-const photoSrc = Object.values(photos)[0]?.default;
-const avatar = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112, format: 'webp' }) : null;
-
-// Сетка постов: оттенки бренда (позже — настоящие публикации)
-const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2', '#d9d8d4', '#0e1011', '#eceae6'];
 ---
 
 <section class="soc" id="blog" aria-labelledby="soc-title">
@@ -50,69 +42,30 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
       <h2 class="h2" id="soc-title">Много интересного</h2>
     </div>
     <p class="soc__lead">
-      Показываю, как создаю дизайн для бизнеса: процесс работы, разборы проектов и полезные советы. Присоединяйтесь —
-      Telegram-блог и YouTube-канал уже скоро.
+      Показываю, как создаю дизайн для бизнеса: процесс работы, разборы проектов и полезные советы. Присоединяйтесь в
+      Instagram — скоро также Threads, Telegram и YouTube.
     </p>
   </div>
 
   <div class="soc__grid">
     <a class="soc__card soc__card--live" href="https://www.instagram.com/nkdemenko/" target="_blank" rel="noopener">
       <span class="soc__top">
-        <span class="soc__title">Instagram-блог</span>
+        <span class="soc__title">Instagram</span>
         <span class="soc__btn" set:html={arrow} />
       </span>
 
       <span class="soc__visual" aria-hidden="true">
         <span class="ph">
-          {igFeed ? (
-            <span class="ph__screen ph__screen--shot">
-              <img src={igFeed.src} width={igFeed.attributes.width} height={igFeed.attributes.height} alt="" loading="lazy" decoding="async" />
-            </span>
-          ) : (
-          <span class="ph__screen">
-            <span class="ph__island"></span>
-            <span class="ph__user">nkdemenko</span>
-            <span class="ph__profile">
-              {avatar ? <img class="ph__avatar" src={avatar.src} width="56" height="56" alt="" loading="lazy" decoding="async" /> : <span class="ph__avatar" />}
-              <span class="ph__stats"><i></i><i></i><i></i></span>
-            </span>
-            <span class="ph__name">Nikita Demenko</span>
-            <span class="ph__bio"><i></i><i></i><i></i></span>
-            <span class="ph__btns"><i></i><i></i></span>
-            <span class="ph__posts">{tiles.map((c) => <i style={`background:${c}`} />)}</span>
-          </span>
-          )}
-        </span>
-      </span>
-    </a>
-
-    <a class="soc__card soc__card--live" href="https://www.threads.com/@nkdemenko" target="_blank" rel="noopener">
-      <span class="soc__top">
-        <span class="soc__title">Threads</span>
-        <span class="soc__btn" set:html={arrow} />
-      </span>
-
-      <span class="soc__visual" aria-hidden="true">
-        <span class="ph">
-          {thFeed ? (
-            <span class="ph__screen ph__screen--shot">
-              <img src={thFeed.src} width={thFeed.attributes.width} height={thFeed.attributes.height} alt="" loading="lazy" decoding="async" />
-            </span>
-          ) : (
+          <i class="ph__key ph__key--action"></i>
+          <i class="ph__key ph__key--up"></i>
+          <i class="ph__key ph__key--down"></i>
+          <i class="ph__key ph__key--power"></i>
+          <span class="ph__bezel">
             <span class="ph__screen">
-              <span class="ph__island"></span>
-              <span class="ph__logo" set:html={threadsLogo} />
-              {[3, 2, 3].map((n) => (
-                <span class="th">
-                  {avatar ? <img class="th__ava" src={avatar.src} width="28" height="28" alt="" loading="lazy" decoding="async" /> : <span class="th__ava" />}
-                  <span class="th__body">
-                    <span class="th__name">nkdemenko</span>
-                    {Array.from({ length: n }, () => <i />)}
-                  </span>
-                </span>
-              ))}
+              <img src={feed.src} width={feed.attributes.width} height={feed.attributes.height} alt="" loading="lazy" decoding="async" />
+              <i class="ph__island"></i>
             </span>
-          )}
+          </span>
         </span>
       </span>
     </a>
@@ -161,10 +114,10 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     text-wrap: pretty;
   }
 
-  /* ---------- Карточки 50 / 25 / 25 ---------- */
+  /* ---------- Карточки 2 : 1 : 1 : 1 ---------- */
   .soc__grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
     gap: var(--card-gap);
   }
 
@@ -186,9 +139,10 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     position: relative;
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 10px 16px;
   }
 
   .soc__title {
@@ -219,7 +173,7 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     transition: transform 400ms var(--ease-out);
   }
 
-  /* ---------- Телефон со схемой профиля ---------- */
+  /* ---------- Макет iPhone ---------- */
   .soc__visual {
     position: absolute;
     left: 0;
@@ -230,199 +184,107 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     pointer-events: none;
   }
 
-  /* Телефон наклонён в пространстве (как на референсе): смотрит влево, верх уходит назад */
+  /* --w — ширина корпуса; всё остальное от неё (пропорции iPhone 15 Pro: 70.6 × 146.6 мм) */
   .ph {
-    --w: clamp(170px, 15vw, 250px);
-    --tilt: translateX(calc(var(--w) * 0.14)) perspective(1100px) rotateX(14deg) rotateY(-22deg) rotateZ(-9deg);
+    --w: clamp(200px, 16.5vw, 262px);
+    position: relative;
     display: block;
+    flex: none;
     width: var(--w);
-    height: calc(var(--w) * 2.05);
-    margin-bottom: calc(var(--w) * -0.22);
-    padding: calc(var(--w) * 0.035);
-    border-radius: calc(var(--w) * 0.16);
-    background: #121314;
-    /* тонкий светлый контур — корпус не сливается с карточкой, когда она чёрная */
+    height: calc(var(--w) * 2.076);
+    margin-bottom: calc(var(--w) * -0.46);
+    padding: calc(var(--w) * 0.012);
+    border-radius: calc(var(--w) * 0.168);
+    /* титановая рамка: блики по краям */
+    background: linear-gradient(135deg, #8d8f92 0%, #3b3c3f 9%, #1d1e20 32%, #2a2b2e 68%, #4a4c4f 90%, #9a9c9f 100%);
     box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.12),
-      0 30px 60px -20px rgb(14 16 17 / 0.35);
-    transform: translateY(0) var(--tilt);
-    transform-origin: 50% 100%;
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
+      0 2px 4px rgb(14 16 17 / 0.12),
+      0 24px 40px -16px rgb(14 16 17 / 0.35),
+      0 60px 90px -40px rgb(14 16 17 / 0.4);
     transition: transform 600ms var(--ease-out);
   }
 
-  /* Скриншот ленты вместо схемы */
-  .ph__screen--shot {
-    padding: 0;
-    background: #fff;
+  /* боковые кнопки */
+  .ph__key {
+    position: absolute;
+    width: calc(var(--w) * 0.012);
+    border-radius: 2px;
+    background: linear-gradient(90deg, #2a2b2d, #6d6f72 55%, #2a2b2d);
   }
 
-  .ph__screen--shot img {
-    width: 100%;
+  .ph__key--action,
+  .ph__key--up,
+  .ph__key--down {
+    left: calc(var(--w) * -0.009);
+  }
+
+  .ph__key--action {
+    top: 13.5%;
+    height: 4.6%;
+  }
+
+  .ph__key--up {
+    top: 21.5%;
+    height: 7.8%;
+  }
+
+  .ph__key--down {
+    top: 31%;
+    height: 7.8%;
+  }
+
+  .ph__key--power {
+    right: calc(var(--w) * -0.009);
+    top: 24%;
+    height: 12%;
+  }
+
+  /* чёрная рамка вокруг экрана */
+  .ph__bezel {
+    display: block;
     height: 100%;
-    object-fit: cover;
-    object-position: top;
+    padding: calc(var(--w) * 0.028);
+    border-radius: calc(var(--w) * 0.156);
+    background: #050505;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
   }
 
-  /* Схема Threads: знак сверху, посты с фото и полосками */
-  .ph__logo {
-    align-self: center;
-    width: calc(var(--w) * 0.1);
-    margin-top: calc(var(--w) * -0.03);
+  .ph__screen {
+    position: relative;
+    display: block;
+    height: 100%;
+    border-radius: calc(var(--w) * 0.128);
+    overflow: hidden;
+    background: #000;
   }
 
-  .ph__logo :global(svg) {
+  .ph__screen img {
     display: block;
     width: 100%;
     height: auto;
   }
 
-  .th {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: calc(var(--w) * 0.04);
-    padding-bottom: calc(var(--w) * 0.05);
-    border-bottom: 1px solid #ecebe8;
+  /* блик стекла */
+  .ph__screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(118deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.03) 30%, transparent 42%);
+    pointer-events: none;
   }
 
-  .th__ava {
-    width: calc(var(--w) * 0.12);
-    height: calc(var(--w) * 0.12);
-    border-radius: 50%;
-    background: #d9d8d4;
-    object-fit: cover;
-  }
-
-  .th__body {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--w) * 0.022);
-  }
-
-  .th__name {
-    font-size: calc(var(--w) * 0.05);
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  .th__body i {
-    display: block;
-    height: calc(var(--w) * 0.028);
-    border-radius: 99px;
-    background: #e6e5e1;
-  }
-
-  .th__body i:last-child {
-    width: 62%;
-  }
-
-  .ph__screen {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--w) * 0.035);
-    height: 100%;
-    padding: calc(var(--w) * 0.14) calc(var(--w) * 0.06) 0;
-    border-radius: calc(var(--w) * 0.13);
-    overflow: hidden;
-    background: #fff;
-    color: var(--ink);
-  }
-
+  /* Dynamic Island: от ширины экрана (w × 0.92) — 32% ширины, отступ 2.8%, высота 9.4% */
   .ph__island {
     position: absolute;
-    top: calc(var(--w) * 0.04);
+    z-index: 1;
+    top: calc(var(--w) * 0.92 * 0.028);
     left: 50%;
-    width: 32%;
-    height: calc(var(--w) * 0.075);
-    border-radius: 99px;
-    background: #121314;
+    width: calc(var(--w) * 0.92 * 0.32);
+    height: calc(var(--w) * 0.92 * 0.094);
+    border-radius: 999px;
+    background: #000;
     translate: -50% 0;
-  }
-
-  .ph__user {
-    font-size: calc(var(--w) * 0.06);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  .ph__profile {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--w) * 0.06);
-  }
-
-  .ph__avatar {
-    flex: none;
-    width: calc(var(--w) * 0.24);
-    height: calc(var(--w) * 0.24);
-    border-radius: 50%;
-    background: #d9d8d4;
-    object-fit: cover;
-  }
-
-  .ph__stats {
-    display: flex;
-    flex: 1;
-    justify-content: space-between;
-  }
-
-  .ph__stats i,
-  .ph__bio i,
-  .ph__btns i {
-    display: block;
-    border-radius: 99px;
-    background: #e6e5e1;
-  }
-
-  .ph__stats i {
-    width: 24%;
-    height: calc(var(--w) * 0.05);
-  }
-
-  .ph__name {
-    font-size: calc(var(--w) * 0.05);
-    font-weight: 600;
-  }
-
-  .ph__bio {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--w) * 0.02);
-  }
-
-  .ph__bio i {
-    height: calc(var(--w) * 0.03);
-  }
-
-  .ph__bio i:nth-child(2) {
-    width: 80%;
-  }
-
-  .ph__bio i:nth-child(3) {
-    width: 55%;
-  }
-
-  .ph__btns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: calc(var(--w) * 0.025);
-  }
-
-  .ph__btns i {
-    height: calc(var(--w) * 0.09);
-    border-radius: calc(var(--w) * 0.025);
-  }
-
-  .ph__posts {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    margin: 0 calc(var(--w) * -0.06);
-  }
-
-  .ph__posts i {
-    display: block;
-    aspect-ratio: 4 / 5;
   }
 
   /* ---------- «Скоро» ---------- */
@@ -465,16 +327,6 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
       color: var(--paper);
     }
 
-    /* «Скоро»: тоже чернеет, но это не ссылка — значок слегка поднимается */
-    .soc__card--soon:hover .soc__soon {
-      border-color: rgb(255 255 255 / 0.3);
-    }
-
-    .soc__card--soon:hover .soc__icon {
-      opacity: 0.6;
-      transform: translateY(-8px);
-    }
-
     .soc__card--live:hover .soc__btn {
       background: var(--paper);
       color: var(--ink);
@@ -484,13 +336,22 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
       transform: rotate(45deg);
     }
 
-    /* телефон выезжает вверх, наклон сохраняется */
     .soc__card--live:hover .ph {
-      transform: translateY(-18px) var(--tilt);
+      transform: translateY(-16px);
+    }
+
+    /* «Скоро»: тоже чернеет, но это не ссылка — значок слегка поднимается */
+    .soc__card--soon:hover .soc__soon {
+      border-color: rgb(255 255 255 / 0.3);
+    }
+
+    .soc__card--soon:hover .soc__icon {
+      opacity: 0.6;
+      transform: translateY(-8px);
     }
   }
 
-  /* ---------- Телефон (экран) ---------- */
+  /* ---------- Телефон (экран): Instagram на всю ширину, «Скоро» — строками ---------- */
   @media (max-width: 899px) {
     .soc__head {
       grid-template-columns: minmax(0, 1fr);
@@ -498,42 +359,42 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     }
 
     .soc__grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 8px;
     }
 
     .soc__card--live {
-      grid-column: 1 / -1;
-      height: 420px;
+      height: 460px;
     }
 
     .soc__card--soon {
-      height: 200px;
-      padding: 18px;
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      height: auto;
+      padding: 18px 20px;
     }
 
     .soc__card--soon .soc__top {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
+      flex: 1;
+      order: 2;
     }
 
-    /* узкие карточки: подпись в одну строку */
-    .soc__card--soon .soc__title {
-      font-size: 16px;
-      white-space: nowrap;
+    .soc__card--soon .soc__icon {
+      flex: none;
+      order: 1;
+    }
+
+    .soc__icon :global(svg) {
+      width: 30px;
     }
 
     .soc__title {
       font-size: 20px;
     }
 
-    .soc__icon :global(svg) {
-      width: 48px;
-    }
-
     .ph {
-      --w: 190px;
+      --w: 220px;
     }
   }
 </style>

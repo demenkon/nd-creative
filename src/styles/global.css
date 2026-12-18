@@ -309,17 +309,7 @@ html.menu-open body {
   transform: none;
 }
 
-/* .ulink--icon — вместо стрелки иконка соцсети (чуть крупнее, текст уходит дальше) */
-.ulink--icon .ulink__arrow {
-  width: 0.85em;
-  height: 0.85em;
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .ulink.ulink--icon:not(.ulink--cta):hover .ulink__text {
-    transform: translateX(1.25em);
-  }
-
   .ulink:hover .ulink__text::after {
     transform: scaleX(1);
     transform-origin: left;

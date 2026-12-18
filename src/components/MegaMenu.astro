@@ -497,8 +497,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   @media (hover: hover) and (pointer: fine) {
+    /* Подъём при наведении — отдельным свойством translate со своей быстрой анимацией:
+       transform занят появлением меню (с задержкой), иначе карточка опускалась бы с ней */
     .mm__card:hover {
-      transform: translateY(-4px);
+      translate: 0 -4px;
     }
 
     .mm__card--dark:hover .mm__card-btn {
@@ -523,9 +525,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       transform 700ms var(--ease-out) calc(180ms + var(--i, 0) * 35ms);
   }
 
-  .mm[data-open] .mm__card[data-mm-item]:hover {
-    transform: translateY(-4px);
-    transition-delay: 0s;
+  .mm[data-open] .mm__card[data-mm-item] {
+    transition:
+      opacity 500ms ease calc(180ms + var(--i, 0) * 35ms),
+      transform 700ms var(--ease-out) calc(180ms + var(--i, 0) * 35ms),
+      translate 400ms var(--ease-out);
   }
 
   /* Планшет и телефон */

@@ -51,7 +51,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 </section>
 
 <style>
-  /* Последняя секция: белый фон, скругление снизу. Линия внизу — граница со следующей секцией. */
+  /* Белый фон; линия внизу — граница с «Блогом», который продолжает этот фон. */
   .ct {
     position: relative;
     z-index: 1;
@@ -64,7 +64,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     column-gap: var(--col-gap);
     row-gap: var(--space-block);
     padding: calc(var(--space-section) - var(--inset)) calc(var(--inset) + var(--pad)) 0;
-    border-radius: 0 0 var(--radius) var(--radius);
     background: var(--paper);
     color: var(--ink);
   }

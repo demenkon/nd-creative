@@ -1,0 +1,408 @@
+---
+/**
+ * Секция «Блог / соцсети» на белом фоне — продолжение «Контактов» (под их линией).
+ * Сверху: слева надзаголовок + заголовок, справа короткий текст.
+ * Ниже карточки 50 / 25 / 25: Instagram (работает), Telegram-блог и YouTube-канал (скоро).
+ *
+ * Карточки — светло-серые, как карточка калькулятора. Рабочая карточка при наведении
+ * становится чёрной, круглая кнопка — белой, стрелка ↗ поворачивается вправо, телефон
+ * внутри приподнимается. «Скоро» — без ссылки и без наведения, приглушённые.
+ *
+ * Телефон в карточке Instagram — схема профиля (фото, ник, сетка постов) без выдуманных
+ * цифр; заменим настоящим скриншотом профиля.
+ */
+import { getImage } from 'astro:assets';
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+
+// Свои линейные знаки для «скоро»: 48×48, линия 1.5
+const ico = (d: string) =>
+  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const soon = [
+  { title: 'Telegram-блог', icon: ico('<path d="M41 8 5 22.5l12 4.5 4 13 7-8.5 10 7.5L41 8Z"/><path d="m17 27 24-19-17 24.5"/>') },
+  { title: 'YouTube-канал', icon: ico('<rect x="5" y="11" width="38" height="26" rx="7"/><path d="m21 18.5 9 5.5-9 5.5v-11Z"/>') },
+];
+
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/nikita.{jpg,jpeg,png,webp}', { eager: true });
+const photoSrc = Object.values(photos)[0]?.default;
+const avatar = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112, format: 'webp' }) : null;
+
+// Сетка постов: оттенки бренда (позже — настоящие публикации)
+const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2', '#d9d8d4', '#0e1011', '#eceae6'];
+---
+
+<section class="soc" id="blog" aria-labelledby="soc-title">
+  <div class="soc__head">
+    <div>
+      <p class="kicker">А ещё в соцсетях</p>
+      <h2 class="h2" id="soc-title">Много интересного</h2>
+    </div>
+    <p class="soc__lead">
+      Показываю, как создаю дизайн для бизнеса: процесс работы, разборы проектов и полезные советы. Присоединяйтесь —
+      Telegram-блог и YouTube-канал уже скоро.
+    </p>
+  </div>
+
+  <div class="soc__grid">
+    <a class="soc__card soc__card--live" href="https://www.instagram.com/nkdemenko/" target="_blank" rel="noopener">
+      <span class="soc__top">
+        <span class="soc__title">Instagram-блог</span>
+        <span class="soc__btn" set:html={arrow} />
+      </span>
+
+      <span class="soc__visual" aria-hidden="true">
+        <span class="ph">
+          <span class="ph__screen">
+            <span class="ph__island"></span>
+            <span class="ph__user">nkdemenko</span>
+            <span class="ph__profile">
+              {avatar ? <img class="ph__avatar" src={avatar.src} width="56" height="56" alt="" loading="lazy" decoding="async" /> : <span class="ph__avatar" />}
+              <span class="ph__stats"><i></i><i></i><i></i></span>
+            </span>
+            <span class="ph__name">Nikita Demenko</span>
+            <span class="ph__bio"><i></i><i></i><i></i></span>
+            <span class="ph__btns"><i></i><i></i></span>
+            <span class="ph__posts">{tiles.map((c) => <i style={`background:${c}`} />)}</span>
+          </span>
+        </span>
+      </span>
+    </a>
+
+    {
+      soon.map((s) => (
+        <div class="soc__card soc__card--soon">
+          <span class="soc__top">
+            <span class="soc__title">{s.title}</span>
+            <span class="soc__soon caps">Скоро</span>
+          </span>
+          <span class="soc__icon" set:html={s.icon} />
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  /* Белый фон «Контактов» продолжается; линия над секцией — их нижняя линия.
+     Последняя секция: скругление снизу. */
+  .soc {
+    --surface: #eceae6;
+    position: relative;
+    z-index: 1;
+    padding: 0 calc(var(--inset) + var(--pad)) var(--space-section);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .soc__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    column-gap: var(--col-gap);
+    margin-bottom: var(--space-block);
+  }
+
+  .soc__lead {
+    max-width: 30em;
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Карточки 50 / 25 / 25 ---------- */
+  .soc__grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--card-gap);
+  }
+
+  .soc__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: clamp(380px, 34vw, 540px);
+    padding: clamp(20px, 2vw, 32px);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+    transition:
+      background-color 350ms ease,
+      color 350ms ease;
+  }
+
+  .soc__top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .soc__title {
+    font-size: clamp(20px, 1.7vw, 26px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  /* Круглая кнопка: чёрная со светлой стрелкой → при наведении белая с чёрной, ↗ поворачивается → */
+  .soc__btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    transition:
+      background-color 350ms ease,
+      color 350ms ease;
+  }
+
+  .soc__btn :global(svg) {
+    width: 14px;
+    height: 14px;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  /* ---------- Телефон со схемой профиля ---------- */
+  .soc__visual {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .ph {
+    --w: clamp(200px, 17vw, 264px);
+    display: block;
+    width: var(--w);
+    height: calc(var(--w) * 1.62);
+    margin-bottom: calc(var(--w) * -0.2);
+    padding: calc(var(--w) * 0.035);
+    border-radius: calc(var(--w) * 0.16);
+    background: #121314;
+    /* тонкий светлый контур — корпус не сливается с карточкой, когда она чёрная */
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 30px 60px -20px rgb(14 16 17 / 0.35);
+    transform: translateY(0) rotate(0deg);
+    transition: transform 600ms var(--ease-out);
+  }
+
+  .ph__screen {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--w) * 0.035);
+    height: 100%;
+    padding: calc(var(--w) * 0.14) calc(var(--w) * 0.06) 0;
+    border-radius: calc(var(--w) * 0.13);
+    overflow: hidden;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .ph__island {
+    position: absolute;
+    top: calc(var(--w) * 0.04);
+    left: 50%;
+    width: 32%;
+    height: calc(var(--w) * 0.075);
+    border-radius: 99px;
+    background: #121314;
+    translate: -50% 0;
+  }
+
+  .ph__user {
+    font-size: calc(var(--w) * 0.06);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .ph__profile {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--w) * 0.06);
+  }
+
+  .ph__avatar {
+    flex: none;
+    width: calc(var(--w) * 0.24);
+    height: calc(var(--w) * 0.24);
+    border-radius: 50%;
+    background: #d9d8d4;
+    object-fit: cover;
+  }
+
+  .ph__stats {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .ph__stats i,
+  .ph__bio i,
+  .ph__btns i {
+    display: block;
+    border-radius: 99px;
+    background: #e6e5e1;
+  }
+
+  .ph__stats i {
+    width: 24%;
+    height: calc(var(--w) * 0.05);
+  }
+
+  .ph__name {
+    font-size: calc(var(--w) * 0.05);
+    font-weight: 600;
+  }
+
+  .ph__bio {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--w) * 0.02);
+  }
+
+  .ph__bio i {
+    height: calc(var(--w) * 0.03);
+  }
+
+  .ph__bio i:nth-child(2) {
+    width: 80%;
+  }
+
+  .ph__bio i:nth-child(3) {
+    width: 55%;
+  }
+
+  .ph__btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: calc(var(--w) * 0.025);
+  }
+
+  .ph__btns i {
+    height: calc(var(--w) * 0.09);
+    border-radius: calc(var(--w) * 0.025);
+  }
+
+  .ph__posts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin: 0 calc(var(--w) * -0.06);
+  }
+
+  .ph__posts i {
+    display: block;
+    aspect-ratio: 4 / 5;
+  }
+
+  /* ---------- «Скоро» ---------- */
+  .soc__card--soon {
+    color: var(--ink-muted);
+  }
+
+  .soc__soon {
+    flex: none;
+    padding: 6px 12px;
+    border: 1px solid rgb(14 16 17 / 0.16);
+    border-radius: 999px;
+  }
+
+  .soc__icon {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    opacity: 0.35;
+  }
+
+  .soc__icon :global(svg) {
+    width: clamp(64px, 6vw, 96px);
+    height: auto;
+  }
+
+  /* ---------- Наведение ---------- */
+  .soc__card--live:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .soc__card--live:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .soc__card--live:hover .soc__btn {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .soc__card--live:hover .soc__btn :global(svg) {
+      transform: rotate(45deg);
+    }
+
+    /* телефон выезжает вверх и чуть поворачивается — «берёшь в руку» */
+    .soc__card--live:hover .ph {
+      transform: translateY(-18px) rotate(-3deg);
+    }
+  }
+
+  /* ---------- Телефон (экран) ---------- */
+  @media (max-width: 899px) {
+    .soc__head {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 20px;
+    }
+
+    .soc__grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .soc__card--live {
+      grid-column: 1 / -1;
+      height: 420px;
+    }
+
+    .soc__card--soon {
+      height: 200px;
+      padding: 18px;
+    }
+
+    .soc__card--soon .soc__top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    /* узкие карточки: подпись в одну строку */
+    .soc__card--soon .soc__title {
+      font-size: 16px;
+      white-space: nowrap;
+    }
+
+    .soc__title {
+      font-size: 20px;
+    }
+
+    .soc__icon :global(svg) {
+      width: 48px;
+    }
+
+    .ph {
+      --w: 210px;
+    }
+  }
+</style>

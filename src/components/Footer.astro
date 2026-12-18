@@ -3,8 +3,11 @@
  * Футер: чёрный на всю ширину (без отступа-рамки), скруглён сверху как остальные карточки.
  *
  * Эффект как у первого экрана: «Контакты» + «Соцсети» (обёртка [data-end] на главной) прилипают
- * низом к окну, а футер выезжает снизу и наезжает на них; белый блок при этом чуть уменьшается
- * и темнеет. Только transform/opacity, один requestAnimationFrame на скролл.
+ * низом к окну, а футер выезжает снизу и наезжает на них. Белый блок остаётся белым — на нём
+ * видны скруглённые углы футера.
+ *
+ * Наведение: в списке наведённый пункт белый, остальные гаснут (как навигация в шапке);
+ * у крупной навигации — кружок со стрелкой (как в меню), у остальных ссылок — линия снизу.
  *
  * Сверху: слева навигация (крупно, как в меню), справа соцсети и телефон/почта.
  * Ниже строка: © · политика конфиденциальности · время в Софии. Внизу знак + NKDEMENKO,
@@ -43,7 +46,7 @@ const year = new Date().getFullYear();
         {
           socials.map((s) => (
             <li>
-              <a href={s.href} {...(s.app ? {} : { target: '_blank', rel: 'noopener' })}>
+              <a class="ftr__u" href={s.href} {...(s.app ? {} : { target: '_blank', rel: 'noopener' })}>
                 {s.label}
               </a>
             </li>
@@ -51,15 +54,15 @@ const year = new Date().getFullYear();
         }
       </ul>
       <p class="ftr__contacts">
-        <a href={`tel:${PHONE}`}>{phoneLabel}</a>
-        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        <a class="ftr__u" href={`tel:${PHONE}`}>{phoneLabel}</a>
+        <a class="ftr__u" href={`mailto:${EMAIL}`}>{EMAIL}</a>
       </p>
     </div>
   </div>
 
   <div class="ftr__bottom caps">
-    <p>© {year} ND Creative</p>
-    <a class="ftr__policy" href={`${base}privacy/`}>Политика конфиденциальности</a>
+    <p class="ftr__copy">© {year} Nikita Demenko (ND Creative).<br />Все права защищены.</p>
+    <a class="ftr__policy ftr__u" href={`${base}privacy/`}>Политика конфиденциальности</a>
     <p class="ftr__time" data-clock>
       <span>София</span>
       <time data-clock-time>--:--:--</time>
@@ -74,51 +77,17 @@ const year = new Date().getFullYear();
 </footer>
 
 <script>
-  // Белый блок перед футером прилипает низом к окну, футер наезжает на него (как на первом экране)
+  // Белый блок перед футером прилипает низом к окну, футер выезжает снизу и наезжает на него.
+  // Белый остаётся белым (без уменьшения и затемнения) — на нём видны скруглённые углы футера.
   const end = document.querySelector<HTMLElement>('[data-end]');
-  const inner = end?.querySelector<HTMLElement>('[data-end-inner]');
-  const footer = document.querySelector<HTMLElement>('[data-footer]');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-
-  if (end && inner && footer) {
-    let start = 0; // scrollY, когда верх футера касается низа окна
-    let span = 1; // сколько прокрутки занимает эффект
-    let ticking = false;
-
+  if (end) {
     const measure = () => {
-      const h = end.offsetHeight;
-      end.style.top = `${innerHeight - h}px`;
-      start = footer.getBoundingClientRect().top + scrollY - innerHeight;
-      span = Math.min(footer.offsetHeight, innerHeight);
-      // уменьшаемся к верху видимой части блока
-      inner.style.transformOrigin = `50% ${Math.max(0, h - innerHeight)}px`;
+      end.style.top = `${innerHeight - end.offsetHeight}px`;
     };
-
-    const update = () => {
-      ticking = false;
-      const p = Math.min(1, Math.max(0, (scrollY - start) / span));
-      inner.style.transform = p ? `scale(${1 - p * 0.06})` : '';
-      inner.style.setProperty('--dim', String(p * 0.5));
-    };
-
-    const request = () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    };
-
     measure();
-    addEventListener('resize', () => {
-      measure();
-      request();
-    });
+    addEventListener('resize', measure);
     document.fonts?.ready.then(measure);
     addEventListener('load', measure);
-    if (!calm.matches) {
-      addEventListener('scroll', request, { passive: true });
-      update();
-    }
   }
 </script>
 
@@ -141,10 +110,16 @@ const year = new Date().getFullYear();
   }
 
   /* ---------- Верх: навигация | соцсети и контакты ---------- */
-  .ftr__top {
+  /* Три колонки: навигация (≈ половина) · пустой промежуток · соцсети и контакты с ~2/3 ширины */
+  .ftr__top,
+  .ftr__bottom {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 6fr);
     column-gap: var(--col-gap);
+  }
+
+  .ftr__side {
+    grid-column: 3;
   }
 
   .ftr .kicker {
@@ -206,10 +181,30 @@ const year = new Date().getFullYear();
 
   .ftr__socials a,
   .ftr__contacts a {
-    display: inline-block;
     font-weight: 500;
     letter-spacing: -0.02em;
-    transition: color 200ms ease;
+  }
+
+  /* Ссылка с линией снизу при наведении (как в шапке) */
+  .ftr__u {
+    position: relative;
+    display: inline-block;
+    transition:
+      color 200ms ease,
+      opacity 200ms ease;
+  }
+
+  .ftr__u::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 450ms var(--ease-out);
   }
 
   .ftr__socials a {
@@ -232,24 +227,29 @@ const year = new Date().getFullYear();
 
   /* ---------- Нижняя строка ---------- */
   .ftr__bottom {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: var(--col-gap);
-    align-items: baseline;
+    align-items: start;
     color: rgb(255 255 255 / 0.5);
+  }
+
+  .ftr__copy {
+    line-height: 1.6;
   }
 
   .ftr__bottom p {
     margin: 0;
   }
 
+  /* политика и время — в правой колонке: политика слева, время справа */
   .ftr__policy {
     grid-column: 3;
+    grid-row: 1;
     justify-self: start;
-    transition: color 200ms ease;
   }
 
   .ftr__time {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
     display: flex;
     justify-content: flex-end;
     gap: 0.6em;
@@ -266,8 +266,9 @@ const year = new Date().getFullYear();
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .ftr__nav a:hover {
-      color: rgb(255 255 255 / 0.45);
+    /* навигация: наведённый пункт белый со стрелкой, остальные гаснут */
+    .ftr__nav ul:has(a:hover) a:not(:hover) {
+      color: rgb(255 255 255 / 0.35);
     }
 
     .ftr__nav a:hover .ftr__go {
@@ -275,10 +276,20 @@ const year = new Date().getFullYear();
       transform: scale(1) rotate(0);
     }
 
-    .ftr__socials a:hover,
-    .ftr__contacts a:hover,
+    /* соцсети и контакты: наведённая белая с линией, соседние гаснут */
+    .ftr__socials:has(a:hover) a:not(:hover),
+    .ftr__contacts:has(a:hover) a:not(:hover) {
+      opacity: 0.4;
+    }
+
+    /* политика: из серого в белый + линия */
     .ftr__policy:hover {
-      color: rgb(255 255 255 / 0.45);
+      color: var(--paper);
+    }
+
+    .ftr__u:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
     }
   }
 
@@ -289,18 +300,27 @@ const year = new Date().getFullYear();
       row-gap: var(--space-block);
     }
 
+    .ftr__side {
+      grid-column: 1;
+    }
+
     .ftr__bottom {
       grid-template-columns: minmax(0, 1fr) auto;
-      row-gap: 12px;
+      row-gap: 16px;
+    }
+
+    .ftr__copy {
+      grid-column: 1 / -1;
     }
 
     .ftr__policy {
       grid-column: 1;
+      grid-row: 2;
     }
 
     .ftr__time {
       grid-column: 2;
-      grid-row: 1;
+      grid-row: 2;
     }
   }
 </style>

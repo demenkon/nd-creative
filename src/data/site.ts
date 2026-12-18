@@ -8,7 +8,6 @@ export const NAME = 'Nikita Demenko';
 export const nav = [
   { label: 'Работы', href: '#work' },
   { label: 'Услуги', href: '#services' },
-  { label: 'Обо мне', href: '#about' },
   { label: 'Блог', href: '#blog' },
   { label: 'Контакты', href: '#contact' },
 ];

@@ -145,8 +145,9 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     });
   }
 
-  /* Телефон: на первом экране плеер прячется (иначе закрывает имя внизу) и плавно
-     появляется, когда следующая секция поднялась на четверть экрана. На компьютере — всегда виден. */
+  /* Телефон: на первом экране и у футера плеер прячется (иначе закрывает имя внизу) и плавно
+     появляется, когда следующая секция поднялась на четверть экрана. На компьютере — всегда виден,
+     у футера поднимается над NKDEMENKO. */
   {
     const wrap = document.querySelector<HTMLElement>('[data-player]');
     const work = document.querySelector<HTMLElement>('#work');
@@ -156,14 +157,26 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     // самого низа страницы: тогда имя ниже плеера на GAP.
     const mark = document.querySelector<HTMLElement>('.ftr__mark');
     const GAP = 24;
+    // Телефон: у футера плеер не поднимается (там это выглядело как прыжки), а плавно прячется,
+    // как на первом экране, и так же плавно возвращается при прокрутке вверх
+    const footer = document.querySelector<HTMLElement>('[data-footer]');
     if (wrap && work) {
       let ticking = false;
       let lifted = false;
       let liftPx = 0;
       const update = () => {
         ticking = false;
-        const hide = phone.matches && work.getBoundingClientRect().top > innerHeight * 0.75;
-        wrap.toggleAttribute('data-away', hide);
+        const atHero = work.getBoundingClientRect().top > innerHeight * 0.75;
+        const atFooter = !!footer && footer.getBoundingClientRect().top < innerHeight * 0.85;
+        wrap.toggleAttribute('data-away', phone.matches && (atHero || atFooter));
+        if (phone.matches) {
+          if (lifted) {
+            lifted = false;
+            liftPx = 0;
+            wrap.style.translate = '';
+          }
+          return;
+        }
         if (mark) {
           const markRect = mark.getBoundingClientRect();
           const doc = document.documentElement;

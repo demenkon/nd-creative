@@ -151,12 +151,25 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     const wrap = document.querySelector<HTMLElement>('[data-player]');
     const work = document.querySelector<HTMLElement>('#work');
     const phone = matchMedia('(max-width: 899px)');
+    // Внизу страницы плеер поднимается над NKDEMENKO в футере, чтобы не закрывать буквы
+    const mark = document.querySelector<HTMLElement>('.ftr__mark');
+    const GAP = 16;
     if (wrap && work) {
       let ticking = false;
+      let lift = 0;
       const update = () => {
         ticking = false;
         const hide = phone.matches && work.getBoundingClientRect().top > innerHeight * 0.75;
         wrap.toggleAttribute('data-away', hide);
+        if (mark) {
+          const markTop = mark.getBoundingClientRect().top;
+          const bottom = wrap.getBoundingClientRect().bottom + lift; // низ плеера без подъёма
+          const next = markTop < innerHeight ? Math.max(0, Math.round(bottom - (markTop - GAP))) : 0;
+          if (next !== lift) {
+            lift = next;
+            wrap.style.translate = lift ? `0 ${-lift}px` : '';
+          }
+        }
       };
       const request = () => {
         if (!ticking) {

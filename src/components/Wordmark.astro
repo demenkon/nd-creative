@@ -2,6 +2,9 @@
 /**
  * Знак ND + NKDEMENKO одной SVG-строкой на всю ширину родителя (Inter 600, -0.02em,
  * пропорции шапки: знак 31, отступ 11, кегль 21). Масштабируется без JS.
+ * Буквы — готовые контуры (logo-paths.json → word: Inter 600, opsz 32, кегль 100, базовая линия y=0),
+ * а не <text>: Safari на iPhone брал другой оптический размер шрифта, надпись становилась
+ * шире рамки и «O» срезалась. Контуры выглядят одинаково во всех браузерах.
  * Используется в «Обо мне» и в футере.
  *
  * crop — доля высоты, срезанная снизу (0 — целиком; 0.3 — нижние 30% не видны).
@@ -20,17 +23,18 @@ const F = 100;
 const ICON_W = (31 / 21) * F; // 147.6
 const ICON_H = ICON_W * (160.66 / 158.52);
 const GAP = (11 / 21) * F;
-const WORD = 'NKDEMENKO';
 const INK_L = 6.03; // левый «воздух» буквы N в Inter
-const INK_R = 605.77; // правый край надписи при кегле 100
+const INK_R = 610.65; // правый край «O» при кегле 100
 const CAP = 73.9; // высота заглавных
+const INK_T = 73.93; // верх «O» над базовой линией (с выносом)
+const INK_B = 1.17; // низ «O» под базовой линией (вынос круглых букв)
 const textX = ICON_W + GAP - INK_L;
 const baseline = ICON_H / 2 + CAP / 2; // буквы по центру знака, как в шапке
 const iconScale = ICON_W / 158.52;
 // Рамка: со знаком — знак + текст; без знака — ровно по краям букв (без «воздуха» шрифта)
 const box = icon
   ? { x: 0, y: 0, w: textX + INK_R, h: ICON_H, tx: textX, ty: baseline }
-  : { x: INK_L, y: 0, w: INK_R - INK_L, h: CAP, tx: 0, ty: CAP };
+  : { x: INK_L, y: 0, w: INK_R - INK_L, h: INK_T + INK_B, tx: 0, ty: INK_T };
 const visibleH = box.h * (1 - crop);
 ---
 
@@ -44,7 +48,7 @@ const visibleH = box.h * (1 - crop);
         </g>
       )
     }
-    <text x={box.tx.toFixed(1)} y={box.ty.toFixed(1)} font-size={F}>{WORD}</text>
+    <path transform={`translate(${box.tx.toFixed(2)} ${box.ty.toFixed(2)})`} d={paths.word} />
   </svg>
 </div>
 
@@ -61,11 +65,5 @@ const visibleH = box.h * (1 - crop);
     display: block;
     width: 100%;
     height: auto;
-  }
-
-  .wm text {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.02em;
   }
 </style>

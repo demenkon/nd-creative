@@ -8,22 +8,7 @@
  * Двигаем только opacity слов, один requestAnimationFrame на скролл, слушаем скролл
  * только пока секция на экране. Без JS и при prefers-reduced-motion текст сразу белый.
  */
-import paths from '../assets/brand/logo-paths.json';
-
-// Знак + NKDEMENKO: Inter SemiBold 600, -0.02em, как слово в шапке.
-// Пропорции шапки (знак 31px, отступ 11px, шрифт 21px) в единицах, где кегль = 100.
-const F = 100;
-const ICON_W = (31 / 21) * F; // 147.6
-const ICON_H = ICON_W * (160.66 / 158.52);
-const GAP = (11 / 21) * F;
-const WORD = 'NKDEMENKO';
-const INK_L = 6.03; // левый «воздух» буквы N в Inter
-const INK_R = 605.77; // правый край надписи при кегле 100
-const CAP = 73.9; // высота заглавных
-const textX = ICON_W + GAP - INK_L;
-const baseline = ICON_H / 2 + CAP / 2; // буквы по центру знака, как в шапке
-const iconScale = ICON_W / 158.52;
-const viewBox = `0 0 ${(textX + INK_R).toFixed(1)} ${ICON_H.toFixed(1)}`;
+import Wordmark from './Wordmark.astro';
 
 const facts = [
   { value: 'Лично', label: 'веду каждый проект от брифа до запуска' },
@@ -39,13 +24,7 @@ const words = text.split(' ');
   <div class="about__card">
   <h2 class="sr-only" id="about-title">Обо мне — Nikita Demenko</h2>
 
-  <svg class="about__logo" viewBox={viewBox} fill="currentColor" aria-hidden="true">
-    <g transform={`scale(${iconScale.toFixed(5)})`}>
-      <path fill-rule="evenodd" d={paths.iconRing}></path>
-      <path d={paths.iconNd}></path>
-    </g>
-    <text class="about__word" x={textX.toFixed(1)} y={baseline.toFixed(1)} font-size={F}>{WORD}</text>
-  </svg>
+  <div class="about__logo"><Wordmark /></div>
 
   <div class="about__body">
     <ul class="about__facts">
@@ -144,15 +123,6 @@ const words = text.split(' ');
 
   .about__logo {
     display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-  }
-
-  .about__word {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.02em;
   }
 
   .about__body {

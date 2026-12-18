@@ -50,10 +50,11 @@ import { nav } from '../data/site';
 <script>
   // Часы: всегда время Софии — там я работаю; клиенту важно, когда я на связи.
   // Своё время посетитель и так видит на устройстве, поэтому по IP/языку ничего не вычисляем.
-  const clock = document.querySelector<HTMLElement>('[data-clock]');
-  if (clock) {
-    const timeEl = clock.querySelector<HTMLElement>('[data-clock-time]')!;
-    const zoneEl = clock.querySelector<HTMLElement>('[data-clock-zone]')!;
+  // Все часы на странице: в шапке и в футере
+  const clocks = [...document.querySelectorAll<HTMLElement>('[data-clock]')];
+  if (clocks.length) {
+    const timeEls = clocks.map((c) => c.querySelector<HTMLElement>('[data-clock-time]')!);
+    const zoneEls = clocks.map((c) => c.querySelector<HTMLElement>('[data-clock-zone]')!);
     const TZ = 'Europe/Sofia';
     const fmtTime = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     let fmtZone: Intl.DateTimeFormat | null = null;
@@ -64,8 +65,12 @@ import { nav } from '../data/site';
     }
     const tick = () => {
       const now = new Date();
-      timeEl.textContent = fmtTime.format(now);
-      if (fmtZone) zoneEl.textContent = fmtZone.formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+2';
+      const time = fmtTime.format(now);
+      timeEls.forEach((el) => (el.textContent = time));
+      if (fmtZone) {
+        const zone = fmtZone.formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+2';
+        zoneEls.forEach((el) => (el.textContent = zone));
+      }
       // следующее обновление — ровно на смене секунды
       setTimeout(tick, 1000 - now.getMilliseconds() + 20);
     };

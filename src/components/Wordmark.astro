@@ -1,0 +1,62 @@
+---
+/**
+ * Знак ND + NKDEMENKO одной SVG-строкой на всю ширину родителя (Inter 600, -0.02em,
+ * пропорции шапки: знак 31, отступ 11, кегль 21). Масштабируется без JS.
+ * Используется в «Обо мне» и в футере.
+ *
+ * crop — доля высоты, срезанная снизу (0 — целиком; 0.3 — нижние 30% не видны).
+ */
+import paths from '../assets/brand/logo-paths.json';
+
+interface Props {
+  crop?: number;
+}
+const { crop = 0 } = Astro.props;
+
+// Единицы, где кегль = 100
+const F = 100;
+const ICON_W = (31 / 21) * F; // 147.6
+const ICON_H = ICON_W * (160.66 / 158.52);
+const GAP = (11 / 21) * F;
+const WORD = 'NKDEMENKO';
+const INK_L = 6.03; // левый «воздух» буквы N в Inter
+const INK_R = 605.77; // правый край надписи при кегле 100
+const CAP = 73.9; // высота заглавных
+const textX = ICON_W + GAP - INK_L;
+const baseline = ICON_H / 2 + CAP / 2; // буквы по центру знака, как в шапке
+const iconScale = ICON_W / 158.52;
+const W = textX + INK_R;
+const visibleH = ICON_H * (1 - crop);
+---
+
+<div class:list={["wm", { "wm--crop": crop > 0 }]} style={`aspect-ratio: ${W.toFixed(1)} / ${visibleH.toFixed(1)}`} aria-hidden="true">
+  <svg viewBox={`0 0 ${W.toFixed(1)} ${ICON_H.toFixed(1)}`} fill="currentColor">
+    <g transform={`scale(${iconScale.toFixed(5)})`}>
+      <path fill-rule="evenodd" d={paths.iconRing}></path>
+      <path d={paths.iconNd}></path>
+    </g>
+    <text x={textX.toFixed(1)} y={baseline.toFixed(1)} font-size={F}>{WORD}</text>
+  </svg>
+</div>
+
+<style>
+  .wm {
+    position: relative;
+  }
+
+  .wm--crop {
+    overflow: hidden;
+  }
+
+  .wm svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .wm text {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+</style>

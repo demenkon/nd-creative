@@ -91,7 +91,7 @@ const soon = [
 
 <style>
   /* Белый фон «Контактов» продолжается; линия над секцией — их нижняя линия.
-     Последняя секция: скругление снизу. */
+     Снизу без скругления: на этот блок наезжает футер со своим скруглением. */
   .soc {
     --surface: #eceae6;
     position: relative;
@@ -100,7 +100,6 @@ const soon = [
        проступала тонкая тёмная полоса фона */
     margin-top: -1px;
     padding: 0 calc(var(--inset) + var(--pad)) var(--space-section);
-    border-radius: 0 0 var(--radius) var(--radius);
     background: var(--paper);
     color: var(--ink);
   }

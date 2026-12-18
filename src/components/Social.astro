@@ -8,12 +8,17 @@
  * Instagram: круглая кнопка белеет, стрелка ↗ поворачивается вправо, телефон приподнимается.
  * «Скоро» — не ссылки: значок чуть поднимается, пометка «Скоро» белеет.
  *
+ * Фон карточек — паттерн ND из загрузочного экрана (та же плитка, маской — цвет задаём сами):
+ * у Instagram он виден всегда (светлый на сером), при наведении у всех — приглушённый белый
+ * на чёрном, как в загрузочном экране (белый 8%).
+ *
  * Телефон — ровный макет iPhone на CSS (титановая рамка, чёрная рамка экрана, Dynamic Island,
  * боковые кнопки, блик стекла). На экране — настоящий скриншот профиля (src/assets/instagram-feed.webp,
  * пропорции экрана iPhone 1179×2556).
  */
 import { getImage } from 'astro:assets';
 import feedSrc from '../assets/instagram-feed.webp';
+import patternTile from '../assets/brand/pattern-tile.svg?url';
 
 const feed = await getImage({ src: feedSrc, width: 640, format: 'webp', quality: 86 });
 
@@ -35,7 +40,7 @@ const soon = [
 ];
 ---
 
-<section class="soc" id="blog" aria-labelledby="soc-title">
+<section class="soc" id="blog" aria-labelledby="soc-title" style={`--pattern-url: url("${patternTile}")`}>
   <div class="soc__head">
     <div>
       <p class="kicker">А ещё в соцсетях</p>
@@ -105,7 +110,9 @@ const soon = [
     margin-bottom: var(--space-block);
   }
 
+  /* текст выровнен по левому краю, но прижат к правому краю контейнера */
   .soc__lead {
+    justify-self: end;
     max-width: 30em;
     margin: 0;
     font-size: var(--fs-lead);
@@ -133,6 +140,26 @@ const soon = [
     transition:
       background-color 350ms ease,
       color 350ms ease;
+  }
+
+  /* Паттерн ND на весь фон карточки (плитка как в загрузочном экране, знак ≈ 46 px) */
+  .soc__card::before {
+    --u: 0.42px;
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--pat, transparent);
+    -webkit-mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    transform: scale(1.04);
+    transition:
+      background-color 350ms ease,
+      transform 800ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .soc__card--live {
+    --pat: rgb(255 255 255 / 0.5);
   }
 
   .soc__top {
@@ -301,6 +328,7 @@ const soon = [
   }
 
   .soc__icon {
+    position: relative;
     display: grid;
     place-items: center;
     flex: 1;
@@ -323,8 +351,13 @@ const soon = [
 
   @media (hover: hover) and (pointer: fine) {
     .soc__card:hover {
+      --pat: rgb(255 255 255 / 0.08);
       background: var(--ink);
       color: var(--paper);
+    }
+
+    .soc__card:hover::before {
+      transform: none;
     }
 
     .soc__card--live:hover .soc__btn {
@@ -356,6 +389,10 @@ const soon = [
     .soc__head {
       grid-template-columns: minmax(0, 1fr);
       row-gap: 20px;
+    }
+
+    .soc__lead {
+      justify-self: start;
     }
 
     .soc__grid {

@@ -112,11 +112,11 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
           if (card.matches(':popover-open')) return;
           place();
           card.showPopover();
-        }, 120);
+        }, 60);
       };
       const close = () => {
         clearTimeout(timer);
-        timer = window.setTimeout(() => card.matches(':popover-open') && card.hidePopover(), 220);
+        timer = window.setTimeout(() => card.matches(':popover-open') && card.hidePopover(), 120);
       };
       for (const el of [root, card]) {
         el.addEventListener('pointerenter', open);
@@ -213,7 +213,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     /* возвращается, когда карточка уже почти свернулась обратно в её форму */
     transition:
       border-color 300ms ease,
-      opacity 160ms ease 340ms;
+      opacity 140ms ease 240ms;
   }
 
   /* Карточка раскрывается из капсулы: сама капсула в этот момент исчезает под ней */
@@ -365,35 +365,33 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     padding: 14px;
     border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 18px;
-    background: rgb(12 13 14 / 0.9);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    /* Без backdrop-filter: размытие фона под анимируемым clip-path пересчитывалось каждый кадр —
+       от этого раскрытие и сворачивание дёргались. Почти непрозрачный фон выглядит так же. */
+    background: rgb(12 13 14 / 0.96);
     color: var(--white);
     clip-path: var(--capsule);
     opacity: 0;
+    will-change: clip-path;
     transition:
-      clip-path 400ms var(--ease-in-out) 60ms,
-      background-color 400ms ease 60ms,
-      opacity 140ms ease 380ms,
-      overlay 520ms allow-discrete,
-      display 520ms allow-discrete;
+      clip-path 320ms var(--ease-in-out),
+      opacity 120ms ease 280ms,
+      overlay 400ms allow-discrete,
+      display 400ms allow-discrete;
   }
 
   .hp-card:popover-open {
     clip-path: inset(0 round 18px);
     opacity: 1;
     transition:
-      clip-path 560ms var(--ease-drawer),
-      background-color 400ms ease,
+      clip-path 480ms var(--ease-drawer),
       opacity 0ms,
-      overlay 560ms allow-discrete,
-      display 560ms allow-discrete;
+      overlay 480ms allow-discrete,
+      display 480ms allow-discrete;
   }
 
   @starting-style {
     .hp-card:popover-open {
       clip-path: var(--capsule);
-      background-color: rgb(12 13 14 / 0.72);
     }
   }
 

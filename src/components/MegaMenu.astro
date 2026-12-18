@@ -52,8 +52,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
           {
             socials.map((s) => (
               <li data-mm-item>
-                <a class="ulink" href={s.href} target={s.app ? undefined : '_blank'} rel={s.app ? undefined : 'noopener'}>
-                  <Fragment set:html={right} />
+                <a class="ulink ulink--icon" href={s.href} target={s.app ? undefined : '_blank'} rel={s.app ? undefined : 'noopener'}>
+                  <Fragment set:html={s.icon} />
                   <span class="ulink__text">{s.label}</span>
                 </a>
               </li>

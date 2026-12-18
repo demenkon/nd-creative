@@ -5,13 +5,15 @@
  * Используется в «Обо мне» и в футере.
  *
  * crop — доля высоты, срезанная снизу (0 — целиком; 0.3 — нижние 30% не видны).
+ * icon={false} — только NKDEMENKO: буквы от края до края, высота = высота заглавных.
  */
 import paths from '../assets/brand/logo-paths.json';
 
 interface Props {
   crop?: number;
+  icon?: boolean;
 }
-const { crop = 0 } = Astro.props;
+const { crop = 0, icon = true } = Astro.props;
 
 // Единицы, где кегль = 100
 const F = 100;
@@ -25,17 +27,24 @@ const CAP = 73.9; // высота заглавных
 const textX = ICON_W + GAP - INK_L;
 const baseline = ICON_H / 2 + CAP / 2; // буквы по центру знака, как в шапке
 const iconScale = ICON_W / 158.52;
-const W = textX + INK_R;
-const visibleH = ICON_H * (1 - crop);
+// Рамка: со знаком — знак + текст; без знака — ровно по краям букв (без «воздуха» шрифта)
+const box = icon
+  ? { x: 0, y: 0, w: textX + INK_R, h: ICON_H, tx: textX, ty: baseline }
+  : { x: INK_L, y: 0, w: INK_R - INK_L, h: CAP, tx: 0, ty: CAP };
+const visibleH = box.h * (1 - crop);
 ---
 
-<div class:list={["wm", { "wm--crop": crop > 0 }]} style={`aspect-ratio: ${W.toFixed(1)} / ${visibleH.toFixed(1)}`} aria-hidden="true">
-  <svg viewBox={`0 0 ${W.toFixed(1)} ${ICON_H.toFixed(1)}`} fill="currentColor">
-    <g transform={`scale(${iconScale.toFixed(5)})`}>
-      <path fill-rule="evenodd" d={paths.iconRing}></path>
-      <path d={paths.iconNd}></path>
-    </g>
-    <text x={textX.toFixed(1)} y={baseline.toFixed(1)} font-size={F}>{WORD}</text>
+<div class:list={['wm', { 'wm--crop': crop > 0 }]} style={`aspect-ratio: ${box.w.toFixed(1)} / ${visibleH.toFixed(1)}`} aria-hidden="true">
+  <svg viewBox={`${box.x.toFixed(2)} ${box.y} ${box.w.toFixed(1)} ${box.h.toFixed(1)}`} fill="currentColor">
+    {
+      icon && (
+        <g transform={`scale(${iconScale.toFixed(5)})`}>
+          <path fill-rule="evenodd" d={paths.iconRing} />
+          <path d={paths.iconNd} />
+        </g>
+      )
+    }
+    <text x={box.tx.toFixed(1)} y={box.ty.toFixed(1)} font-size={F}>{WORD}</text>
   </svg>
 </div>
 

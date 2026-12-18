@@ -10,8 +10,8 @@
  * у крупной навигации — кружок со стрелкой (как в меню), у остальных ссылок — линия снизу.
  *
  * Сверху: слева навигация (крупно, как в меню), справа соцсети и телефон/почта.
- * Ниже строка: © · политика конфиденциальности · время в Софии. Внизу знак + NKDEMENKO,
- * нижние ~30% букв срезаны краем страницы. Футер помещается в один экран (1440×900).
+ * Ниже строка (по краям и центру): © · политика конфиденциальности · время в Софии.
+ * Внизу NKDEMENKO на всю ширину (как имя на первом экране), нижние ~30% букв срезаны краем страницы. Футер помещается в один экран (1440×900).
  */
 import Wordmark from './Wordmark.astro';
 import { nav, socials, PHONE, EMAIL } from '../data/site';
@@ -46,8 +46,9 @@ const year = new Date().getFullYear();
         {
           socials.map((s) => (
             <li>
-              <a class="ftr__u" href={s.href} {...(s.app ? {} : { target: '_blank', rel: 'noopener' })}>
-                {s.label}
+              <a class="ulink ulink--icon" href={s.href} {...(s.app ? {} : { target: '_blank', rel: 'noopener' })}>
+                <Fragment set:html={s.icon} />
+                <span class="ulink__text">{s.label}</span>
               </a>
             </li>
           ))
@@ -61,7 +62,7 @@ const year = new Date().getFullYear();
   </div>
 
   <div class="ftr__bottom caps">
-    <p class="ftr__copy">© {year} Nikita Demenko (ND Creative).<br />Все права защищены.</p>
+    <p class="ftr__copy">© {year} ND Creative. Все права защищены.</p>
     <a class="ftr__policy ftr__u" href={`${base}privacy/`}>Политика конфиденциальности</a>
     <p class="ftr__time" data-clock>
       <span>София</span>
@@ -71,8 +72,7 @@ const year = new Date().getFullYear();
   </div>
 
   <div class="ftr__mark">
-    <!-- 0.4 высоты знака = нижние ~30% букв скрыты -->
-    <Wordmark crop={0.4} />
+    <Wordmark icon={false} crop={0.3} />
   </div>
 </footer>
 
@@ -111,8 +111,7 @@ const year = new Date().getFullYear();
 
   /* ---------- Верх: навигация | соцсети и контакты ---------- */
   /* Три колонки: навигация (≈ половина) · пустой промежуток · соцсети и контакты с ~2/3 ширины */
-  .ftr__top,
-  .ftr__bottom {
+  .ftr__top {
     display: grid;
     grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 6fr);
     column-gap: var(--col-gap);
@@ -183,6 +182,7 @@ const year = new Date().getFullYear();
   .ftr__contacts a {
     font-weight: 500;
     letter-spacing: -0.02em;
+    transition: opacity 200ms ease;
   }
 
   /* Ссылка с линией снизу при наведении (как в шапке) */
@@ -212,9 +212,11 @@ const year = new Date().getFullYear();
     line-height: 1.3;
   }
 
+  /* align-items: flex-start — ссылки по ширине текста, линия при наведении только под ним */
   .ftr__contacts {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     margin: auto 0 0;
     padding-top: 40px;
@@ -227,29 +229,19 @@ const year = new Date().getFullYear();
 
   /* ---------- Нижняя строка ---------- */
   .ftr__bottom {
-    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 24px;
     color: rgb(255 255 255 / 0.5);
-  }
-
-  .ftr__copy {
-    line-height: 1.6;
   }
 
   .ftr__bottom p {
     margin: 0;
   }
 
-  /* политика и время — в правой колонке: политика слева, время справа */
-  .ftr__policy {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: start;
-  }
-
   .ftr__time {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
     display: flex;
     justify-content: flex-end;
     gap: 0.6em;
@@ -304,23 +296,8 @@ const year = new Date().getFullYear();
       grid-column: 1;
     }
 
-    .ftr__bottom {
-      grid-template-columns: minmax(0, 1fr) auto;
-      row-gap: 16px;
-    }
-
     .ftr__copy {
-      grid-column: 1 / -1;
-    }
-
-    .ftr__policy {
-      grid-column: 1;
-      grid-row: 2;
-    }
-
-    .ftr__time {
-      grid-column: 2;
-      grid-row: 2;
+      flex-basis: 100%;
     }
   }
 </style>

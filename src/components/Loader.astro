@@ -100,31 +100,31 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       finish();
     }
 
-    // Вся заставка ≈ 3 с (было ≈ 5,5 с): 0,7 + 0,35 + 0,6 + 0,65 + 0,15 + 0,66
+    // Вся заставка ≈ 3,5 с: 0,79 + 0,4 + 0,68 + 0,73 + 0,17 + 0,75
     async function play() {
       // 1. Паттерн и центральный ND проявляются вместе, лёгкий «наезд» камеры
-      const intro = { duration: 620, easing: EASE_OUT, delay: 80 };
+      const intro = { duration: 700, easing: EASE_OUT, delay: 90 };
       anim(pattern, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
       await anim(nd, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: ALPHA, transform: 'scale(1)' }], intro);
 
       // 2. Центральный ND плавно становится белым — без мерцания и свечения
-      await anim(nd, [{ opacity: ALPHA }, { opacity: 1 }], { duration: 350, easing: EASE_OUT });
+      await anim(nd, [{ opacity: ALPHA }, { opacity: 1 }], { duration: 400, easing: EASE_OUT });
 
       // 3. Паттерн гаснет, ND сжимается до размера ND внутри иконки, вокруг вырастает рамка знака
       //    (в иконке ND шириной 66.64 из 111.17 → 0.6; центр смещён на 0.32 / 0.71 единицы)
       const U = parseFloat(getComputedStyle(logo).getPropertyValue('--u')) || 0.5;
       anim(pattern, [{ opacity: ALPHA, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.04)' }], {
-        duration: 400,
+        duration: 450,
         easing: EASE_OUT,
       });
       anim(nd, [{ transform: 'none' }, { transform: `translate(${0.32 * U}px, ${0.71 * U}px) scale(0.5995)` }], {
-        duration: 480,
+        duration: 540,
         easing: EASE_IN_OUT,
       });
-      anim(nd, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay: 450, easing: 'ease' });
+      anim(nd, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: 510, easing: 'ease' });
       await anim(icon, [{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'scale(1)' }], {
-        duration: 420,
-        delay: 180,
+        duration: 480,
+        delay: 200,
         easing: EASE_OUT,
       });
 
@@ -132,9 +132,9 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       await fontReady;
       const shift = -tail() / 2;
       anim(logo, [{ transform: 'translateX(0)' }, { transform: `translateX(${shift}px)` }], {
-        duration: 560,
+        duration: 630,
         easing: EASE_IN_OUT,
-        delay: 45,
+        delay: 50,
       });
       await anim(
         creative,
@@ -142,11 +142,11 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
           { clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-4%)' },
           { clipPath: 'inset(0 0% 0 0)', transform: 'translateX(0)' },
         ],
-        { duration: 560, easing: EASE_IN_OUT, delay: 90 },
+        { duration: 630, easing: EASE_IN_OUT, delay: 100 },
       );
 
       // 5. Ждём, пока страница догрузится, короткая пауза — и логотип улетает
-      await Promise.all([pageReady, wait(150)]);
+      await Promise.all([pageReady, wait(170)]);
       dispatchEvent(new CustomEvent('loader:exit'));
 
       // Знак логотипа «садится» на знак в шапке, надпись по пути растворяется
@@ -163,15 +163,15 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
         const s = to.width / iconBox.width;
         fly = `translate(${shift + to.left - iconBox.left}px, ${to.top - iconBox.top}px) scale(${s})`;
       }
-      anim(creative, [{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease' });
+      anim(creative, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease' });
       anim(logo, [{ transform: `translate(${shift}px, 0) scale(1)` }, { transform: fly }], {
-        duration: 600,
+        duration: 680,
         easing: EASE_IN_OUT,
       });
       await anim(bg, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
-        duration: 600,
+        duration: 680,
         easing: EASE_IN_OUT,
-        delay: 60,
+        delay: 70,
       });
       finish();
     }

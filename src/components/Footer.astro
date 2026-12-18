@@ -83,9 +83,11 @@ const year = new Date().getFullYear();
   // Белый остаётся белым (без уменьшения и затемнения) — на нём видны скруглённые углы футера.
   const end = document.querySelector<HTMLElement>('[data-end]');
   if (end) {
+    const phone = matchMedia('(max-width: 899px)');
     const measure = () => {
-      end.style.top = `${innerHeight - end.offsetHeight}px`;
+      end.style.top = phone.matches ? '' : `${innerHeight - end.offsetHeight}px`;
     };
+    phone.addEventListener('change', measure);
     measure();
     addEventListener('resize', measure);
     document.fonts?.ready.then(measure);

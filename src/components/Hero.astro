@@ -201,7 +201,12 @@ const words = ['NKDEMENKO'];
   /* ---------- Запуск ---------- */
   fitName();
   measureStick();
+  // На телефоне при прокрутке сворачивается панель браузера и приходит resize только по высоте —
+  // его пропускаем, иначе точка прилипания первого экрана прыгает прямо во время скролла
+  let lastW = innerWidth;
   addEventListener('resize', () => {
+    if (innerWidth === lastW && matchMedia('(pointer: coarse)').matches) return;
+    lastW = innerWidth;
     fitName();
     measureStick();
   });

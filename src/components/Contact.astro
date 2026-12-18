@@ -210,8 +210,12 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       row-gap: 32px;
     }
 
+    /* На телефоне линия дублирует нижнюю линию списка контактов — убираем её,
+       до «Блога» остаётся обычный отступ секции (row-gap + этот margin = --space-section) */
     .ct::after {
-      margin-top: var(--space-block);
+      height: 0;
+      margin: 0 0 calc(var(--space-section) - var(--space-block));
+      background: none;
     }
 
     .ct__row {

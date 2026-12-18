@@ -404,7 +404,7 @@ const soon = [
     }
 
     .soc__card--live {
-      height: 420px;
+      height: 340px;
     }
 
     .soc__card--soon {
@@ -433,9 +433,12 @@ const soon = [
       font-size: 20px;
     }
 
+    /* Телефон стоит ровно, по центру, верх экрана — сразу под строкой «Instagram ↗» */
     .ph {
       --w: 230px;
-      --y: 100%;
+      --x: 50%;
+      --y: calc(88px + var(--w) * 1.038);
+      --turn: none;
     }
   }
 </style>

@@ -294,6 +294,16 @@ const year = new Date().getFullYear();
 
   /* ---------- Телефон ---------- */
   @media (max-width: 899px) {
+    /* На телефоне имя целиком, без среза, и под ним обычный отступ */
+    .ftr {
+      padding-bottom: var(--space-block);
+    }
+
+    .ftr__mark :global(.wm) {
+      aspect-ratio: auto !important;
+      overflow: visible;
+    }
+
     .ftr__top {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--space-block);

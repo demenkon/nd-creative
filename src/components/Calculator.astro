@@ -263,6 +263,10 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
 
     // Выбор варианта: включает «Далее» и через мгновение сам переводит дальше.
     // click, а не change: повторное нажатие на уже выбранный вариант тоже ведёт дальше.
+    // Касание на телефоне доходит до radio через <label> как click с detail = 0 (как с клавиатуры),
+    // поэтому «нажали пальцем/мышью» определяем по недавнему pointerup.
+    let lastPointer = -1e9;
+    form.addEventListener('pointerup', () => (lastPointer = performance.now()));
     form.addEventListener('click', (e) => {
       const input = e.target as HTMLInputElement;
       if (input.type !== 'radio' || input.name === 'method') return;
@@ -270,8 +274,9 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
       if (from !== current) return;
       nextBtn.disabled = false;
       clearTimeout(advanceTimer);
-      // стрелки/пробел с клавиатуры (detail === 0) только выбирают — дальше по кнопке «Далее»
-      if ((e as MouseEvent).detail === 0) return;
+      // стрелки/пробел с клавиатуры только выбирают — дальше по кнопке «Далее»
+      const byPointer = (e as MouseEvent).detail > 0 || performance.now() - lastPointer < 600;
+      if (!byPointer) return;
       advanceTimer = window.setTimeout(() => current === from && show(from + 1), 380);
     });
 

@@ -180,20 +180,25 @@ const words = text.split(' ');
 
   /* ---------- Телефон ---------- */
   @media (max-width: 899px) {
+    /* отступы внутри — как у тёмной карточки «Результата» на телефоне */
+    .about__card {
+      padding: 40px var(--pad);
+    }
+
     .about__body {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--space-block);
+      margin-top: 40px;
     }
 
+    /* факты друг под другом, каждый на всю ширину — подпись в одну строку */
     .about__facts {
-      flex-direction: row;
-      gap: 20px;
       max-width: none;
     }
 
     .about__fact {
-      flex: 1;
-      padding-bottom: 0;
+      gap: 6px;
+      padding: 16px 0 20px;
     }
 
     .about__value {

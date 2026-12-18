@@ -96,6 +96,9 @@ const soon = [
     --surface: #eceae6;
     position: relative;
     z-index: 1;
+    /* наезжает на «Контакты» на 1px: на дробных координатах между двумя белыми секциями
+       проступала тонкая тёмная полоса фона */
+    margin-top: -1px;
     padding: 0 calc(var(--inset) + var(--pad)) var(--space-section);
     border-radius: 0 0 var(--radius) var(--radius);
     background: var(--paper);
@@ -132,7 +135,7 @@ const soon = [
     position: relative;
     display: flex;
     flex-direction: column;
-    height: clamp(380px, 34vw, 540px);
+    height: clamp(350px, 31vw, 500px);
     padding: clamp(20px, 2vw, 32px);
     border-radius: var(--radius);
     overflow: hidden;
@@ -204,13 +207,13 @@ const soon = [
   }
 
   /* --w — ширина корпуса; всё остальное от неё (пропорции iPhone 15 Pro: 70.6 × 146.6 мм).
-     Телефон наклонён на 18° вправо (обычный 2D-поворот — без искажений), низ уходит за край карточки:
+     Телефон наклонён на 14° вправо (обычный 2D-поворот — без искажений), низ уходит за край карточки:
      центр корпуса в точке (--x, --y) карточки. */
   .ph {
     --w: clamp(220px, 19.5vw, 320px);
     --x: 46%;
-    --y: 82%;
-    --turn: rotate(18deg);
+    --y: 100%;
+    --turn: rotate(14deg);
     position: absolute;
     left: var(--x);
     top: var(--y);
@@ -224,10 +227,10 @@ const soon = [
     background: linear-gradient(135deg, #8d8f92 0%, #3b3c3f 9%, #1d1e20 32%, #2a2b2e 68%, #4a4c4f 90%, #9a9c9f 100%);
     box-shadow:
       inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
-      /* тени повёрнуты на −18°, чтобы на экране падали вниз */
-      0.6px 1.9px 4px rgb(14 16 17 / 0.12),
-      7.4px 22.8px 40px -16px rgb(14 16 17 / 0.35),
-      18.5px 57px 90px -40px rgb(14 16 17 / 0.4);
+      /* тени повёрнуты на −14°, чтобы на экране падали вниз */
+      0.5px 1.9px 4px rgb(14 16 17 / 0.12),
+      5.8px 23.3px 40px -16px rgb(14 16 17 / 0.35),
+      14.5px 58.2px 90px -40px rgb(14 16 17 / 0.4);
     transform: var(--turn);
     transition: transform 600ms var(--ease-out);
   }
@@ -371,7 +374,7 @@ const soon = [
 
     /* телефон выезжает вдоль своей оси */
     .soc__card--live:hover .ph {
-      transform: translate(4.3px, -13.3px) var(--turn);
+      transform: translate(3.4px, -13.6px) var(--turn);
     }
 
     /* «Скоро»: тоже чернеет, но это не ссылка — значок слегка поднимается */
@@ -402,7 +405,7 @@ const soon = [
     }
 
     .soc__card--live {
-      height: 460px;
+      height: 420px;
     }
 
     .soc__card--soon {
@@ -433,6 +436,7 @@ const soon = [
 
     .ph {
       --w: 230px;
+      --y: 100%;
     }
   }
 </style>

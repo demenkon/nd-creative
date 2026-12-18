@@ -2,14 +2,14 @@
 /**
  * Секция «Блог / соцсети» на белом фоне — продолжение «Контактов» (под их линией).
  * Сверху: слева надзаголовок + заголовок, справа короткий текст.
- * Ниже карточки 50 / 25 / 25: Instagram (работает), Telegram-блог и YouTube-канал (скоро).
+ * Ниже четыре карточки по 25%: Instagram и Threads (работают), Telegram-блог и YouTube-канал (скоро).
  *
- * Карточки — светло-серые, как карточка калькулятора. Рабочая карточка при наведении
- * становится чёрной, круглая кнопка — белой, стрелка ↗ поворачивается вправо, телефон
- * внутри приподнимается. «Скоро» — без ссылки и без наведения, приглушённые.
+ * Карточки — светло-серые, как карточка калькулятора. При наведении любая становится чёрной.
+ * Рабочие: круглая кнопка белеет, стрелка ↗ поворачивается вправо, наклонённый телефон
+ * приподнимается. «Скоро» — не ссылки: значок чуть поднимается, пометка «Скоро» белеет.
  *
- * Телефон в карточке Instagram — схема профиля (фото, ник, сетка постов) без выдуманных
- * цифр; заменим настоящим скриншотом профиля.
+ * Экран телефона: если в src/assets лежит скриншот (instagram-feed / threads-feed .png/.jpg/.webp),
+ * показываем его; иначе — схема (фото, ник, полоски) без выдуманных цифр.
  */
 import { getImage } from 'astro:assets';
 
@@ -22,6 +22,18 @@ const soon = [
   { title: 'Telegram-блог', icon: ico('<path d="M41 8 5 22.5l12 4.5 4 13 7-8.5 10 7.5L41 8Z"/><path d="m17 27 24-19-17 24.5"/>') },
   { title: 'YouTube-канал', icon: ico('<rect x="5" y="11" width="38" height="26" rx="7"/><path d="m21 18.5 9 5.5-9 5.5v-11Z"/>') },
 ];
+
+// Скриншоты лент для экранов телефонов (необязательно)
+const feeds = import.meta.glob<{ default: ImageMetadata }>('../assets/{instagram,threads}-feed.{jpg,jpeg,png,webp}', { eager: true });
+const feed = async (name: string) => {
+  const hit = Object.entries(feeds).find(([k]) => k.includes(`/${name}-feed.`));
+  return hit ? await getImage({ src: hit[1].default, width: 560, format: 'webp' }) : null;
+};
+const igFeed = await feed('instagram');
+const thFeed = await feed('threads');
+
+// Знак Threads — упрощённая линейная «@»
+const threadsLogo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16.5 11.2c-.3-2.6-1.9-3.9-4.2-3.9-2.2 0-3.7 1.4-3.7 3.4 0 1.9 1.4 3.1 3.4 3.1 2.6 0 4.1-1.9 4.1-5"/><path d="M16.1 8.6c.6 5.1-.4 9-4.6 9-3.6 0-5.7-2.4-5.7-5.6S7.9 6.4 12 6.4"/></svg>`;
 
 const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/nikita.{jpg,jpeg,png,webp}', { eager: true });
 const photoSrc = Object.values(photos)[0]?.default;
@@ -52,6 +64,11 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
 
       <span class="soc__visual" aria-hidden="true">
         <span class="ph">
+          {igFeed ? (
+            <span class="ph__screen ph__screen--shot">
+              <img src={igFeed.src} width={igFeed.attributes.width} height={igFeed.attributes.height} alt="" loading="lazy" decoding="async" />
+            </span>
+          ) : (
           <span class="ph__screen">
             <span class="ph__island"></span>
             <span class="ph__user">nkdemenko</span>
@@ -64,6 +81,38 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
             <span class="ph__btns"><i></i><i></i></span>
             <span class="ph__posts">{tiles.map((c) => <i style={`background:${c}`} />)}</span>
           </span>
+          )}
+        </span>
+      </span>
+    </a>
+
+    <a class="soc__card soc__card--live" href="https://www.threads.com/@nkdemenko" target="_blank" rel="noopener">
+      <span class="soc__top">
+        <span class="soc__title">Threads</span>
+        <span class="soc__btn" set:html={arrow} />
+      </span>
+
+      <span class="soc__visual" aria-hidden="true">
+        <span class="ph">
+          {thFeed ? (
+            <span class="ph__screen ph__screen--shot">
+              <img src={thFeed.src} width={thFeed.attributes.width} height={thFeed.attributes.height} alt="" loading="lazy" decoding="async" />
+            </span>
+          ) : (
+            <span class="ph__screen">
+              <span class="ph__island"></span>
+              <span class="ph__logo" set:html={threadsLogo} />
+              {[3, 2, 3].map((n) => (
+                <span class="th">
+                  {avatar ? <img class="th__ava" src={avatar.src} width="28" height="28" alt="" loading="lazy" decoding="async" /> : <span class="th__ava" />}
+                  <span class="th__body">
+                    <span class="th__name">nkdemenko</span>
+                    {Array.from({ length: n }, () => <i />)}
+                  </span>
+                </span>
+              ))}
+            </span>
+          )}
         </span>
       </span>
     </a>
@@ -115,7 +164,7 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
   /* ---------- Карточки 50 / 25 / 25 ---------- */
   .soc__grid {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--card-gap);
   }
 
@@ -181,12 +230,14 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     pointer-events: none;
   }
 
+  /* Телефон наклонён в пространстве (как на референсе): смотрит влево, верх уходит назад */
   .ph {
-    --w: clamp(200px, 17vw, 264px);
+    --w: clamp(170px, 15vw, 250px);
+    --tilt: translateX(calc(var(--w) * 0.14)) perspective(1100px) rotateX(14deg) rotateY(-22deg) rotateZ(-9deg);
     display: block;
     width: var(--w);
-    height: calc(var(--w) * 1.62);
-    margin-bottom: calc(var(--w) * -0.2);
+    height: calc(var(--w) * 2.05);
+    margin-bottom: calc(var(--w) * -0.22);
     padding: calc(var(--w) * 0.035);
     border-radius: calc(var(--w) * 0.16);
     background: #121314;
@@ -194,8 +245,74 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     box-shadow:
       0 0 0 1px rgb(255 255 255 / 0.12),
       0 30px 60px -20px rgb(14 16 17 / 0.35);
-    transform: translateY(0) rotate(0deg);
+    transform: translateY(0) var(--tilt);
+    transform-origin: 50% 100%;
     transition: transform 600ms var(--ease-out);
+  }
+
+  /* Скриншот ленты вместо схемы */
+  .ph__screen--shot {
+    padding: 0;
+    background: #fff;
+  }
+
+  .ph__screen--shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  /* Схема Threads: знак сверху, посты с фото и полосками */
+  .ph__logo {
+    align-self: center;
+    width: calc(var(--w) * 0.1);
+    margin-top: calc(var(--w) * -0.03);
+  }
+
+  .ph__logo :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .th {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: calc(var(--w) * 0.04);
+    padding-bottom: calc(var(--w) * 0.05);
+    border-bottom: 1px solid #ecebe8;
+  }
+
+  .th__ava {
+    width: calc(var(--w) * 0.12);
+    height: calc(var(--w) * 0.12);
+    border-radius: 50%;
+    background: #d9d8d4;
+    object-fit: cover;
+  }
+
+  .th__body {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--w) * 0.022);
+  }
+
+  .th__name {
+    font-size: calc(var(--w) * 0.05);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .th__body i {
+    display: block;
+    height: calc(var(--w) * 0.028);
+    border-radius: 99px;
+    background: #e6e5e1;
+  }
+
+  .th__body i:last-child {
+    width: 62%;
   }
 
   .ph__screen {
@@ -318,6 +435,7 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     padding: 6px 12px;
     border: 1px solid rgb(14 16 17 / 0.16);
     border-radius: 999px;
+    transition: border-color 350ms ease;
   }
 
   .soc__icon {
@@ -325,6 +443,9 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     place-items: center;
     flex: 1;
     opacity: 0.35;
+    transition:
+      opacity 350ms ease,
+      transform 600ms var(--ease-out);
   }
 
   .soc__icon :global(svg) {
@@ -339,9 +460,19 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .soc__card--live:hover {
+    .soc__card:hover {
       background: var(--ink);
       color: var(--paper);
+    }
+
+    /* «Скоро»: тоже чернеет, но это не ссылка — значок слегка поднимается */
+    .soc__card--soon:hover .soc__soon {
+      border-color: rgb(255 255 255 / 0.3);
+    }
+
+    .soc__card--soon:hover .soc__icon {
+      opacity: 0.6;
+      transform: translateY(-8px);
     }
 
     .soc__card--live:hover .soc__btn {
@@ -353,9 +484,9 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
       transform: rotate(45deg);
     }
 
-    /* телефон выезжает вверх и чуть поворачивается — «берёшь в руку» */
+    /* телефон выезжает вверх, наклон сохраняется */
     .soc__card--live:hover .ph {
-      transform: translateY(-18px) rotate(-3deg);
+      transform: translateY(-18px) var(--tilt);
     }
   }
 
@@ -402,7 +533,7 @@ const tiles = ['#0e1011', '#d9d8d4', '#b9b7b2', '#eceae6', '#0e1011', '#c9c7c2',
     }
 
     .ph {
-      --w: 210px;
+      --w: 190px;
     }
   }
 </style>

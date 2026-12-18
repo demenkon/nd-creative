@@ -158,14 +158,28 @@ const words = ['NKDEMENKO'];
     if (!hero) return;
     stickStart = Math.max(0, hero.offsetHeight - innerHeight);
     hero.style.top = `${-stickStart}px`;
+    hero.style.setProperty('--fx-start', `${stickStart}px`); // начало эффекта для CSS-версии на телефоне
   }
 
+  /* На телефоне эффект, который двигают из JS, отстаёт от пальца на кадр — текст дёргается.
+     Поэтому там уменьшение и затемнение ведёт сам браузер (CSS animation-timeline: scroll(),
+     считается вместе с прокруткой). Где браузер так не умеет — на телефоне только затемнение. */
+  const phone = matchMedia('(max-width: 899px)');
+  const cssFx = CSS.supports?.('animation-timeline: scroll()') ?? false;
+
   function scrollFx() {
-    if (!card || !nameEl || reduced) return;
+    if (!hero || !card || !nameEl || reduced) return;
     let ticking = false;
     const update = () => {
       ticking = false;
       const p = Math.min(1, Math.max(0, (scrollY - stickStart) / innerHeight));
+      if (phone.matches) {
+        card.style.transform = '';
+        nameEl.style.transform = '';
+        if (cssFx) hero.style.removeProperty('--dim');
+        else hero.style.setProperty('--dim', String(p * 0.6));
+        return;
+      }
       card.style.transform = `scale(${1 - p * 0.08})`;
       hero!.style.setProperty('--dim', String(p * 0.6));
       nameEl.style.transform = `translateY(${-p * 12}%)`;
@@ -180,6 +194,7 @@ const words = ['NKDEMENKO'];
       },
       { passive: true },
     );
+    phone.addEventListener('change', update);
     update();
   }
 
@@ -524,6 +539,52 @@ const words = ['NKDEMENKO'];
       margin: 0;
       min-height: 100svh;
       padding: 0 calc(var(--inset) + var(--pad));
+    }
+  }
+
+  /* Телефон: уменьшение и затемнение при наезде второй секции ведёт браузер вместе с прокруткой
+     (плавно, без отставания). Диапазон: от момента прилипания (--fx-start из скрипта) + один экран. */
+  @supports (animation-timeline: scroll()) {
+    @media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+      .hero__card,
+      .hero__name,
+      .hero::after {
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: var(--fx-start, 0px) calc(var(--fx-start, 0px) + 100vh);
+      }
+
+      .hero__card {
+        animation-name: hero-away;
+      }
+
+      .hero__name {
+        animation-name: hero-name-away;
+      }
+
+      .hero::after {
+        animation-name: hero-dim;
+      }
+    }
+  }
+
+  @keyframes hero-away {
+    to {
+      transform: scale(0.92);
+    }
+  }
+
+  @keyframes hero-name-away {
+    to {
+      transform: translateY(-12%);
+    }
+  }
+
+  @keyframes hero-dim {
+    to {
+      opacity: 0.6;
     }
   }
 

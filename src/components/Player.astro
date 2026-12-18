@@ -151,23 +151,32 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     const wrap = document.querySelector<HTMLElement>('[data-player]');
     const work = document.querySelector<HTMLElement>('#work');
     const phone = matchMedia('(max-width: 899px)');
-    // Внизу страницы плеер поднимается над NKDEMENKO в футере, чтобы не закрывать буквы
+    // Внизу страницы плеер один раз плавно поднимается и стоит на месте над NKDEMENKO в футере
+    // (а не едет вслед за прокруткой — так он дёргался на телефоне). Подъём считаем для
+    // самого низа страницы: тогда имя ниже плеера на GAP.
     const mark = document.querySelector<HTMLElement>('.ftr__mark');
-    const GAP = 16;
+    const GAP = 24;
     if (wrap && work) {
       let ticking = false;
-      let lift = 0;
+      let lifted = false;
+      let liftPx = 0;
       const update = () => {
         ticking = false;
         const hide = phone.matches && work.getBoundingClientRect().top > innerHeight * 0.75;
         wrap.toggleAttribute('data-away', hide);
         if (mark) {
-          const markTop = mark.getBoundingClientRect().top;
-          const bottom = wrap.getBoundingClientRect().bottom + lift; // низ плеера без подъёма
-          const next = markTop < innerHeight ? Math.max(0, Math.round(bottom - (markTop - GAP))) : 0;
-          if (next !== lift) {
-            lift = next;
-            wrap.style.translate = lift ? `0 ${-lift}px` : '';
+          const markRect = mark.getBoundingClientRect();
+          const doc = document.documentElement;
+          // где будет верх имени, когда долистаем до конца
+          const finalTop = markRect.top - (doc.scrollHeight - innerHeight - scrollY);
+          const base = innerHeight - parseFloat(getComputedStyle(wrap).bottom); // низ плеера без подъёма
+          const need = Math.max(0, Math.round(base - (finalTop - GAP)));
+          // поднимаем заранее, когда имя подошло к плееру ближе чем на 160px
+          const on = need > 0 && markRect.top - GAP < base + 160;
+          if (on !== lifted || (on && Math.abs(need - liftPx) > 1)) {
+            lifted = on;
+            liftPx = on ? need : 0;
+            wrap.style.translate = on ? `0 ${-liftPx}px` : '';
           }
         }
       };
@@ -195,6 +204,7 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     transition:
       opacity 300ms ease,
       transform 500ms var(--ease-out),
+      translate 500ms var(--ease-out),
       visibility 0s linear 0s;
   }
 

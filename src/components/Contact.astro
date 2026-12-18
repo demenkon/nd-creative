@@ -73,8 +73,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     content: '';
     grid-column: 1 / -1;
     height: 1px;
-    /* над линией — обычный отступ сетки, под ней — такой же до «Соцсетей»: читается как одна секция */
-    margin: 0 0 var(--space-block);
+    margin: calc(var(--space-section) - var(--space-block)) 0 var(--space-section);
     background: rgb(14 16 17 / 0.12);
   }
 
@@ -209,6 +208,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         'bottom'
         'list';
       row-gap: 32px;
+    }
+
+    .ct::after {
+      margin-top: var(--space-block);
     }
 
     .ct__row {

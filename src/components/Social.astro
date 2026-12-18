@@ -132,7 +132,7 @@ const soon = [
     position: relative;
     display: flex;
     flex-direction: column;
-    height: clamp(320px, 27vw, 430px);
+    height: clamp(380px, 34vw, 540px);
     padding: clamp(20px, 2vw, 32px);
     border-radius: var(--radius);
     overflow: hidden;
@@ -204,13 +204,13 @@ const soon = [
   }
 
   /* --w — ширина корпуса; всё остальное от неё (пропорции iPhone 15 Pro: 70.6 × 146.6 мм).
-     Телефон повёрнут на 45° вправо (обычный 2D-поворот — без искажений) и выходит за край карточки:
-     центр корпуса в точке (--x, --y) карточки, верх с профилем смотрит в правый верхний угол. */
+     Телефон наклонён на 18° вправо (обычный 2D-поворот — без искажений), низ уходит за край карточки:
+     центр корпуса в точке (--x, --y) карточки. */
   .ph {
     --w: clamp(220px, 19.5vw, 320px);
-    --x: 31%;
-    --y: 94%;
-    --turn: rotate(45deg);
+    --x: 46%;
+    --y: 82%;
+    --turn: rotate(18deg);
     position: absolute;
     left: var(--x);
     top: var(--y);
@@ -224,10 +224,10 @@ const soon = [
     background: linear-gradient(135deg, #8d8f92 0%, #3b3c3f 9%, #1d1e20 32%, #2a2b2e 68%, #4a4c4f 90%, #9a9c9f 100%);
     box-shadow:
       inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
-      /* тени повёрнуты на −45°, чтобы на экране падали вниз */
-      1.4px 1.4px 4px rgb(14 16 17 / 0.12),
-      17px 17px 40px -16px rgb(14 16 17 / 0.35),
-      42px 42px 90px -40px rgb(14 16 17 / 0.4);
+      /* тени повёрнуты на −18°, чтобы на экране падали вниз */
+      0.6px 1.9px 4px rgb(14 16 17 / 0.12),
+      7.4px 22.8px 40px -16px rgb(14 16 17 / 0.35),
+      18.5px 57px 90px -40px rgb(14 16 17 / 0.4);
     transform: var(--turn);
     transition: transform 600ms var(--ease-out);
   }
@@ -369,9 +369,9 @@ const soon = [
       transform: rotate(45deg);
     }
 
-    /* телефон выезжает вдоль своей оси — к правому верхнему углу */
+    /* телефон выезжает вдоль своей оси */
     .soc__card--live:hover .ph {
-      transform: translate(10px, -10px) var(--turn);
+      transform: translate(4.3px, -13.3px) var(--turn);
     }
 
     /* «Скоро»: тоже чернеет, но это не ссылка — значок слегка поднимается */
@@ -402,7 +402,7 @@ const soon = [
     }
 
     .soc__card--live {
-      height: 400px;
+      height: 460px;
     }
 
     .soc__card--soon {

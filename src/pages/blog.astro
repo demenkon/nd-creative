@@ -1,13 +1,13 @@
 ---
 /**
  * Блог — карусели из Instagram, собранные в одном месте (данные: src/data/blog.ts).
- * Светлая страница. Сверху 50/50: слева подпись и заголовок, справа короткий текст (начинается
- * ровно по третьей колонке сетки); ниже фильтр по рубрикам (чипы, как в калькуляторе, с числом постов).
+ * Светлая страница. Сверху 50/50: слева подпись и заголовок, справа короткий текст, прижатый к правому краю
+ * (внутри выровнен по левому); ниже фильтр по рубрикам (чипы, как в калькуляторе, с числом постов).
  * Сетка — только обложки 4:5 (первый слайд карусели) со значком карусели в углу.
  * Наведение (или фокус с клавиатуры): обложка затемняется и чуть приближается, снизу проявляются
- * рубрика, заголовок и «Открыть в Instagram» с кругом-стрелкой. На телефоне — только обложки, нажатие сразу ведёт в пост.
+ * рубрика, заголовок и «Открыть в Instagram» (белая кнопка, чёрный круг-стрелка). На телефоне — только обложки, нажатие сразу ведёт в пост.
  * Фильтр работает без перезагрузки; выбранная рубрика попадает в адрес (?r=raboty) — ссылкой можно поделиться.
- * Внизу только футер: секция блога прилипает низом к окну, чёрный футер наезжает на неё (скрипт в Footer).
+ * Под сеткой — кнопка «Больше в Instagram», дальше только футер: секция блога прилипает низом к окну, чёрный футер наезжает на неё (скрипт в Footer).
  */
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -17,6 +17,7 @@ import MegaMenu from '../components/MegaMenu.astro';
 import Cursor from '../components/Cursor.astro';
 import Footer from '../components/Footer.astro';
 import { posts, rubrics, postUrl } from '../data/blog';
+import { socials } from '../data/site';
 
 const covers = import.meta.glob<{ default: ImageMetadata }>('../assets/blog/*.jpg', { eager: true });
 const cover = (code: string) => {
@@ -27,6 +28,7 @@ const cover = (code: string) => {
 
 const label = Object.fromEntries(rubrics.map((r) => [r.id, r.label])) as Record<string, string>;
 const count = (id: string) => posts.filter((p) => p.rubric === id).length;
+const instagram = socials.find((s) => s.label === 'Instagram')!.href;
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 // значок карусели: два наложенных квадрата
@@ -89,9 +91,9 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
                 <span class="bl__info">
                   <span class="bl__cat">{label[p.rubric]}</span>
                   <span class="bl__name">{p.title}</span>
-                  <span class="bl__open">
+                  <span class="bl__open pill pill--light">
                     Открыть в Instagram
-                    <span class="bl__go" set:html={arrow} />
+                    <span class="pill__icon" set:html={arrow} />
                   </span>
                 </span>
               </a>
@@ -101,6 +103,13 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
       </ul>
 
       <p class="bl__empty" data-bl-empty hidden>В этой рубрике пока пусто.</p>
+
+      <div class="bl__more">
+        <a class="pill pill--dark pill--lg" href={instagram} target="_blank" rel="noopener">
+          Больше в Instagram
+          <span class="pill__icon" set:html={arrow} />
+        </a>
+      </div>
     </section>
 
     <Footer />
@@ -191,8 +200,10 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     text-wrap: balance;
   }
 
+  /* Текст прижат к правому краю, внутри выровнен по левому */
   .bl__lead {
     grid-area: lead;
+    justify-self: end;
     max-width: 30em;
     margin: 0;
     font-size: var(--fs-lead);
@@ -373,30 +384,9 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     text-wrap: balance;
   }
 
+  /* Акцентная кнопка: белая, круг со стрелкой — чёрный (общий .pill--light) */
   .bl__open {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
     margin-top: clamp(16px, 1.6vw, 26px);
-    font-size: 15px;
-    font-weight: 500;
-  }
-
-  .bl__go {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--paper);
-    color: var(--ink);
-    transform: scale(0.6) rotate(-45deg);
-    transition: transform 400ms var(--ease-out);
-  }
-
-  .bl__go :global(svg) {
-    width: 14px;
-    height: 14px;
   }
 
   /* Показ: наведение мышью или фокус с клавиатуры. Появление волной, уход — сразу и вместе */
@@ -411,10 +401,6 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
 
   .bl__card:focus-visible .bl__info > * {
     opacity: 1;
-    transform: none;
-  }
-
-  .bl__card:focus-visible .bl__go {
     transform: none;
   }
 
@@ -443,9 +429,10 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
       transition-delay: 80ms;
     }
 
-    .bl__card:hover .bl__go {
-      transform: none;
-      transition-delay: 80ms;
+    /* наведение на саму кнопку — как у всех кнопок-ссылок: сжимается, стрелка поворачивается */
+    .bl__card:hover .bl__open:hover {
+      transform: scale(0.97);
+      transition-delay: 0ms;
     }
   }
 
@@ -454,14 +441,20 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     color: var(--ink-muted);
   }
 
+  /* Кнопка под сеткой — мягкий переход к футеру */
+  .bl__more {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-block);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .bl__item.is-in {
       animation: none;
     }
 
     .bl__card :global(.bl__img),
-    .bl__info > *,
-    .bl__go {
+    .bl__info > * {
       transform: none !important;
     }
   }
@@ -504,6 +497,10 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     .bl__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
+    }
+
+    .bl__more .pill {
+      width: 100%;
     }
 
     .bl__mark {

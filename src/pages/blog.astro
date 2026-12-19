@@ -1,11 +1,11 @@
 ---
 /**
  * Блог — карусели из Instagram, собранные в одном месте (данные: src/data/blog.ts).
- * Светлая страница. Сверху 50/50: слева подпись и заголовок, справа короткий текст, прижатый к правому краю
- * (внутри выровнен по левому); ниже фильтр по рубрикам (чипы, как в калькуляторе, с числом постов).
+ * Светлая страница. Шапка как у секций на главной: слева подпись и заголовок (в одну строку),
+ * справа текст в колонке --col-side у правого края, всё по верху; ниже фильтр по рубрикам (чипы, как в калькуляторе, с числом постов).
  * Сетка — только обложки 4:5 (первый слайд карусели) со значком карусели в углу.
  * Наведение (или фокус с клавиатуры): обложка затемняется и чуть приближается, снизу проявляются
- * рубрика, заголовок и «Открыть в Instagram» (белая кнопка, чёрный круг-стрелка). На телефоне — только обложки, нажатие сразу ведёт в пост.
+ * заголовок поста и «Открыть в Instagram» (белая кнопка, чёрный круг-стрелка). На телефоне — только обложки, нажатие сразу ведёт в пост.
  * Фильтр работает без перезагрузки; выбранная рубрика попадает в адрес (?r=raboty) — ссылкой можно поделиться.
  * Под сеткой — кнопка «Больше в Instagram», дальше только футер: секция блога прилипает низом к окну, чёрный футер наезжает на неё (скрипт в Footer).
  */
@@ -26,7 +26,6 @@ const cover = (code: string) => {
   return m.default;
 };
 
-const label = Object.fromEntries(rubrics.map((r) => [r.id, r.label])) as Record<string, string>;
 const count = (id: string) => posts.filter((p) => p.rubric === id).length;
 const instagram = socials.find((s) => s.label === 'Instagram')!.href;
 
@@ -48,8 +47,8 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     <section class="bl" aria-labelledby="bl-title" data-end>
       <div class="bl__head">
         <div class="bl__intro">
-          <p class="kicker">Блог</p>
-          <h1 class="bl__title" id="bl-title">Заметки дизайнера</h1>
+          <p class="kicker">Блог Никиты Деменко</p>
+          <h1 class="bl__title h2" id="bl-title">Делюсь опытом и мыслями</h1>
         </div>
         <p class="bl__lead">
           Карусели, которые я публикую в Instagram, — в одном месте: мои работы, советы для бизнеса, мысли об ИИ
@@ -89,7 +88,6 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
                 <span class="bl__shade" aria-hidden="true" />
                 <span class="bl__mark" set:html={stack} />
                 <span class="bl__info">
-                  <span class="bl__cat">{label[p.rubric]}</span>
                   <span class="bl__name">{p.title}</span>
                   <span class="bl__open pill pill--light">
                     Открыть в Instagram
@@ -175,40 +173,36 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     color: var(--ink);
   }
 
-  /* Сверху 50/50: слева подпись + заголовок, справа текст — с той же линии, что третья колонка сетки */
+  /* Шапка — как у секций на главной («Работы», «Проекты», Probiotiv): слева .kicker + .h2,
+     справа текст в колонке --col-side у правого края, всё выровнено по верху */
   .bl__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
     grid-template-areas:
       'intro lead'
       'filter filter';
-    column-gap: var(--gap-x);
+    column-gap: var(--col-gap);
     row-gap: clamp(28px, 3vw, 48px);
-    align-items: end;
+    align-items: start;
   }
 
   .bl__intro {
     grid-area: intro;
   }
 
+  /* заголовок в одну строку */
   .bl__title {
-    margin: 0;
-    font-size: var(--fs-h1);
-    font-weight: 500;
-    line-height: 0.9;
-    letter-spacing: -0.045em;
-    text-wrap: balance;
+    white-space: nowrap;
   }
 
-  /* Текст прижат к правому краю, внутри выровнен по левому */
   .bl__lead {
     grid-area: lead;
-    justify-self: end;
-    max-width: 30em;
     margin: 0;
+    padding-top: 0.6em;
     font-size: var(--fs-lead);
-    line-height: 1.5;
-    color: var(--ink-muted);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
   }
 
   /* ---------- Фильтр: чипы как в калькуляторе ---------- */
@@ -352,7 +346,7 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     height: 18px;
   }
 
-  /* Текст при наведении: рубрика, заголовок, «Открыть в Instagram» */
+  /* Текст при наведении: заголовок поста и «Открыть в Instagram» */
   .bl__info {
     position: absolute;
     inset: auto 0 0;
@@ -370,18 +364,13 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
       transform 400ms var(--ease-out);
   }
 
-  .bl__cat {
-    font-size: var(--fs-label);
-    color: rgb(255 255 255 / 0.7);
-  }
-
+  /* заголовок на всю ширину карточки — справа тот же отступ, что слева */
   .bl__name {
-    margin-top: 8px;
     font-size: clamp(18px, 1.5vw, 26px);
     font-weight: 500;
     line-height: 1.15;
     letter-spacing: -0.025em;
-    text-wrap: balance;
+    text-wrap: pretty;
   }
 
   /* Акцентная кнопка: белая, круг со стрелкой — чёрный (общий .pill--light) */
@@ -421,12 +410,8 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
         transform 500ms var(--ease-out);
     }
 
-    .bl__card:hover .bl__name {
-      transition-delay: 40ms;
-    }
-
     .bl__card:hover .bl__open {
-      transition-delay: 80ms;
+      transition-delay: 50ms;
     }
 
     /* наведение на саму кнопку — как у всех кнопок-ссылок: сжимается, стрелка поворачивается */
@@ -466,6 +451,19 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
     }
   }
 
+  /* Узкий ноутбук/планшет: заголовок в одну строку не влезает рядом с колонкой 420px —
+     левой колонке отдаём ширину заголовка, текст справа сужается, но остаётся у правого края */
+  @media (min-width: 900px) and (max-width: 1099px) {
+    .bl__head {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    .bl__lead {
+      justify-self: end;
+      max-width: 420px;
+    }
+  }
+
   @media (max-width: 899px) {
     .bl {
       padding: calc(var(--inset) + 8px + 60px + 40px) calc(var(--inset) + var(--pad)) var(--space-section);
@@ -478,6 +476,14 @@ const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="
         'lead'
         'filter';
       row-gap: 24px;
+    }
+
+    .bl__title {
+      white-space: normal;
+    }
+
+    .bl__lead {
+      padding-top: 0;
     }
 
     .bl__filter {

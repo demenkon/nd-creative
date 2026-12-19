@@ -150,6 +150,8 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
      у футера поднимается над NKDEMENKO. */
   {
     const wrap = document.querySelector<HTMLElement>('[data-player]');
+    // первый экран есть только на главной; на других страницах (блог, контакты) плеер на телефоне
+    // прячется только у футера
     const work = document.querySelector<HTMLElement>('#work');
     const phone = matchMedia('(max-width: 899px)');
     // Внизу страницы плеер один раз плавно поднимается и стоит на месте над NKDEMENKO в футере
@@ -160,13 +162,13 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
     // Телефон: у футера плеер не поднимается (там это выглядело как прыжки), а плавно прячется,
     // как на первом экране, и так же плавно возвращается при прокрутке вверх
     const footer = document.querySelector<HTMLElement>('[data-footer]');
-    if (wrap && work) {
+    if (wrap) {
       let ticking = false;
       let lifted = false;
       let liftPx = 0;
       const update = () => {
         ticking = false;
-        const atHero = work.getBoundingClientRect().top > innerHeight * 0.75;
+        const atHero = !!work && work.getBoundingClientRect().top > innerHeight * 0.75;
         const atFooter = !!footer && footer.getBoundingClientRect().top < innerHeight * 0.85;
         wrap.toggleAttribute('data-away', phone.matches && (atHero || atFooter));
         if (phone.matches) {

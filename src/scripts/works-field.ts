@@ -1,9 +1,10 @@
 /**
- * Бесконечное поле работ (страница «Работы»): одинаковые карточки 16:9, поле повторяется во все
- * стороны. Тянуть мышью / пальцем, листать колесом или тачпадом (по обеим осям), стрелками
- * клавиатуры; после броска поле едет по инерции, в покое медленно дрейфует.
- * Пока поле движется, картинка выгибается, как линза («глобус»), и по краям чуть расслаивается
- * по цветам; в покое — плоская.
+ * Бесконечное поле работ (страница «Работы»): одинаковые карточки 3:2 (размер — как центральная
+ * карточка у reframehk.com: ~48% ширины экрана), ровная сетка, поле повторяется во все стороны.
+ * Тянуть мышью / пальцем, листать колесом или тачпадом (по обеим осям), стрелками клавиатуры;
+ * после броска поле едет по инерции. Без действий поле стоит на месте.
+ * Пока поле движется — «рыбий глаз»: центр увеличивается, края сжимаются и выгибаются, как глобус,
+ * размываются и расслаиваются по цветам. Чем быстрее, тем сильнее; в покое — плоско и чётко.
  *
  * Всё рисует один фрагментный шейдер на весь экран: для каждого пикселя считаем, в какую
  * карточку он попадает (сетка с периодом), и рисуем скруглённый прямоугольник. Ни three.js,
@@ -12,7 +13,7 @@
  */
 
 export type FieldOptions = {
-  /** Колонок и рядов до повтора поля (колонок — чётное число: соседние колонки сдвинуты на полкарточки) */
+  /** Колонок и рядов до повтора поля */
   period?: [number, number];
 };
 
@@ -33,6 +34,8 @@ uniform vec2 uTile;     // карточка
 uniform float uRadius;
 uniform vec2 uPeriod;
 uniform float uBend;    // сила изгиба (0 — плоско)
+uniform float uZoom;    // увеличение центра на ходу (0 — без увеличения)
+uniform float uBlur;    // размытие у краёв на ходу, CSS px
 uniform vec2 uSplit;    // сдвиг каналов RGB у краёв, CSS px
 uniform float uIntro;   // появление: карточки проявляются от центра к краям
 uniform vec2 uHover;    // колонка/ряд карточки под курсором
@@ -43,15 +46,13 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 
 vec3 field(vec2 s, float aa, float halfDiag) {
   vec2 w = s + uCam;
-  float col = floor(w.x / uCell.x);
-  float yOff = mod(col, 2.0) * 0.5 * uCell.y;          // соседние колонки сдвинуты на полкарточки
-  vec2 local = vec2(w.x - col * uCell.x, w.y + yOff);
-  float row = floor(local.y / uCell.y);
-  local.y -= row * uCell.y;
-  vec2 p = local - uCell * 0.5;                         // от центра ячейки
+  vec2 cell = floor(w / uCell);
+  float col = cell.x;
+  float row = cell.y;
+  vec2 p = w - cell * uCell - uCell * 0.5;              // от центра ячейки
 
   // появление: от центра экрана к краям, карточка чуть растёт и проявляется
-  vec2 centre = vec2(col * uCell.x, row * uCell.y - yOff) + uCell * 0.5 - uCam;
+  vec2 centre = cell * uCell + uCell * 0.5 - uCam;
   float k = clamp((uIntro - length(centre) / halfDiag) / 0.45, 0.0, 1.0);
   k = 1.0 - pow(1.0 - k, 3.0);
   vec2 tile = uTile * (0.94 + 0.06 * k);
@@ -83,8 +84,10 @@ void main() {
   float halfDiag = 0.5 * length(css);
   vec2 n = s / halfDiag;
   float r2 = dot(n, n);
-  vec2 sb = s * (1.0 + uBend * r2);                     // линза: центр крупнее, края сжаты
-  float aa = (0.75 / uDpr) * (1.0 + 3.0 * uBend * r2);
+  // рыбий глаз: центр увеличен (1 - zoom), к краям поле сжимается и выгибается (1 + bend·r²)
+  vec2 sb = s * (1.0 - uZoom) * (1.0 + uBend * r2);
+  // размытие: края карточек мягче к углам экрана
+  float aa = (0.75 / uDpr) * (1.0 + 3.0 * uBend * r2) + uBlur * r2;
   vec2 sp = uSplit * r2;
   vec3 col;
   col.r = field(sb + sp, aa, halfDiag).r;
@@ -98,11 +101,14 @@ const CONFIG = {
   friction: 0.925, // доля скорости, которая остаётся за кадр (60 к/с) после броска
   wheel: 7, // единица колеса → px/с
   keySpeed: 1500, // px/с — максимум со стрелок
-  drift: 22, // px/с — дрейф в покое
-  idleDelay: 1.8, // с без действий до начала дрейфа
-  bendMax: 0.22, // максимальный изгиб
-  bendSpeed: 3200, // px/с, при которой изгиб максимальный
-  splitMax: 7, // px — расслоение цветов у краёв на полной скорости
+  bendMax: 0.34, // максимальный изгиб краёв
+  zoomMax: 0.09, // увеличение центра на полной скорости (0.09 → ×1.1)
+  blurMax: 9, // px — размытие в углах на полной скорости
+  bendSpeed: 2400, // px/с, при которой эффект максимальный
+  splitMax: 10, // px — расслоение цветов у краёв на полной скорости
+  tileFill: 0.48, // ширина карточки от ширины экрана (как центральная у reframehk.com)
+  tileFillPhone: 0.86, // телефон: карточка почти на ширину, соседи выглядывают
+  ratio: 3 / 2, // ширина : высота
   introDur: 1.2, // с — появление карточек
 };
 
@@ -139,7 +145,7 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
   const u = (name: string) => gl.getUniformLocation(prog, name);
   const U = {
     res: u('uRes'), dpr: u('uDpr'), cam: u('uCam'), cell: u('uCell'), tile: u('uTile'), radius: u('uRadius'),
-    period: u('uPeriod'), bend: u('uBend'), split: u('uSplit'), intro: u('uIntro'), hover: u('uHover'),
+    period: u('uPeriod'), bend: u('uBend'), zoom: u('uZoom'), blur: u('uBlur'), split: u('uSplit'), intro: u('uIntro'), hover: u('uHover'),
     hoverAmt: u('uHoverAmt'), bg: u('uBg'),
   };
 
@@ -157,13 +163,18 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    tileW = Math.min(560, Math.max(280, W * 0.3)); // как clamp(280px, 30vw, 560px)
-    if (W < 600) tileW = W * 0.78; // телефон: карточка почти на ширину, соседи выглядывают
-    tileH = (tileW * 9) / 16;
+    tileW = W * (W < 600 ? CONFIG.tileFillPhone : CONFIG.tileFill);
+    tileH = tileW / CONFIG.ratio;
     // токены приходят через CSS холста: column-gap = --card-gap, scroll-margin-top = --radius (уже в px)
     const gap = parseFloat(cs.columnGap) || 20;
+    const prevW = cellW, prevH = cellH;
     cellW = tileW + gap;
     cellH = tileH + gap;
+    // окно поменяло размер — камера остаётся на той же карточке (позиция в долях ячейки)
+    if (prevW && prevH) {
+      camX *= cellW / prevW;
+      camY *= cellH / prevH;
+    }
     const radius = parseFloat(cs.scrollMarginTop) || 20;
     gl.uniform2f(U.res, canvas.width, canvas.height);
     gl.uniform1f(U.dpr, dpr);
@@ -178,16 +189,13 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
   // камера: в центре экрана — центр карточки
   let camX = 0, camY = 0;
   let vx = 0, vy = 0;
-  let bend = 0, splitX = 0, splitY = 0;
+  let bend = 0, zoom = 0, blur = 0, splitX = 0, splitY = 0;
   let intro = reduced ? 9 : 0;
   let dirty = true;
-  let lastInput = performance.now();
-  let driftK = 0;
 
   /* ---------- Ввод ---------- */
   let dragging = false, pid = -1, px = 0, py = 0, pt = 0, dvx = 0, dvy = 0, moved = 0;
   const touched = () => {
-    lastInput = performance.now();
     canvas.dispatchEvent(new CustomEvent('field:input', { bubbles: true }));
   };
 
@@ -281,12 +289,11 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
     const sx = pointerX - W / 2, sy = pointerY - H / 2;
     const halfDiag = 0.5 * Math.hypot(W, H);
     const r2 = (sx * sx + sy * sy) / (halfDiag * halfDiag);
-    const wx = sx * (1 + bend * r2) + camX, wy = sy * (1 + bend * r2) + camY;
+    const m = (1 - zoom) * (1 + bend * r2);
+    const wx = sx * m + camX, wy = sy * m + camY;
     const col = Math.floor(wx / cellW);
-    const yOff = (((col % 2) + 2) % 2) * 0.5 * cellH;
-    const ly = wy + yOff;
-    const row = Math.floor(ly / cellH);
-    const lx = wx - col * cellW - cellW / 2, lyy = ly - row * cellH - cellH / 2;
+    const row = Math.floor(wy / cellH);
+    const lx = wx - col * cellW - cellW / 2, lyy = wy - row * cellH - cellH / 2;
     const inside = Math.abs(lx) < tileW / 2 && Math.abs(lyy) < tileH / 2;
     return inside ? [col, row] : [1e5, 1e5];
   };
@@ -323,13 +330,6 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
         if (Math.abs(vx) < 0.5) vx = 0;
         if (Math.abs(vy) < 0.5) vy = 0;
       }
-      // дрейф в покое
-      const idle = (now - lastInput) / 1000 > CONFIG.idleDelay && !reduced;
-      driftK += ((idle ? 1 : 0) - driftK) * Math.min(1, dt * 1.5);
-      if (driftK > 0.001) {
-        camX += CONFIG.drift * 0.6 * driftK * dt;
-        camY += CONFIG.drift * 0.8 * driftK * dt;
-      }
       if (camX !== prevX || camY !== prevY) dirty = true;
     }
 
@@ -337,9 +337,10 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
     const sx = dragging ? dvx : vx, sy = dragging ? dvy : vy;
     const speed = Math.hypot(sx, sy);
     const amt = reduced ? 0 : Math.min(1, speed / CONFIG.bendSpeed);
-    const tb = CONFIG.bendMax * amt;
     const kb = Math.min(1, dt * 8);
-    bend += (tb - bend) * kb;
+    bend += (CONFIG.bendMax * amt - bend) * kb;
+    zoom += (CONFIG.zoomMax * amt - zoom) * kb;
+    blur += (CONFIG.blurMax * amt - blur) * kb;
     const sxN = speed ? -sx / speed : 0, syN = speed ? -sy / speed : 0;
     splitX += (sxN * CONFIG.splitMax * amt - splitX) * kb;
     splitY += (syN * CONFIG.splitMax * amt - splitY) * kb;
@@ -349,7 +350,7 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
       dvx *= f;
       dvy *= f;
     }
-    if (bend > 0.0005 || Math.abs(splitX) + Math.abs(splitY) > 0.01) dirty = true;
+    if (bend > 0.0005 || zoom > 0.0005 || Math.abs(splitX) + Math.abs(splitY) > 0.01) dirty = true;
 
     if (intro < 2) {
       intro = Math.min(2, intro + dt * (1.45 / CONFIG.introDur));
@@ -373,6 +374,8 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
     dirty = false;
     gl.uniform2f(U.cam, camX, camY);
     gl.uniform1f(U.bend, bend);
+    gl.uniform1f(U.zoom, zoom);
+    gl.uniform1f(U.blur, blur);
     gl.uniform2f(U.split, splitX, splitY);
     gl.uniform1f(U.intro, intro);
     gl.uniform2f(U.hover, hoverCol, hoverRow);

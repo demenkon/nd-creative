@@ -7,7 +7,7 @@
  *  курсор режет поверхность), и по центру только знак ND.
  * Экран прилипает, а при прокрутке снизу выезжает футер — здесь он светлый (инверсия).
  * Заявка уходит туда же, куда и калькулятор (scripts/lead.ts → почта и Telegram).
- * Телефон: заголовок и форма, под ними карточка со знаком, затем футер.
+ * Телефон: только заголовок и форма на чёрном (карточки с анимацией нет), затем футер.
  */
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
@@ -130,7 +130,13 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   /* ---------- Живой фон ---------- */
   const art = document.querySelector<HTMLElement>('[data-kc-art]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-kc-canvas]');
-  if (art && canvas && startHeroBackground(canvas, art)) art.setAttribute('data-gl', '');
+  // только на компьютере: на телефоне правой карточки нет — анимацию не запускаем вовсе
+  const wide = matchMedia('(min-width: 900px)');
+  const startArt = () => {
+    if (art && canvas && !art.hasAttribute('data-gl') && startHeroBackground(canvas, art)) art.setAttribute('data-gl', '');
+  };
+  if (wide.matches) startArt();
+  else wide.addEventListener('change', () => wide.matches && startArt(), { once: true });
 
   /* ---------- Форма ---------- */
   const form = document.querySelector<HTMLFormElement>('[data-kc-form]');
@@ -535,12 +541,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     }
   }
 
-  /* ---------- Телефон и планшет: форма, под ней карточка со знаком ---------- */
+  /* ---------- Телефон и планшет: только чёрная страница с формой, без карточки с анимацией.
+     Снизу отступ до футера — как в блоге между кнопкой и футером (--space-section) ---------- */
   @media (max-width: 899px) {
     .kc {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-block);
-      padding: calc(var(--inset) + 8px + 60px + 28px) var(--inset) var(--inset);
+      padding: calc(var(--inset) + 8px + 60px + 28px) var(--inset) var(--space-section);
     }
 
     .kc__main {
@@ -565,7 +571,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     }
 
     .kc__art {
-      height: clamp(280px, 80vw, 420px);
+      display: none;
     }
   }
 </style>

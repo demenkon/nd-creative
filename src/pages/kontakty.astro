@@ -1,205 +1,150 @@
 ---
 /**
- * Страница «Контакты» — ровно один экран на компьютере (без прокрутки, если окно не слишком низкое).
- * Фон — чёрный с паттерном ND, как в загрузочном экране. Мышью под курсором паттерн
- * проявляется ярче (мягкое пятно света) — только для мыши и без prefers-reduced-motion.
- *
- * Слева: заголовок, короткий текст, «Написать в Telegram»; внизу — соцсети и телефон/почта,
- * время в Софии. Справа — белая карточка с короткой формой: что нужно (по желанию),
- * имя, как связаться, пара слов о задаче (по желанию), согласие.
+ * Страница «Контакты».
+ * Первый экран — ровно в высоту окна, чёрный, поделён пополам:
+ *  слева — заголовок, короткий текст и сразу форма заявки (на чёрном, лёгкая: линии вместо рамок);
+ *  справа — карточка с тем же живым фоном, что на первом экране главной (жидкий чёрный металл,
+ *  курсор режет поверхность), и по центру только знак ND.
+ * Экран прилипает, а при прокрутке снизу выезжает футер — здесь он светлый (инверсия).
  * Заявка уходит туда же, куда и калькулятор (scripts/lead.ts → почта и Telegram).
- *
- * Телефон: обычная страница с прокруткой — заголовок, форма, затем соцсети.
+ * Телефон: заголовок и форма, под ними карточка со знаком, затем футер.
  */
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import MegaMenu from '../components/MegaMenu.astro';
 import Cursor from '../components/Cursor.astro';
-import { socials, PHONE, EMAIL } from '../data/site';
-import patternTile from '../assets/brand/pattern-tile.svg?url';
+import Footer from '../components/Footer.astro';
+import paths from '../assets/brand/logo-paths.json';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const right = `<svg class="ulink__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
-const phoneLabel = PHONE.replace(/^\+(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1 $2 $3 $4');
 const topics = ['Сайт', 'Интернет-магазин', 'Айдентика', 'Презентация', 'Другое'];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <Base
   title="Контакты — Nikita Demenko"
-  description="Свяжитесь с Никитой Деменко: Telegram, Instagram, Viber, почта или короткая форма заявки на сайт, интернет-магазин или айдентику."
+  description="Свяжитесь с Никитой Деменко: короткая заявка на сайт, интернет-магазин или айдентику, Telegram, Viber, телефон и почта."
   loader={false}
 >
   <Header />
   <MegaMenu />
   <Cursor />
 
-  <main class="kp" style={`--pattern-url: url("${patternTile}")`} data-kp>
-    <div class="kp__pattern" aria-hidden="true"></div>
-    <div class="kp__glow" aria-hidden="true" data-kp-glow></div>
-
-    <section class="kp__info" aria-labelledby="kp-title">
-      <p class="kicker">Контакты</p>
-      <h1 class="kp__title" id="kp-title">Свяжитесь со мной</h1>
-      <p class="kp__lead">
-        Напишите в удобный мессенджер или оставьте заявку в форме — обсудим задачу, сроки и предложу решение под ваш
-        бизнес.
-      </p>
-      <a class="pill pill--light pill--lg kp__cta" href="https://t.me/nkdemenko" target="_blank" rel="noopener">
-        Написать в Telegram
-        <span class="pill__icon" set:html={arrow} />
-      </a>
-    </section>
-
-    <div class="kp__links">
-      <div>
-        <p class="kicker">Соцсети</p>
-        <ul class="kp__list">
-          {
-            socials.map((s) => (
-              <li>
-                <a class="ulink" href={s.href} {...(s.app ? {} : { target: '_blank', rel: 'noopener' })}>
-                  <Fragment set:html={right} />
-                  <span class="ulink__text">{s.label}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-      <div>
-        <p class="kicker">Напрямую</p>
-        <ul class="kp__list">
-          <li>
-            <a class="ulink" href={`tel:${PHONE}`}>
-              <Fragment set:html={right} />
-              <span class="ulink__text">{phoneLabel}</span>
-            </a>
-          </li>
-          <li>
-            <a class="ulink" href={`mailto:${EMAIL}`}>
-              <Fragment set:html={right} />
-              <span class="ulink__text">{EMAIL}</span>
-            </a>
-          </li>
-        </ul>
-        <p class="kp__time caps" data-clock>
-          <span>София</span><time data-clock-time>--:--:--</time><span data-clock-zone>GMT+2</span>
+  <main>
+    <!-- прилипает низом к окну, футер наезжает сверху (высоту --end-h даёт скрипт футера) -->
+    <div class="kc" data-end>
+      <section class="kc__main" aria-labelledby="kc-title">
+        <p class="kicker">Контакты</p>
+        <h1 class="kc__title" id="kc-title">Свяжитесь со мной</h1>
+        <p class="kc__lead">
+          Оставьте заявку — свяжусь с вами там, где удобно: в Telegram, по телефону или почте.
         </p>
+
+        <form class="kc__form" novalidate data-kc-form>
+          <fieldset class="kc__field">
+            <legend class="kc__label">Что нужно <span>— по желанию</span></legend>
+            <div class="kc__chips">
+              {
+                topics.map((t) => (
+                  <label class="kc__chip">
+                    <input class="sr-only" type="checkbox" name="topic" value={t} />
+                    {t}
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
+
+          <div class="kc__row">
+            <label class="kc__field">
+              <span class="kc__label">Как вас зовут</span>
+              <input class="kc__input" type="text" name="name" autocomplete="name" placeholder="Имя" required />
+            </label>
+
+            <label class="kc__field">
+              <span class="kc__label">Как с вами связаться</span>
+              <input
+                class="kc__input"
+                type="text"
+                name="contact"
+                autocomplete="off"
+                placeholder="Telegram, телефон или почта"
+                required
+              />
+            </label>
+          </div>
+
+          <label class="kc__field">
+            <span class="kc__label">Пара слов о задаче <span>— по желанию</span></span>
+            <textarea
+              class="kc__input kc__area"
+              name="message"
+              rows="1"
+              placeholder="Например: нужен сайт для студии, запуск весной"></textarea>
+          </label>
+
+          <!-- ловушка для спам-ботов: люди это поле не видят и не заполняют -->
+          <input class="kc__trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <div class="kc__foot">
+            <label class="kc__agree">
+              <input class="sr-only" type="checkbox" name="agree" required />
+              <span class="kc__box" aria-hidden="true">
+                <svg viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="currentColor" stroke-width="1.8"></path></svg>
+              </span>
+              <span>Соглашаюсь с <a href={`${base}privacy/`}>политикой конфиденциальности</a></span>
+            </label>
+
+            <button class="pill pill--light pill--lg kc__submit" type="submit" data-kc-submit>
+              Отправить заявку
+              <span class="pill__icon" set:html={arrow} />
+            </button>
+          </div>
+
+          <p class="kc__error" role="alert" data-kc-error hidden></p>
+        </form>
+      </section>
+
+      <!-- Живой фон как на первом экране главной, по центру — знак ND -->
+      <div class="kc__art" aria-hidden="true" data-kc-art>
+        <div class="kc__light"></div>
+        <canvas class="kc__canvas" data-kc-canvas></canvas>
+        <div class="kc__grain"></div>
+        <svg class="kc__sign" viewBox="0 0 158.52 160.66" fill="currentColor">
+          <path fill-rule="evenodd" d={paths.iconRing}></path>
+          <path d={paths.iconNd}></path>
+        </svg>
       </div>
     </div>
 
-    <section class="kp__card" aria-labelledby="kp-form-title">
-      <form class="kp__form" novalidate data-kp-form>
-        <div class="kp__head">
-          <h2 class="kp__h2" id="kp-form-title">Оставить заявку</h2>
-          <p class="kp__note">Займёт меньше минуты. Отвечу туда, куда вам удобно.</p>
-        </div>
-
-        <fieldset class="kp__field kp__topics">
-          <legend class="kp__label">Что нужно <span>— по желанию</span></legend>
-          <div class="kp__chips">
-            {
-              topics.map((t) => (
-                <label class="kp__chip">
-                  <input class="sr-only" type="checkbox" name="topic" value={t} />
-                  {t}
-                </label>
-              ))
-            }
-          </div>
-        </fieldset>
-
-        <label class="kp__field">
-          <span class="kp__label">Как вас зовут</span>
-          <input class="kp__input" type="text" name="name" autocomplete="name" placeholder="Имя" required />
-        </label>
-
-        <label class="kp__field">
-          <span class="kp__label">Как с вами связаться</span>
-          <input
-            class="kp__input"
-            type="text"
-            name="contact"
-            autocomplete="off"
-            placeholder="Telegram, телефон или почта"
-            required
-          />
-        </label>
-
-        <label class="kp__field kp__field--grow">
-          <span class="kp__label">Пара слов о задаче <span>— по желанию</span></span>
-          <textarea class="kp__input kp__area" name="message" rows="3" placeholder="Например: нужен сайт для студии, запуск весной"
-          ></textarea>
-        </label>
-
-        <!-- ловушка для спам-ботов: люди это поле не видят и не заполняют -->
-        <input class="kp__trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
-
-        <div class="kp__foot">
-          <label class="kp__agree">
-            <input class="sr-only" type="checkbox" name="agree" required />
-            <span class="kp__box" aria-hidden="true">
-              <svg viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="currentColor" stroke-width="1.8"></path></svg>
-            </span>
-            <span>Соглашаюсь с <a href={`${base}privacy/`}>политикой конфиденциальности</a></span>
-          </label>
-
-          <p class="kp__error" role="alert" data-kp-error hidden></p>
-
-          <button class="pill pill--dark pill--lg kp__submit" type="submit" data-kp-submit>
-            Отправить заявку
-            <span class="pill__icon" set:html={arrow} />
-          </button>
-        </div>
-      </form>
-    </section>
+    <Footer light />
   </main>
 </Base>
 
 <script>
+  import '../scripts/smooth-anchors';
+  import { startHeroBackground } from '../scripts/hero-bg';
   import { sendLead, THANKS_URL } from '../scripts/lead';
 
-  /* ---------- Пятно света под курсором: паттерн ярче вокруг мыши ----------
-     Двигаем только transform пятна; положение паттерна внутри пятна компенсируем
-     mask-position, чтобы знаки стояли на месте. Один requestAnimationFrame на движение. */
-  const page = document.querySelector<HTMLElement>('[data-kp]');
-  const glow = document.querySelector<HTMLElement>('[data-kp-glow]');
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (page && glow && fine && !calm) {
-    let x = 0;
-    let y = 0;
-    let raf = 0;
-    const R = glow.offsetWidth / 2;
-    const paint = () => {
-      raf = 0;
-      glow.style.setProperty('--x', `${x - R}px`);
-      glow.style.setProperty('--y', `${y - R}px`);
-    };
-    page.addEventListener('pointermove', (e) => {
-      const r = page.getBoundingClientRect();
-      x = e.clientX - r.left;
-      y = e.clientY - r.top;
-      page.setAttribute('data-lit', '');
-      if (!raf) raf = requestAnimationFrame(paint);
-    });
-    page.addEventListener('pointerleave', () => page.removeAttribute('data-lit'));
-  }
+  /* ---------- Живой фон ---------- */
+  const art = document.querySelector<HTMLElement>('[data-kc-art]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-kc-canvas]');
+  if (art && canvas && startHeroBackground(canvas, art)) art.setAttribute('data-gl', '');
 
   /* ---------- Форма ---------- */
-  const form = document.querySelector<HTMLFormElement>('[data-kp-form]');
+  const form = document.querySelector<HTMLFormElement>('[data-kc-form]');
   if (form) {
-    const errorEl = form.querySelector<HTMLElement>('[data-kp-error]')!;
-    const submitBtn = form.querySelector<HTMLButtonElement>('[data-kp-submit]')!;
+    const errorEl = form.querySelector<HTMLElement>('[data-kc-error]')!;
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-kc-submit]')!;
     const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
 
     // Telegram-ник, телефон (от 8 цифр) или почта
     const validContact = (v: string) =>
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || /^@?[a-zA-Z0-9_]{4,}$/.test(v) || v.replace(/\D/g, '').length >= 8;
 
-    form.addEventListener('input', (e) => (e.target as HTMLElement).removeAttribute('aria-invalid'));
-    form.addEventListener('change', (e) => (e.target as HTMLElement).removeAttribute('aria-invalid'));
+    const clear = (e: Event) => (e.target as HTMLElement).removeAttribute('aria-invalid');
+    form.addEventListener('input', clear);
+    form.addEventListener('change', clear);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -253,267 +198,134 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 </script>
 
 <style>
-  /* ---------- Страница: один экран, чёрный фон с паттерном ---------- */
-  .kp {
-    --u: 0.4px; /* масштаб паттерна — как в загрузочном экране */
-    --tile-w: calc(255.73 * var(--u));
-    --tile-h: calc(227.94 * var(--u));
-    /* отступ плашки шапки от края окна: карточка формы стоит на тех же полях (справа, снизу)
-       и на таком же расстоянии под шапкой */
-    --edge: calc(var(--inset) + clamp(8px, 1vw, 14px));
-    --top: calc(var(--edge) * 2 + 68px);
-    position: relative;
+  /* ---------- Экран: пополам, прилипает низом к окну ---------- */
+  .kc {
+    --edge: calc(var(--inset) + clamp(8px, 1vw, 14px)); /* поля плашки шапки */
+    position: sticky;
+    top: calc(100svh - var(--end-h, 100svh));
+    z-index: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 36vw);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'info card'
-      'links card';
-    column-gap: var(--col-gap);
-    /* ровно экран; если форма в него не помещается (очень низкое окно) — страница чуть растёт
-       и прокручивается, но ничего не обрезается */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--edge);
     min-height: 100svh;
-    padding: var(--top) var(--edge) var(--edge) calc(var(--inset) + var(--pad));
-    overflow: hidden;
+    /* обе половины начинаются под плашкой шапки; карточка справа стоит на тех же полях, что шапка */
+    padding: calc(var(--edge) * 2 + 68px) var(--edge) var(--edge);
     background: var(--black);
     color: var(--white);
   }
 
-  .kp > * {
-    position: relative;
+  /* ---------- Слева: заголовок и форма ---------- */
+  .kc__main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    /* текст — на одной линии с логотипом в шапке */
+    padding: 0 var(--pad) 0 calc(var(--inset) + var(--pad) - var(--edge));
   }
 
-  .kp__pattern,
-  .kp__glow {
-    position: absolute !important;
-    pointer-events: none;
-  }
-
-  .kp__pattern {
-    inset: 0;
-    background-color: rgb(255 255 255 / 0.05);
-    -webkit-mask: var(--pattern-url) 0 0 / var(--tile-w) var(--tile-h) repeat;
-    mask: var(--pattern-url) 0 0 / var(--tile-w) var(--tile-h) repeat;
-  }
-
-  /* Пятно: тот же паттерн, только ярче, по кругу с мягким краем */
-  .kp__glow {
-    left: 0;
-    top: 0;
-    width: 560px;
-    height: 560px;
-    background-color: rgb(255 255 255 / 0.2);
-    -webkit-mask:
-      var(--pattern-url) calc(-1 * var(--x, 0px)) calc(-1 * var(--y, 0px)) / var(--tile-w) var(--tile-h) repeat,
-      radial-gradient(closest-side, #000, transparent);
-    -webkit-mask-composite: source-in;
-    mask:
-      var(--pattern-url) calc(-1 * var(--x, 0px)) calc(-1 * var(--y, 0px)) / var(--tile-w) var(--tile-h) repeat,
-      radial-gradient(closest-side, #000, transparent);
-    mask-composite: intersect;
-    transform: translate(var(--x, 0px), var(--y, 0px));
-    opacity: 0;
-    transition: opacity 500ms ease;
-    will-change: transform;
-  }
-
-  .kp[data-lit] .kp__glow {
-    opacity: 1;
-  }
-
-  /* ---------- Слева: заголовок и связь ---------- */
-  .kp__info {
-    grid-area: info;
-    max-width: 760px;
-  }
-
-  .kp__title {
+  .kc__title {
     margin: 0;
-    font-size: var(--fs-h1);
+    font-size: clamp(36px, 4.6vw, 88px); /* в одну строку на половине экрана */
     font-weight: 500;
     line-height: 0.95;
     letter-spacing: -0.045em;
-    text-wrap: balance;
   }
 
-  .kp__lead {
-    max-width: 30em;
-    margin: clamp(20px, 2.4vh, 32px) 0 0;
+  .kc__lead {
+    max-width: 28em;
+    margin: clamp(16px, 2.2vh, 28px) 0 0;
     font-size: var(--fs-lead);
     line-height: 1.5;
     color: var(--grey-1);
   }
 
-  .kp__cta {
-    margin-top: clamp(24px, 4vh, 48px);
-  }
-
-  .kp__links {
-    grid-area: links;
-    align-self: end;
-    padding-bottom: calc(var(--inset) + var(--pad) - var(--edge));
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-    column-gap: clamp(48px, 7vw, 120px);
-  }
-
-  .kp__links .kicker {
-    margin-bottom: 14px;
-  }
-
-  .kp__list {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: clamp(18px, 1.5vw, 24px);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.3;
-  }
-
-  .kp__list a {
-    transition: opacity 200ms ease;
-  }
-
-  .kp__time {
-    display: flex;
-    gap: 8px;
-    margin: 20px 0 0;
-    color: var(--grey-2);
-  }
-
-  .kp__time time {
-    color: var(--white);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .kp__list:has(a:hover) a:not(:hover) {
-      opacity: 0.4;
-    }
-  }
-
-  /* ---------- Справа: карточка с формой ---------- */
-  .kp__card {
-    --tile: #eceae6;
-    --error: #c2412d;
-    grid-area: card;
-    display: flex;
-    min-height: 0;
-    padding: clamp(24px, 2.4vw, 40px);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--ink);
-  }
-
-  .kp__form {
+  .kc__form {
     display: flex;
     flex-direction: column;
     width: 100%;
-    min-height: 0;
+    max-width: 680px;
+    margin-top: clamp(28px, 5vh, 64px);
   }
 
-  .kp__h2 {
-    margin: 0;
-    font-size: clamp(26px, 2.2vw, 36px);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.04em;
+  .kc__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
   }
 
-  .kp__note {
-    margin: 10px 0 0;
-    font-size: 15px;
-    line-height: 1.45;
-    color: var(--ink-muted);
-  }
-
-  .kp__field {
+  .kc__field {
     display: block;
     min-width: 0;
-    margin: clamp(16px, 2.2vh, 24px) 0 0;
+    margin: 0 0 clamp(18px, 2.8vh, 30px);
     padding: 0;
     border: 0;
   }
 
-  .kp__topics {
-    margin-top: clamp(20px, 3vh, 36px);
-  }
-
-  .kp__label {
+  .kc__label {
     display: block;
     margin-bottom: 10px;
     padding: 0;
     font-size: 14px;
-    color: var(--ink);
+    color: var(--white);
   }
 
-  .kp__label span {
-    color: var(--ink-muted);
+  .kc__label span {
+    color: var(--grey-2);
   }
 
-  /* Поля — крупный текст на линии, без «коробок»: форма читается легко */
-  .kp__input {
+  /* Поля — текст на линии, без рамок */
+  .kc__input {
     display: block;
     width: 100%;
-    height: 48px;
+    height: 46px;
     padding: 0;
     border: 0;
-    border-bottom: 1px solid rgb(14 16 17 / 0.18);
+    border-bottom: 1px solid rgb(255 255 255 / 0.18);
     border-radius: 0;
     background: transparent;
     font: inherit;
     font-size: clamp(18px, 1.4vw, 22px);
     letter-spacing: -0.01em;
-    color: var(--ink);
+    color: var(--white);
     transition: border-color 200ms ease;
   }
 
-  .kp__input::placeholder {
-    color: rgb(14 16 17 / 0.3);
+  .kc__input::placeholder {
+    color: rgb(255 255 255 / 0.28);
   }
 
-  .kp__input:focus {
-    border-bottom-color: var(--ink);
+  .kc__input:focus {
+    border-bottom-color: var(--white);
     outline: none;
   }
 
-  .kp__input[aria-invalid='true'] {
-    border-bottom-color: var(--error);
+  .kc__input[aria-invalid='true'] {
+    border-bottom-color: #ff7a63;
   }
 
-  .kp__field--grow {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 76px;
-  }
-
-  .kp__area {
-    flex: 1 1 auto;
-    min-height: 44px;
+  .kc__area {
     height: auto;
-    padding: 8px 0;
+    min-height: 46px;
+    max-height: 140px;
+    padding: 10px 0;
     line-height: 1.4;
     resize: none;
+    field-sizing: content; /* растёт по тексту, где браузер умеет */
   }
 
-  /* Чипы «что нужно» — как в калькуляторе, можно выбрать несколько */
-  .kp__chips {
+  /* Чипы «что нужно» — можно выбрать несколько */
+  .kc__chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
 
-  .kp__chip {
+  .kc__chip {
     display: inline-flex;
     align-items: center;
     height: 38px;
     padding: 0 16px;
-    border: 1px solid rgb(14 16 17 / 0.14);
+    border: 1px solid rgb(255 255 255 / 0.18);
     border-radius: 999px;
     font-size: 14px;
     font-weight: 500;
@@ -526,56 +338,60 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       transform 400ms var(--ease-out);
   }
 
-  .kp__chip:active {
+  .kc__chip:active {
     transform: scale(0.95);
     transition-duration: 160ms;
   }
 
-  .kp__chip:has(input:checked) {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--white);
+  .kc__chip:has(input:checked) {
+    border-color: var(--white);
+    background: var(--white);
+    color: var(--ink);
   }
 
-  .kp__chip:has(input:focus-visible) {
-    outline: 2px solid var(--ink);
+  .kc__chip:has(input:focus-visible) {
+    outline: 2px solid var(--white);
     outline-offset: 2px;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .kp__chip:hover {
-      border-color: var(--ink);
+    .kc__chip:hover {
+      border-color: var(--white);
     }
   }
 
-  .kp__foot {
-    display: grid;
-    gap: 16px;
-    margin-top: clamp(16px, 2.4vh, 28px);
+  /* Согласие слева, кнопка справа — одной строкой */
+  .kc__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-top: clamp(4px, 1vh, 12px);
   }
 
-  .kp__agree {
+  .kc__agree {
     display: flex;
     align-items: center;
     gap: 12px;
     font-size: 14px;
-    color: var(--ink-muted);
+    color: var(--grey-1);
     cursor: pointer;
   }
 
-  .kp__agree a {
-    color: var(--ink);
+  .kc__agree a {
+    color: var(--white);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .kp__box {
+  .kc__box {
     display: grid;
     place-items: center;
     flex: none;
     width: 22px;
     height: 22px;
-    border: 1px solid rgb(14 16 17 / 0.3);
+    border: 1px solid rgb(255 255 255 / 0.35);
     border-radius: 6px;
     color: transparent;
     transition:
@@ -584,48 +400,43 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       color 200ms ease;
   }
 
-  .kp__box svg {
+  .kc__box svg {
     width: 14px;
     height: 14px;
   }
 
-  .kp__agree:has(input:checked) .kp__box {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--white);
+  .kc__agree:has(input:checked) .kc__box {
+    border-color: var(--white);
+    background: var(--white);
+    color: var(--ink);
   }
 
-  .kp__agree:has(input[aria-invalid='true']) .kp__box {
-    border-color: var(--error);
+  .kc__agree:has(input[aria-invalid='true']) .kc__box {
+    border-color: #ff7a63;
   }
 
-  .kp__agree:has(input:focus-visible) .kp__box {
-    outline: 2px solid var(--ink);
+  .kc__agree:has(input:focus-visible) .kc__box {
+    outline: 2px solid var(--white);
     outline-offset: 2px;
   }
 
-  .kp__error {
-    margin: 0;
-    font-size: 14px;
-    color: var(--error);
-  }
-
-  .kp__submit {
-    justify-content: space-between;
-    width: 100%;
-  }
-
   /* кнопка отправки — стрелка не поворачивается, кнопка только сжимается (как «Далее» в калькуляторе) */
-  .kp__submit:hover .pill__icon {
+  .kc__submit:hover .pill__icon {
     transform: none;
   }
 
-  .kp__form[aria-busy='true'] .kp__submit {
+  .kc__form[aria-busy='true'] .kc__submit {
     opacity: 0.6;
     pointer-events: none;
   }
 
-  .kp__trap {
+  .kc__error {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: #ff7a63;
+  }
+
+  .kc__trap {
     position: absolute;
     left: -9999px;
     width: 1px;
@@ -633,97 +444,90 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     opacity: 0;
   }
 
-  /* Экраны ноутбуков до 920 px в высоту: форма плотнее, чтобы всё (и сообщение об ошибке) помещалось в один экран */
-  @media (min-width: 900px) and (max-height: 920px) {
-    .kp__card {
-      padding: 24px 28px;
-    }
-
-    .kp__h2 {
-      font-size: 26px;
-    }
-
-    .kp__note {
-      margin-top: 6px;
-      font-size: 14px;
-    }
-
-    .kp__topics {
-      margin-top: 16px;
-    }
-
-    .kp__field {
-      margin-top: 12px;
-    }
-
-    .kp__label {
-      margin-bottom: 4px;
-    }
-
-    .kp__chip {
-      height: 34px;
-      padding: 0 14px;
-    }
-
-    .kp__input {
-      height: 42px;
-      font-size: 18px;
-    }
-
-    .kp__field--grow {
-      min-height: 72px;
-    }
-
-    .kp__area {
-      min-height: 40px;
-    }
-
-    .kp__foot {
-      gap: 12px;
-      margin-top: 14px;
-    }
+  /* ---------- Справа: живой фон и знак ND ---------- */
+  .kc__art {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #050606;
+    isolation: isolate;
   }
 
-  /* ---------- Телефон и планшет: обычная страница с прокруткой ---------- */
+  .kc__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  .kc__art[data-gl] .kc__canvas {
+    opacity: 1;
+  }
+
+  /* Запасной фон, если WebGL недоступен */
+  .kc__light {
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.06), transparent);
+  }
+
+  .kc__art[data-gl] .kc__light {
+    display: none;
+  }
+
+  .kc__grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* Знак — небольшой, ровно по центру (~5% ширины экрана) */
+  .kc__sign {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(52px, 5vw, 88px);
+    height: auto;
+    color: var(--white);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  /* ---------- Телефон и планшет: форма, под ней карточка со знаком ---------- */
   @media (max-width: 899px) {
-    .kp {
-      --top: calc(var(--inset) + 8px + 60px + 28px);
+    .kc {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-      grid-template-areas:
-        'info'
-        'card'
-        'links';
       row-gap: var(--space-block);
-      padding: var(--top) var(--inset) calc(var(--space-block) + env(safe-area-inset-bottom, 0px));
+      padding: calc(var(--inset) + 8px + 60px + 28px) var(--inset) var(--inset);
     }
 
-    .kp__info,
-    .kp__links {
-      padding-inline: var(--pad);
+    .kc__main {
+      padding: 0 var(--pad);
     }
 
-    .kp__cta {
-      width: 100%;
+    .kc__title {
+      font-size: var(--fs-h1);
+    }
+
+    .kc__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kc__foot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .kc__submit {
       justify-content: space-between;
     }
 
-    .kp__card {
-      padding: 28px var(--pad);
-    }
-
-    .kp__links {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 32px;
-      padding-bottom: 0;
-    }
-
-    .kp__field--grow {
-      min-height: 0;
-    }
-
-    .kp__area {
-      min-height: 96px;
+    .kc__art {
+      height: clamp(280px, 80vw, 420px);
     }
   }
 </style>

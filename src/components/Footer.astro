@@ -12,6 +12,9 @@
  * Сверху: слева навигация (крупно, как в меню), справа соцсети и телефон/почта.
  * Ниже строка (по краям и центру): © · политика конфиденциальности · время в Софии.
  * Внизу NKDEMENKO на всю ширину (как имя на первом экране), нижние ~30% букв срезаны краем страницы. Футер помещается в один экран (1440×900).
+ *
+ * light — светлый вариант (инверсия: светлый фон, тёмный текст), на странице «Контакты»,
+ * где над футером чёрный экран.
  */
 import Wordmark from './Wordmark.astro';
 import { nav, socials, PHONE, EMAIL } from '../data/site';
@@ -22,9 +25,14 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const phoneLabel = PHONE.replace(/^\+(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1 $2 $3 $4');
 const year = new Date().getFullYear();
+
+interface Props {
+  light?: boolean;
+}
+const { light = false } = Astro.props;
 ---
 
-<footer class="ftr" data-footer>
+<footer class:list={['ftr', { 'ftr--light': light }]} data-footer>
   <div class="ftr__top">
     <nav class="ftr__nav" aria-label="Навигация в футере">
       <p class="kicker">Навигация</p>
@@ -93,7 +101,13 @@ const year = new Date().getFullYear();
 </script>
 
 <style>
+  /* Цвета футера — переменными, чтобы светлый вариант был простой инверсией */
   .ftr {
+    --ftr-bg: var(--ink);
+    --ftr-fg: var(--paper);
+    --ftr-line: rgb(255 255 255 / 0.12);
+    --ftr-dim: rgb(255 255 255 / 0.35);
+    --ftr-muted: rgb(255 255 255 / 0.5);
     position: relative;
     z-index: 2;
     display: grid;
@@ -101,8 +115,16 @@ const year = new Date().getFullYear();
     padding: calc(var(--space-block) * 1.5) calc(var(--inset) + var(--pad)) 0;
     border-radius: var(--radius) var(--radius) 0 0;
     overflow: hidden;
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--ftr-bg);
+    color: var(--ftr-fg);
+  }
+
+  .ftr--light {
+    --ftr-bg: var(--paper);
+    --ftr-fg: var(--ink);
+    --ftr-line: rgb(14 16 17 / 0.12);
+    --ftr-dim: rgb(14 16 17 / 0.35);
+    --ftr-muted: rgb(14 16 17 / 0.5);
   }
 
   .ftr a {
@@ -134,11 +156,11 @@ const year = new Date().getFullYear();
 
   /* Навигация — как в меню: крупно, с линиями; при наведении текст гаснет, появляется стрелка */
   .ftr__nav li {
-    border-top: 1px solid rgb(255 255 255 / 0.12);
+    border-top: 1px solid var(--ftr-line);
   }
 
   .ftr__nav li:last-child {
-    border-bottom: 1px solid rgb(255 255 255 / 0.12);
+    border-bottom: 1px solid var(--ftr-line);
   }
 
   .ftr__nav a {
@@ -159,8 +181,8 @@ const year = new Date().getFullYear();
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--ftr-fg);
+    color: var(--ftr-bg);
     opacity: 0;
     transform: scale(0.6) rotate(-45deg);
     transition:
@@ -235,7 +257,7 @@ const year = new Date().getFullYear();
     align-items: baseline;
     justify-content: space-between;
     gap: 12px 24px;
-    color: rgb(255 255 255 / 0.5);
+    color: var(--ftr-muted);
   }
 
   .ftr__bottom p {
@@ -249,7 +271,7 @@ const year = new Date().getFullYear();
   }
 
   .ftr__time time {
-    color: var(--paper);
+    color: var(--ftr-fg);
     font-variant-numeric: tabular-nums;
   }
 
@@ -266,7 +288,7 @@ const year = new Date().getFullYear();
   @media (hover: hover) and (pointer: fine) {
     /* навигация: наведённый пункт белый со стрелкой, остальные гаснут */
     .ftr__nav ul:has(a:hover) a:not(:hover) {
-      color: rgb(255 255 255 / 0.35);
+      color: var(--ftr-dim);
     }
 
     .ftr__nav a:hover .ftr__go {
@@ -282,7 +304,7 @@ const year = new Date().getFullYear();
 
     /* политика: из серого в белый + линия */
     .ftr__policy:hover {
-      color: var(--paper);
+      color: var(--ftr-fg);
     }
 
     .ftr__u:hover::after {

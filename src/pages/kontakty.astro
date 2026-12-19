@@ -17,7 +17,7 @@ import Footer from '../components/Footer.astro';
 import paths from '../assets/brand/logo-paths.json';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const topics = ['Сайт', 'Интернет-магазин', 'Айдентика', 'Презентация', 'Другое'];
+const topics = ['Сайт', 'Магазин', 'Печать', 'Презентация', 'Логотип', 'Другое'];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
@@ -215,9 +215,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   }
 
   /* ---------- Слева: заголовок и форма ---------- */
+  /* по вертикали — по центру карточки справа */
   .kc__main {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     align-items: flex-start;
     /* текст — на одной линии с логотипом в шапке */
     padding: 0 var(--pad) 0 calc(var(--inset) + var(--pad) - var(--edge));
@@ -360,13 +362,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     }
   }
 
-  /* Согласие слева, кнопка справа — одной строкой */
+  /* Согласие — часть формы; кнопка отдельно, заметно ниже — главный акцент */
   .kc__foot {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 24px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(36px, 6vh, 64px);
     margin-top: clamp(4px, 1vh, 12px);
   }
 
@@ -485,16 +486,52 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     pointer-events: none;
   }
 
-  /* Знак — небольшой, ровно по центру (~5% ширины экрана) */
+  /* Знак — небольшой, ровно по центру (~3% ширины экрана) */
   .kc__sign {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: clamp(52px, 5vw, 88px);
+    width: clamp(36px, 3vw, 56px);
     height: auto;
     color: var(--white);
     transform: translate(-50%, -50%);
     pointer-events: none;
+  }
+
+  /* Невысокие экраны ноутбуков: отступы плотнее, чтобы всё влезало в один экран */
+  @media (min-width: 900px) and (max-height: 800px) {
+    .kc__lead {
+      margin-top: 12px;
+    }
+
+    .kc__form {
+      margin-top: 24px;
+    }
+
+    .kc__field {
+      margin-bottom: 14px;
+    }
+
+    .kc__label {
+      margin-bottom: 6px;
+    }
+
+    .kc__chip {
+      height: 34px;
+    }
+
+    .kc__input {
+      height: 40px;
+    }
+
+    .kc__area {
+      min-height: 40px;
+      padding: 8px 0;
+    }
+
+    .kc__foot {
+      gap: 28px;
+    }
   }
 
   /* ---------- Телефон и планшет: форма, под ней карточка со знаком ---------- */
@@ -518,8 +555,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     }
 
     .kc__foot {
-      flex-direction: column;
       align-items: stretch;
+      gap: 36px;
     }
 
     .kc__submit {

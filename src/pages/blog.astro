@@ -1,0 +1,506 @@
+---
+/**
+ * Блог — карусели из Instagram, собранные в одном месте (данные: src/data/blog.ts).
+ * Светлая страница. Сверху: слева подпись, заголовок и фильтр по рубрикам (чипы, как в калькуляторе,
+ * с числом постов), справа короткий текст. Ниже — сетка обложек 4:5 (первый слайд карусели),
+ * под каждой рубрика и заголовок. Нажатие открывает этот пост в Instagram.
+ * Наведение: обложка чуть сжимается (как карточки проектов на главной), в углу вместо значка
+ * карусели появляется круг со стрелкой (как в навигации футера).
+ * Фильтр работает без перезагрузки; выбранная рубрика попадает в адрес (?r=raboty) — ссылкой можно поделиться.
+ * Внизу — как на главной: «Обсудим ваш проект» + «Соцсети» прилипают, чёрный футер наезжает на них.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import MegaMenu from '../components/MegaMenu.astro';
+import Cursor from '../components/Cursor.astro';
+import Contact from '../components/Contact.astro';
+import Social from '../components/Social.astro';
+import Footer from '../components/Footer.astro';
+import { posts, rubrics, postUrl } from '../data/blog';
+import { socials } from '../data/site';
+
+const covers = import.meta.glob<{ default: ImageMetadata }>('../assets/blog/*.jpg', { eager: true });
+const cover = (code: string) => {
+  const m = covers[`../assets/blog/${code}.jpg`];
+  if (!m) throw new Error(`Нет обложки для поста ${code}: положите первый слайд в src/assets/blog/${code}.jpg`);
+  return m.default;
+};
+
+const label = Object.fromEntries(rubrics.map((r) => [r.id, r.label])) as Record<string, string>;
+const count = (id: string) => posts.filter((p) => p.rubric === id).length;
+const instagram = socials.find((s) => s.label === 'Instagram')!.href;
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+// значок карусели: два наложенных квадрата
+const stack = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="6" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M7 3h7.5A2.5 2.5 0 0 1 17 5.5V13" stroke="currentColor" stroke-width="1.6"/></svg>`;
+---
+
+<Base
+  title="Блог — Nikita Demenko"
+  description="Карусели из Instagram Никиты Деменко: работы, советы для бизнеса о дизайне и сайтах, мысли об ИИ и о профессии."
+  loader={false}
+>
+  <Header />
+  <MegaMenu />
+  <Cursor />
+
+  <main>
+    <section class="bl" aria-labelledby="bl-title">
+      <div class="bl__head">
+        <div class="bl__intro">
+          <p class="kicker">Из Instagram</p>
+          <h1 class="bl__title" id="bl-title">Блог</h1>
+        </div>
+        <p class="bl__lead">
+          Карусели, которые я публикую в Instagram, — в одном месте: мои работы, советы для бизнеса, мысли об ИИ
+          и о профессии.
+        </p>
+
+        <div class="bl__filter" role="group" aria-label="Рубрики" data-bl-filter>
+          <button class="bl__chip" type="button" data-r="" aria-pressed="true">
+            Все <sup>{posts.length}</sup>
+          </button>
+          {
+            rubrics.map((r) => (
+              <button class="bl__chip" type="button" data-r={r.id} aria-pressed="false">
+                {r.label} <sup>{count(r.id)}</sup>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <ul class="bl__grid" data-bl-grid>
+        {
+          posts.map((p, i) => (
+            <li class="bl__item" data-r={p.rubric}>
+              <a class="bl__card" href={postUrl(p.code)} target="_blank" rel="noopener">
+                <span class="bl__media">
+                  <Image
+                    class="bl__img"
+                    src={cover(p.code)}
+                    alt=""
+                    widths={[360, 540, 720]}
+                    sizes="(max-width: 899px) 50vw, (max-width: 1199px) 33vw, 25vw"
+                    format="webp"
+                    quality={78}
+                    loading={i < 4 ? 'eager' : 'lazy'}
+                    fetchpriority={i === 0 ? 'high' : 'auto'}
+                  />
+                  <span class="bl__mark" set:html={stack} />
+                  <span class="bl__go" set:html={arrow} />
+                </span>
+                <span class="bl__cat">{label[p.rubric]}</span>
+                <span class="bl__name">{p.title}</span>
+                <span class="sr-only">— открыть в Instagram</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <p class="bl__empty" data-bl-empty hidden>В этой рубрике пока пусто.</p>
+
+      <div class="bl__more">
+        <a class="pill pill--dark pill--lg" href={instagram} target="_blank" rel="noopener">
+          Больше в Instagram
+          <span class="pill__icon" set:html={arrow} />
+        </a>
+      </div>
+    </section>
+
+    <!-- как на главной: «Контакты» + «Соцсети» прилипают низом к окну, футер наезжает (скрипт в Footer) -->
+    <div class="end" data-end>
+      <div class="end__inner">
+        <Contact />
+        <Social />
+      </div>
+    </div>
+
+    <Footer />
+  </main>
+</Base>
+
+<script>
+  import '../scripts/smooth-anchors';
+
+  /* ---------- Фильтр по рубрикам ---------- */
+  const filter = document.querySelector<HTMLElement>('[data-bl-filter]');
+  const items = [...document.querySelectorAll<HTMLElement>('.bl__item')];
+  const empty = document.querySelector<HTMLElement>('[data-bl-empty]');
+  if (filter) {
+    const chips = [...filter.querySelectorAll<HTMLButtonElement>('[data-r]')];
+    const ids = chips.map((c) => c.dataset.r);
+
+    const apply = (r: string, push: boolean) => {
+      if (!ids.includes(r)) r = '';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.r === r)));
+      let shown = 0;
+      items.forEach((it) => {
+        const on = !r || it.dataset.r === r;
+        it.hidden = !on;
+        if (on) {
+          // плавное появление; задержка по порядку — карточки проявляются волной
+          it.style.setProperty('--i', String(shown++));
+          it.classList.remove('is-in');
+          void it.offsetWidth;
+          it.classList.add('is-in');
+        }
+      });
+      if (empty) empty.hidden = shown > 0;
+      if (push) {
+        const url = new URL(location.href);
+        if (r) url.searchParams.set('r', r);
+        else url.searchParams.delete('r');
+        history.replaceState(null, '', url);
+      }
+    };
+
+    filter.addEventListener('click', (e) => {
+      const chip = (e.target as Element).closest<HTMLButtonElement>('[data-r]');
+      if (chip) apply(chip.dataset.r ?? '', true);
+    });
+
+    const start = new URL(location.href).searchParams.get('r');
+    if (start) apply(start, false);
+  }
+</script>
+
+<style>
+  /* ---------- Светлая страница ---------- */
+  .bl {
+    --edge: calc(var(--inset) + clamp(8px, 1vw, 14px)); /* поля плашки шапки */
+    position: relative;
+    z-index: 1;
+    padding: calc(var(--edge) * 2 + 68px + clamp(24px, 4vw, 64px)) calc(var(--inset) + var(--pad)) 0;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* Линия-граница с «Обсудим ваш проект» — как между белыми секциями на главной */
+  .bl::after {
+    content: '';
+    display: block;
+    height: 1px;
+    margin-top: var(--space-section);
+    background: rgb(14 16 17 / 0.12);
+  }
+
+  /* Сверху: слева подпись + заголовок + фильтр, справа текст (как в «Работах» на главной) */
+  .bl__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'intro lead'
+      'filter filter';
+    column-gap: var(--col-gap);
+    row-gap: clamp(28px, 3vw, 48px);
+    align-items: end;
+  }
+
+  .bl__intro {
+    grid-area: intro;
+  }
+
+  .bl__title {
+    margin: 0;
+    font-size: var(--fs-h1);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+  }
+
+  .bl__lead {
+    grid-area: lead;
+    max-width: 30em;
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Фильтр: чипы как в калькуляторе ---------- */
+  .bl__filter {
+    grid-area: filter;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .bl__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 44px;
+    padding: 0 20px;
+    border: 1px solid rgb(14 16 17 / 0.14);
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      transform 400ms var(--ease-out);
+  }
+
+  .bl__chip sup {
+    align-self: flex-start;
+    margin-top: 11px;
+    font-size: 10px;
+    color: var(--ink-muted);
+    transition: color 200ms ease;
+  }
+
+  .bl__chip:active {
+    transform: scale(0.95);
+    transition-duration: 160ms;
+  }
+
+  .bl__chip[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .bl__chip[aria-pressed='true'] sup {
+    color: rgb(244 243 240 / 0.6);
+  }
+
+  .bl__chip:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bl__chip:hover {
+      border-color: var(--ink);
+    }
+  }
+
+  /* ---------- Сетка обложек ---------- */
+  .bl__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(36px, 3.4vw, 56px) clamp(12px, 1.2vw, 20px);
+    margin: var(--space-block) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bl__item.is-in {
+    animation: bl-in 520ms var(--ease-out) both;
+    animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+  }
+
+  @keyframes bl-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  .bl__card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .bl__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #e6e4df;
+    transition: transform 500ms var(--ease-out);
+  }
+
+  .bl__media :global(.bl__img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Значок карусели в углу и круг со стрелкой, который появляется вместо него */
+  .bl__mark,
+  .bl__go {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+
+  .bl__mark {
+    background: rgb(14 16 17 / 0.45);
+    color: #fff;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: opacity 200ms ease;
+  }
+
+  .bl__mark :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .bl__go {
+    background: var(--paper);
+    color: var(--ink);
+    opacity: 0;
+    transform: scale(0.6) rotate(-45deg);
+    transition:
+      opacity 200ms ease,
+      transform 300ms var(--ease-out);
+  }
+
+  .bl__go :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .bl__cat {
+    font-size: var(--fs-label);
+    color: var(--ink-muted);
+  }
+
+  .bl__name {
+    font-size: clamp(17px, 1.3vw, 21px);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .bl__card:focus-visible {
+    outline: none;
+  }
+
+  .bl__card:focus-visible .bl__media {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bl__card:hover .bl__media {
+      transform: scale(0.985);
+    }
+
+    .bl__card:hover .bl__mark {
+      opacity: 0;
+    }
+
+    .bl__card:hover .bl__go {
+      opacity: 1;
+      transform: scale(1) rotate(0);
+    }
+  }
+
+  .bl__empty {
+    margin: var(--space-block) 0 0;
+    color: var(--ink-muted);
+  }
+
+  .bl__more {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-block);
+  }
+
+  /* ---------- Низ как на главной ---------- */
+  .end {
+    position: sticky;
+    top: calc(100svh - var(--end-h, 100svh));
+    z-index: 1;
+  }
+
+  .end__inner {
+    position: relative;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bl__item.is-in {
+      animation: none;
+    }
+  }
+
+  /* ---------- Планшет и телефон ---------- */
+  @media (max-width: 1199px) {
+    .bl__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 899px) {
+    .bl {
+      padding: calc(var(--inset) + 8px + 60px + 40px) calc(var(--inset) + var(--pad)) 0;
+    }
+
+    .bl__head {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'intro'
+        'lead'
+        'filter';
+      row-gap: 24px;
+    }
+
+    .bl__filter {
+      margin-top: 8px;
+    }
+
+    .bl__chip {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 14px;
+    }
+
+    .bl__chip sup {
+      margin-top: 9px;
+    }
+
+    .bl__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 10px;
+    }
+
+    .bl__mark {
+      top: 8px;
+      right: 8px;
+      width: 32px;
+      height: 32px;
+    }
+
+    .bl__mark :global(svg) {
+      width: 15px;
+      height: 15px;
+    }
+
+    .bl__media {
+      margin-bottom: 6px;
+    }
+
+    .bl__name {
+      font-size: 15px;
+    }
+
+    .bl__more .pill {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+</style>

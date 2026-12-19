@@ -13,7 +13,7 @@ export const CONTACTS_URL = `${HOME}kontakty/`;
 export const nav = [
   { label: 'Работы', href: `${HOME}#work` },
   { label: 'Услуги', href: `${HOME}#services` },
-  { label: 'Блог', href: `${HOME}#blog` },
+  { label: 'Блог', href: `${HOME}blog/` },
   { label: 'Контакты', href: CONTACTS_URL },
 ];
 

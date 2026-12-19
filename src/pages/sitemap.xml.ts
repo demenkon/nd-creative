@@ -3,7 +3,7 @@
  */
 import type { APIRoute } from 'astro';
 
-const PAGES = ['/', '/kontakty/'];
+const PAGES = ['/', '/kontakty/', '/blog/'];
 
 export const GET: APIRoute = ({ site }) => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');

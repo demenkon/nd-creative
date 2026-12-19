@@ -9,9 +9,10 @@ export const NAME = 'Nikita Demenko';
  *  на главной это плавная прокрутка (scripts/smooth-anchors), с других страниц — переход. */
 export const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const CONTACTS_URL = `${HOME}kontakty/`;
+export const WORKS_URL = `${HOME}raboty/`;
 
 export const nav = [
-  { label: 'Работы', href: `${HOME}#work` },
+  { label: 'Работы', href: WORKS_URL },
   { label: 'Услуги', href: `${HOME}#services` },
   { label: 'Блог', href: `${HOME}blog/` },
   { label: 'Контакты', href: CONTACTS_URL },

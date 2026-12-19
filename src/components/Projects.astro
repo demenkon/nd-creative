@@ -19,6 +19,7 @@
  */
 // Плюс для строк списка — той же толщины линии, что и стрелка
 const plus = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="1.6"/></svg>`;
+import { WORKS_URL } from '../data/site';
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 
 // Заглушки: название и категория. Оттенок картинки чередуется, чтобы карточки не сливались.
@@ -84,7 +85,7 @@ const list = [
   <div class="prj__foot">
     <p class="prj__lead">Здесь только часть проектов. Остальные — на странице со всеми работами.</p>
     <div class="prj__foot-side">
-      <a class="pill pill--dark" href="#projects">
+      <a class="pill pill--dark" href={WORKS_URL}>
         Смотреть все работы
         <span class="pill__icon" set:html={arrow} />
       </a>

@@ -1,0 +1,180 @@
+---
+/**
+ * Работы — бесконечное поле карточек на чёрном фоне (как reframehk.com, в нашем стиле).
+ * Все карточки одного размера 16:9, со скруглением --radius и зазором --card-gap; поле
+ * повторяется во все стороны. Тянуть мышью/пальцем, колесо и тачпад — по обеим осям, стрелки;
+ * бросок — по инерции, в покое поле медленно дрейфует. На ходу картинка выгибается линзой
+ * и расслаивается по цветам у краёв (scripts/works-field.ts).
+ * Пока работ нет — серые заглушки, как на главной. Подписей под карточками нет: карточка и есть работа.
+ * Шапка и плеер — как везде; футера нет. Без WebGL — обычная сетка тех же карточек с прокруткой.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import MegaMenu from '../components/MegaMenu.astro';
+import Cursor from '../components/Cursor.astro';
+import Player from '../components/Player.astro';
+---
+
+<Base
+  title="Работы — Nikita Demenko"
+  description="Работы Никиты Деменко: сайты, интернет-магазины, айдентика, презентации и логотипы."
+  loader={false}
+>
+  <Header />
+  <MegaMenu />
+  <Cursor />
+  <Player />
+
+  <main class="wk" data-wk>
+    <h1 class="sr-only">Работы</h1>
+    <canvas class="wk__field" aria-hidden="true" data-wk-field></canvas>
+
+    <!-- без WebGL: те же карточки обычной сеткой -->
+    <ul class="wk__grid" role="list">
+      {Array.from({ length: 12 }, (_, i) => <li class:list={['wk__card', `tone-${i % 3}`]} />)}
+    </ul>
+
+    <p class="wk__hint caps" aria-hidden="true" data-wk-hint>
+      <span class="wk__hint-mouse">Тяните, листайте или стрелки</span>
+      <span class="wk__hint-touch">Тяните в любую сторону</span>
+    </p>
+  </main>
+</Base>
+
+<script>
+  import '../scripts/smooth-anchors';
+  import { startWorksField } from '../scripts/works-field';
+
+  const root = document.querySelector<HTMLElement>('[data-wk]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-wk-field]');
+  if (root && canvas && startWorksField(canvas)) {
+    root.setAttribute('data-gl', '');
+    document.documentElement.classList.add('wk-locked');
+    // подсказка гаснет после первого движения
+    const hint = document.querySelector<HTMLElement>('[data-wk-hint]');
+    let t = 0;
+    canvas.addEventListener('field:input', () => {
+      if (hint && !t) t = window.setTimeout(() => hint.setAttribute('data-off', ''), 600);
+    });
+  }
+</script>
+
+<style>
+  /* Страница без прокрутки: поле на весь экран */
+  :global(html.wk-locked),
+  :global(html.wk-locked body) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .wk {
+    min-height: 100svh;
+    background: var(--black);
+  }
+
+  .wk__field {
+    position: fixed;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    background: var(--black);
+    /* токены для шейдера: скрипт читает их уже в px (на сам холст не влияют) */
+    column-gap: var(--card-gap);
+    scroll-margin-top: var(--radius);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .wk__field[data-grabbing] {
+    cursor: grabbing;
+  }
+
+  .wk[data-gl] .wk__field {
+    display: block;
+  }
+
+  .wk[data-gl] .wk__grid {
+    display: none;
+  }
+
+  /* Запасной вариант: сетка */
+  .wk__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+    gap: var(--card-gap);
+    margin: 0;
+    padding: calc(var(--inset) + 8px + 68px + var(--space-block)) var(--inset) var(--inset);
+    list-style: none;
+  }
+
+  .wk__card {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius);
+  }
+
+  /* тоны — как у заглушек на главной */
+  .tone-0 {
+    background: radial-gradient(120% 90% at 30% 20%, #dcdbd7, #c9c8c4);
+  }
+
+  .tone-1 {
+    background: radial-gradient(120% 90% at 70% 30%, #d2d1cd, #bdbcb8);
+  }
+
+  .tone-2 {
+    background: radial-gradient(120% 90% at 50% 80%, #e2e1dd, #cfcecb);
+  }
+
+  /* Подсказка в левом нижнем углу — на одной линии с плеером справа */
+  .wk__hint {
+    position: fixed;
+    left: calc(var(--inset) + clamp(12px, 1.4vw, 20px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--inset) + clamp(12px, 1.4vw, 20px));
+    z-index: 30;
+    display: none;
+    align-items: center;
+    height: 48px;
+    margin: 0;
+    padding: 0 18px;
+    /* то же тёмное стекло, что у плеера */
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 999px;
+    background: rgb(12 13 14 / 0.72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    color: rgb(255 255 255 / 0.7);
+    pointer-events: none;
+    transition: opacity 400ms ease;
+  }
+
+  .wk[data-gl] .wk__hint {
+    display: flex;
+  }
+
+  .wk__hint[data-off] {
+    opacity: 0;
+  }
+
+  .wk__hint-touch {
+    display: none;
+  }
+
+  @media (max-width: 899px) {
+    .wk__hint {
+      height: 56px;
+    }
+  }
+
+  @media (hover: none) {
+    .wk__hint-mouse {
+      display: none;
+    }
+
+    .wk__hint-touch {
+      display: inline;
+    }
+  }
+</style>

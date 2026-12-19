@@ -4,7 +4,7 @@
  * Колонки: навигация · на связи · карточка «Рассчитать стоимость» · карточка «Новый проект».
  */
 import Logo from './Logo.astro';
-import { NAME, nav, socials, languages } from '../data/site';
+import { NAME, nav, socials, languages, HOME } from '../data/site';
 
 const right = `<svg class="ulink__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
@@ -15,7 +15,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
   <div class="mm__panel">
     <div class="mm__top">
-      <a class="mm__brand" href="#top" data-menu-close aria-label="ND Creative — наверх">
+      <a class="mm__brand" href={`${HOME}#top`} data-menu-close aria-label="ND Creative — наверх">
         <Logo class="mm__logo" />
       </a>
       <p class="mm__meta caps">
@@ -76,7 +76,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         </a>
       </div>
 
-      <a class="mm__card mm__card--dark" href="#contact" data-menu-close data-mm-item>
+      <a class="mm__card mm__card--dark" href={`${HOME}#calculator`} data-menu-close data-mm-item>
         <span class="caps mm__card-kicker">4 вопроса · 1 минута</span>
         <span class="mm__card-title">Рассчитайте стоимость вашего сайта</span>
         <span class="mm__card-btn" set:html={arrow} />

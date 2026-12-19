@@ -40,9 +40,12 @@ export function smoothScrollTo(target: number) {
 
 document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+  const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href*="#"]');
   if (!link) return;
-  const id = link.getAttribute('href')!.slice(1);
+  // и «#work», и «/nd-creative/#work» — если это эта же страница
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+  const id = decodeURIComponent(url.hash.slice(1));
   const el = id ? document.getElementById(id) : null;
   if (!el) return;
   e.preventDefault();

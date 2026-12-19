@@ -5,11 +5,16 @@
 
 export const NAME = 'Nikita Demenko';
 
+/** Корень сайта с учётом base ('/nd-creative/'). Ссылки на блоки главной — HOME + '#id':
+ *  на главной это плавная прокрутка (scripts/smooth-anchors), с других страниц — переход. */
+export const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+export const CONTACTS_URL = `${HOME}kontakty/`;
+
 export const nav = [
-  { label: 'Работы', href: '#work' },
-  { label: 'Услуги', href: '#services' },
-  { label: 'Блог', href: '#blog' },
-  { label: 'Контакты', href: '#contact' },
+  { label: 'Работы', href: `${HOME}#work` },
+  { label: 'Услуги', href: `${HOME}#services` },
+  { label: 'Блог', href: `${HOME}#blog` },
+  { label: 'Контакты', href: CONTACTS_URL },
 ];
 
 /** Телефон для Viber (международный формат) */

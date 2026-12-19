@@ -8,16 +8,26 @@
  *
  * Пока адрес не задан, sendLead честно возвращает ошибку — форма показывает сообщение об ошибке.
  */
-export type Lead = {
-  source: 'calculator';
-  siteType: string;
-  brief: string;
-  timing: string;
-  name: string;
-  method: string;
-  contact: string;
-  page: string;
-};
+export type Lead =
+  | {
+      source: 'calculator';
+      siteType: string;
+      brief: string;
+      timing: string;
+      name: string;
+      method: string;
+      contact: string;
+      page: string;
+    }
+  | {
+      /** форма на странице «Контакты» */
+      source: 'contact';
+      topics: string[];
+      name: string;
+      contact: string;
+      message: string;
+      page: string;
+    };
 
 const ENDPOINT = import.meta.env.PUBLIC_LEAD_ENDPOINT as string | undefined;
 

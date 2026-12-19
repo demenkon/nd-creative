@@ -13,11 +13,13 @@
  */
 import paths from '../assets/brand/logo-paths.json';
 import LangSwitch from './LangSwitch.astro';
-import { nav } from '../data/site';
+import { nav, HOME } from '../data/site';
+// текущая страница — пункт навигации помечаем (aria-current)
+const here = Astro.url.pathname.replace(/\/?$/, '/');
 ---
 
 <header class="hdr" data-header>
-  <a class="hdr__brand" href="#top" aria-label="ND Creative — наверх">
+  <a class="hdr__brand" href={`${HOME}#top`} aria-label="ND Creative — на главную">
     <span class="hdr__logo">
       <svg class="hdr__icon" viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true">
         <path fill-rule="evenodd" d={paths.iconRing}></path>
@@ -28,7 +30,7 @@ import { nav } from '../data/site';
   </a>
 
   <nav class="hdr__nav caps" aria-label="Основная навигация">
-    {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+    {nav.map((item) => <a href={item.href} aria-current={item.href === here ? 'page' : undefined}>{item.label}</a>)}
   </nav>
 
   <!-- Компактная шапка: на месте навигации — моё время (София). Заполняется скриптом. -->

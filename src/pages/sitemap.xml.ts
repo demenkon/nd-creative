@@ -1,9 +1,9 @@
 /**
- * Карта сайта. Пока одна страница; новые страницы добавлять в PAGES.
+ * Карта сайта. Новые страницы добавлять в PAGES.
  */
 import type { APIRoute } from 'astro';
 
-const PAGES = ['/'];
+const PAGES = ['/', '/kontakty/'];
 
 export const GET: APIRoute = ({ site }) => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');

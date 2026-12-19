@@ -5,8 +5,11 @@ import { NAME, socials } from '../data/site';
 interface Props {
   title?: string;
   description?: string;
+  /** Загрузочный экран — только на главной */
+  loader?: boolean;
 }
 const {
+  loader = true,
   title = 'Nikita Demenko — функциональный дизайнер',
   description = 'Никита Деменко — функциональный дизайнер. Сайты, магазины и бренды, где каждое решение работает на цель: заявку, продажу, доверие.',
 } = Astro.props;
@@ -47,12 +50,18 @@ const jsonLd = {
     <meta name="twitter:card" content="summary" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
-    <script is:inline>
-      // До первой отрисовки: включаем загрузочный экран (только при работающем JS)
-      // и всегда начинаем с верха страницы — так появление первого экрана выглядит как задумано.
-      document.documentElement.classList.add('js', 'is-loading');
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    </script>
+    {
+      loader ? (
+        <script is:inline>
+          {`// До первой отрисовки: включаем загрузочный экран (только при работающем JS)
+          // и всегда начинаем с верха страницы — так появление первого экрана выглядит как задумано.
+          document.documentElement.classList.add('js', 'is-loading');
+          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';`}
+        </script>
+      ) : (
+        <script is:inline>{`document.documentElement.classList.add('js');`}</script>
+      )
+    }
   </head>
   <body>
     <slot />

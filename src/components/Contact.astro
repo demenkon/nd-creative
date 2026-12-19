@@ -7,7 +7,7 @@
  * Строка мессенджера ведёт себя как пункт навигации в меню: при наведении текст и линии
  * становятся чёрными, справа вырастает чёрный круг со стрелкой.
  */
-import { contacts } from '../data/site';
+import { contacts, CONTACTS_URL } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
@@ -22,8 +22,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   </div>
 
   <div class="ct__bottom">
-    <!-- позже: отдельная страница «Контакты» с формой заявки; пока — калькулятор на этой странице -->
-    <a class="pill pill--dark pill--lg ct__cta" href="#calculator">
+    <a class="pill pill--dark pill--lg ct__cta" href={CONTACTS_URL}>
       Отправить заявку
       <span class="pill__icon" set:html={arrow} />
     </a>

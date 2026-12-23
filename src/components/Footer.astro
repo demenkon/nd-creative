@@ -17,12 +17,11 @@
  * где над футером чёрный экран.
  */
 import Wordmark from './Wordmark.astro';
-import { nav, socials, PHONE, EMAIL } from '../data/site';
+import { nav, socials, PHONE, EMAIL, PRIVACY_URL } from '../data/site';
 
 // Стрелка слева у соцсетей — как в меню (.ulink)
 const right = `<svg class="ulink__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const phoneLabel = PHONE.replace(/^\+(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1 $2 $3 $4');
 const year = new Date().getFullYear();
 
@@ -73,7 +72,7 @@ const { light = false } = Astro.props;
 
   <div class="ftr__bottom caps">
     <p class="ftr__copy">© {year} ND Creative. Все права защищены.</p>
-    <a class="ftr__policy ftr__u" href={`${base}privacy/`}>Политика конфиденциальности</a>
+    <a class="ftr__policy ftr__u" href={PRIVACY_URL}>Политика конфиденциальности</a>
     <p class="ftr__time" data-clock>
       <span>София</span>
       <time data-clock-time>--:--:--</time>

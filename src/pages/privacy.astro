@@ -1,0 +1,264 @@
+---
+/**
+ * Политика конфиденциальности. Вся страница чёрная: шапка, текст, футер.
+ * Верх — как у секций на главной: слева подпись и заголовок, справа текст в колонке --col-side.
+ * Ниже разделы: слева название, справа текст (деление пополам, как в карточке «Подход»).
+ *
+ * Текст описывает то, что сайт делает на самом деле. Менять вместе с сайтом, если появятся:
+ * аналитика или реклама (нужны согласие и раздел о cookies), другой хостинг, новые поля в формах,
+ * другой путь заявок (сейчас план: Cloudflare Worker → почта Gmail + Telegram, scripts/lead.ts),
+ * фирма или ЕИК (раздел «Кто отвечает за данные»). После правки обновить дату UPDATED.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import MegaMenu from '../components/MegaMenu.astro';
+import Cursor from '../components/Cursor.astro';
+import Player from '../components/Player.astro';
+import Footer from '../components/Footer.astro';
+import { NAME, EMAIL, PHONE } from '../data/site';
+
+const UPDATED = { iso: '2026-12-23', label: '23 декабря 2026' };
+const phoneLabel = PHONE.replace(/^\+(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1 $2 $3 $4');
+const mail = `<a href="mailto:${EMAIL}">${EMAIL}</a>`;
+const ext = (href: string, label: string) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+
+// Абзац — строка, список — массив строк
+const sections: { title: string; body: (string | string[])[] }[] = [
+  {
+    title: 'Кто отвечает за данные',
+    body: [
+      `${NAME}, София, Болгария. ND&nbsp;Creative — имя, под которым я показываю свои работы.`,
+      `По любым вопросам о данных пишите на ${mail} или звоните: <a href="tel:${PHONE}">${phoneLabel}</a>.`,
+    ],
+  },
+  {
+    title: 'Какие данные я получаю',
+    body: [
+      'Только то, что вы сами пишете в форме или в сообщении:',
+      [
+        'имя;',
+        'контакт для ответа: телефон, почта или имя в мессенджере;',
+        'ответы о проекте: какой нужен сайт, какие сроки, что вас интересует;',
+        'текст сообщения, если вы его написали.',
+      ],
+      'Пожалуйста, не присылайте через форму документы, пароли, данные карт и сведения о здоровье: для заявки они не нужны.',
+    ],
+  },
+  {
+    title: 'Зачем они нужны',
+    body: [
+      'Чтобы ответить вам, обсудить задачу и подготовить предложение. Рекламных рассылок я не делаю.',
+      'Основание — ваше согласие, которое вы даёте галочкой в форме, и ваша просьба подготовить предложение (статья 6, параграф 1, буквы «а» и «b» Регламента ЕС 2016/679, GDPR).',
+      'Оставлять данные вы не обязаны. Но без имени и контакта я не смогу вам ответить.',
+    ],
+  },
+  {
+    title: 'Кто ещё их видит',
+    body: [
+      'Заявки читаю только я. Данные не продаю и не передаю для рекламы. Доставить и сохранить заявку помогают сервисы:',
+      [
+        'Cloudflare передаёт заявку с сайта;',
+        'Google (Gmail) хранит письма;',
+        'Telegram присылает мне уведомление о заявке.',
+      ],
+      'Эти сервисы могут обрабатывать данные и за пределами Европейского союза по своим правилам защиты. Если вы пишете мне напрямую в Telegram, Instagram, Facebook или Viber, действуют правила этих сервисов.',
+      'Передать данные государственным органам я могу, только если этого требует закон.',
+    ],
+  },
+  {
+    title: 'Сколько они хранятся',
+    body: [
+      'Если мы не начали работать вместе, удаляю заявку и переписку не позже чем через 12 месяцев после последнего сообщения.',
+      'Если начали, храню данные, пока идёт работа, и после неё столько, сколько требует закон.',
+    ],
+  },
+  {
+    title: 'Cookies и статистика',
+    body: [
+      'Сайт не ставит cookies, на нём нет счётчиков посещений и рекламных меток.',
+      `Сайт размещён на GitHub Pages. Чтобы защищать свои серверы, GitHub записывает IP-адреса посетителей. Подробнее — в ${ext('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', 'политике GitHub')}.`,
+    ],
+  },
+  {
+    title: 'Ваши права',
+    body: [
+      'Вы можете в любой момент:',
+      [
+        'узнать, какие ваши данные у меня есть, и получить их копию;',
+        'исправить их или попросить удалить;',
+        'ограничить их использование или возразить против него;',
+        'получить их в удобном формате, чтобы передать другому;',
+        'отозвать согласие. То, что было сделано до отзыва, остаётся законным.',
+      ],
+      `Напишите на ${mail}, отвечу в течение месяца. Это бесплатно.`,
+      `Если считаете, что я нарушил ваши права, можно пожаловаться в Комиссию по защите личных данных Болгарии: София 1592, бул. «Проф. Цветан Лазаров», 2, <a href="mailto:kzld@cpdp.bg">kzld@cpdp.bg</a>, ${ext('https://www.cpdp.bg/', 'cpdp.bg')}.`,
+    ],
+  },
+  {
+    title: 'Изменения',
+    body: ['Если на сайте что-то поменяется, я обновлю этот текст и дату вверху страницы.'],
+  },
+];
+---
+
+<Base
+  title="Политика конфиденциальности — Nikita Demenko"
+  description="Какие данные получает сайт Nikita Demenko, зачем они нужны, сколько хранятся и как попросить их удалить."
+  loader={false}
+>
+  <Header />
+  <MegaMenu />
+  <Cursor />
+  <Player />
+
+  <main class="pv">
+    <div class="pv__head">
+      <div>
+        <p class="kicker">Обновлено <time datetime={UPDATED.iso}>{UPDATED.label}</time></p>
+        <h1 class="h2">Политика конфиденциальности</h1>
+      </div>
+      <p class="pv__lead">
+        Коротко: вы оставляете имя и контакт, я использую их, чтобы вам ответить. Удалю по первой просьбе.
+      </p>
+    </div>
+
+    {
+      sections.map((s) => (
+        <section class="pv__row">
+          <h2 class="pv__title">{s.title}</h2>
+          <div class="pv__body">
+            {s.body.map((b) =>
+              Array.isArray(b) ? (
+                <ul>
+                  {b.map((li) => (
+                    <li set:html={li} />
+                  ))}
+                </ul>
+              ) : (
+                <p set:html={b} />
+              ),
+            )}
+          </div>
+        </section>
+      ))
+    }
+  </main>
+
+  <Footer />
+</Base>
+
+<style>
+  .pv {
+    --edge: calc(var(--inset) + clamp(8px, 1vw, 14px)); /* поля плашки шапки */
+    padding: calc(var(--edge) * 2 + 68px + clamp(24px, 4vw, 64px)) calc(var(--inset) + var(--pad))
+      var(--space-section);
+    /* чёрный фон и белый текст — от body */
+  }
+
+  .pv__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    gap: var(--col-gap);
+    align-items: start;
+    margin-bottom: var(--space-block);
+  }
+
+  .pv__lead {
+    margin: 0;
+    padding-top: 0.6em;
+    font-size: var(--fs-lead);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+
+  /* ---------- Разделы: название | текст ---------- */
+  .pv__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--col-gap);
+    padding: clamp(28px, 3vw, 48px) 0;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  .pv__row:last-child {
+    padding-bottom: 0;
+  }
+
+  .pv__title {
+    margin: 0;
+    font-size: clamp(22px, 2vw, 30px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .pv__body {
+    display: grid;
+    gap: 1em;
+    max-width: 62ch;
+    font-size: 17px;
+    line-height: 1.55;
+    color: rgb(255 255 255 / 0.72);
+    text-wrap: pretty;
+  }
+
+  .pv__body p,
+  .pv__body ul {
+    margin: 0;
+  }
+
+  .pv__body ul {
+    display: grid;
+    gap: 0.45em;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pv__body li {
+    position: relative;
+    padding-left: 1.4em;
+  }
+
+  .pv__body li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.78em;
+    width: 0.7em;
+    height: 1px;
+    background: rgb(255 255 255 / 0.5);
+  }
+
+  /* ссылки — как в согласии под формой */
+  .pv__body :global(a) {
+    color: var(--white);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 899px) {
+    .pv__head,
+    .pv__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pv__head {
+      gap: 24px;
+    }
+
+    .pv__row {
+      gap: 14px;
+    }
+
+    .pv__lead {
+      padding-top: 0;
+    }
+
+    .pv__body {
+      font-size: 16px;
+    }
+  }
+</style>

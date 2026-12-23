@@ -16,10 +16,10 @@ import Cursor from '../components/Cursor.astro';
 import Player from '../components/Player.astro';
 import Footer from '../components/Footer.astro';
 import paths from '../assets/brand/logo-paths.json';
+import { PRIVACY_URL } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 const topics = ['Сайт', 'Магазин', 'Печать', 'Презентация', 'Логотип', 'Другое'];
-const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <Base
@@ -93,7 +93,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
               <span class="kc__box" aria-hidden="true">
                 <svg viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="currentColor" stroke-width="1.8"></path></svg>
               </span>
-              <span>Соглашаюсь с <a href={`${base}privacy/`}>политикой конфиденциальности</a></span>
+              <span>Соглашаюсь с <a href={PRIVACY_URL} target="_blank" rel="noopener">политикой конфиденциальности</a></span>
             </label>
 
             <button class="pill pill--light pill--lg kc__submit" type="submit" data-kc-submit>

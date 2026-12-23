@@ -1,6 +1,7 @@
 ---
 /**
- * Загрузочный экран.
+ * Загрузочный экран. Стоит в Base, то есть на всех страницах; показывать ли его, решает скрипт в <head>
+ * (класс is-loading): при каждом открытии сайта — да, при переходах внутри сайта — нет.
  * 1. Чёрный фон, проявляется паттерн из знаков ND (едва заметный белый) и ND по центру.
  * 2. Центральный ND «загорается» белым.
  * 3. Паттерн гаснет, ND сжимается и превращается в иконку: вокруг него вырастает рамка знака.
@@ -39,7 +40,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
   (() => {
     const root = document.documentElement;
     const loader = document.getElementById('loader');
-    if (!loader || !loader.animate) {
+    if (!loader || !loader.animate || !root.classList.contains('is-loading')) {
       root.classList.remove('is-loading');
       loader?.remove();
       return;
@@ -72,8 +73,16 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       wait(3000),
     ]);
 
+    // Экран начинает уезжать: страница под ним запускает свои анимации появления
+    const leave = () => {
+      root.classList.add('is-leaving');
+      dispatchEvent(new CustomEvent('loader:exit'));
+    };
+
     const finish = () => {
-      root.classList.remove('is-loading');
+      root.classList.remove('is-loading', 'is-leaving');
+      // дальше кнопка «Назад» снова возвращает на то же место страницы
+      if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
       loader.remove();
       dispatchEvent(new CustomEvent('loader:done'));
     };
@@ -95,7 +104,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
       logo.style.transform = `translateX(${-tail() / 2}px)`;
       await anim(logo, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
       await pageReady;
-      dispatchEvent(new CustomEvent('loader:exit'));
+      leave();
       await anim(loader, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
       finish();
     }
@@ -147,7 +156,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
 
       // 5. Ждём, пока страница догрузится, короткая пауза — и логотип улетает
       await Promise.all([pageReady, wait(170)]);
-      dispatchEvent(new CustomEvent('loader:exit'));
+      leave();
 
       // Знак логотипа «садится» на знак в шапке, надпись по пути растворяется
       // (в шапке вместо «ND Creative» — знак + слово Creative), а чёрный экран уезжает вверх
@@ -206,7 +215,7 @@ import patternTile from '../assets/brand/pattern-tile.svg?url';
     will-change: transform;
   }
 
-  :global(html.js) .loader {
+  :global(html.is-loading) .loader {
     display: grid;
     place-items: center;
     /* Страховка: если скрипт по какой-то причине не отработал, экран исчезнет сам */

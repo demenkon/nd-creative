@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Loader from '../components/Loader.astro';
 import Privacy from '../components/Privacy.astro';
 import Cookies from '../components/Cookies.astro';
 import { NAME, socials } from '../data/site';
@@ -7,8 +8,6 @@ import { NAME, socials } from '../data/site';
 interface Props {
   title?: string;
   description?: string;
-  /** Загрузочный экран — только на главной */
-  loader?: boolean;
   /** Не показывать в поиске (страница 404): noindex и без канонического адреса */
   noindex?: boolean;
   /** Цвет панелей браузера на телефоне — под фон страницы */
@@ -17,7 +16,6 @@ interface Props {
   cookies?: boolean;
 }
 const {
-  loader = true,
   noindex = false,
   themeColor = '#0a0b0c',
   cookies = true,
@@ -61,20 +59,39 @@ const jsonLd = {
     <meta name="twitter:card" content="summary" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
-    {
-      loader ? (
-        <script is:inline>
-          {`// До первой отрисовки: включаем загрузочный экран (только при работающем JS)
-          // и всегда начинаем с верха страницы — так появление первого экрана выглядит как задумано.
-          document.documentElement.classList.add('js', 'is-loading');
-          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';`}
-        </script>
-      ) : (
-        <script is:inline>{`document.documentElement.classList.add('js');`}</script>
-      )
-    }
+    {/* Код пишем прямо внутри тега: Astro не вычисляет {`…`} в <script>, браузер получил бы строку, а не команды */}
+    <script is:inline define:vars={{ home: `${base}/` }}>
+      // До первой отрисовки решаем, нужен ли загрузочный экран (только при работающем JS).
+      // Нужен при каждом открытии сайта: по ссылке, из закладок, в новой вкладке, при обновлении — на любой странице.
+      // Не нужен при переходах внутри сайта и по кнопкам «Назад» / «Вперёд».
+      const root = document.documentElement;
+      root.classList.add('js');
+      const KEY = 'nd:go';
+      const nav = performance.getEntriesByType?.('navigation')[0]?.type;
+      let inside = document.referrer.startsWith(location.origin + home);
+      try {
+        // запасной признак, если браузер скрывает, откуда пришли: только что нажали ссылку внутри сайта
+        if (Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 15000) inside = true;
+        sessionStorage.removeItem(KEY);
+      } catch {}
+      if (nav === 'reload' || (!inside && nav !== 'back_forward')) {
+        root.classList.add('is-loading');
+        // начинаем с верха страницы — так появление первого экрана выглядит как задумано
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      }
+      addEventListener('click', (e) => {
+        const a = e.target.closest?.('a[href]');
+        if (!a || a.target === '_blank' || !a.href.startsWith(location.origin + home)) return;
+        // якорь на этой же странице — не переход
+        if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
+        try {
+          sessionStorage.setItem(KEY, Date.now());
+        } catch {}
+      });
+    </script>
   </head>
   <body>
+    <Loader />
     <slot />
     {
       cookies && (

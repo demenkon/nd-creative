@@ -87,7 +87,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 <Base
   title="Страница не найдена — Nikita Demenko"
   description="Такой страницы на сайте нет."
-  loader={false}
   noindex
   cookies={false}
   themeColor="#f4f3f0"
@@ -523,5 +522,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     .nf__ctas .pill {
       justify-content: space-between;
     }
+  }
+
+  /* пока закрыто загрузочным экраном, появление ждёт */
+  :global(html.is-loading:not(.is-leaving)) .nf * {
+    animation-play-state: paused;
   }
 </style>

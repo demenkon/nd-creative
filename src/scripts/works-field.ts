@@ -352,7 +352,9 @@ export function startWorksField(canvas: HTMLCanvasElement, opts: FieldOptions = 
     }
     if (bend > 0.0005 || zoom > 0.0005 || Math.abs(splitX) + Math.abs(splitY) > 0.01) dirty = true;
 
-    if (intro < 2) {
+    // пока закрыто загрузочным экраном, появление карточек ждёт
+    const cl = document.documentElement.classList;
+    if (intro < 2 && (!cl.contains('is-loading') || cl.contains('is-leaving'))) {
       intro = Math.min(2, intro + dt * (1.45 / CONFIG.introDur));
       dirty = true;
     }

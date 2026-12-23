@@ -1,19 +1,23 @@
 ---
 /**
- * Карточка категории на странице «Услуги»: чёрный контейнер на белом. Слева подпись, заголовок, текст
- * и внизу одна белая кнопка; справа, вровень с заголовком, список услуг — просто текст, без ссылок.
- * Заголовок карточки (.h3) на ступень меньше заголовка секции (.h2).
+ * Карточка категории на странице «Услуги»: чёрная папка на белом. Сверху слева выступает прямоугольный
+ * ярлык с названием категории, ниже слева заголовок, текст и одна белая кнопка, справа список услуг.
  *
- * Стопка: карточка прилипает у верха окна, следующая ровно наезжает на неё, ширина у всех одна;
- * от накрытых сверху остаются одинаковые полоски (--step). Обводок и эффектов нет: накрытая карточка
- * остаётся чёрной, а на той, что наезжает (со второй), виден паттерн ND.
+ * Стопка: карточка прилипает у верха окна, следующая ложится на неё. От накрытых остаются ярлыки
+ * столбиком слева (--step = ярлык + зазор), нажатие на ярлык возвращает к карточке.
+ * Все карточки одного чёрного цвета. Чтобы чёрное не сливалось с чёрным, вокруг каждой — зазор
+ * цвета фона (--gap-line): на белом его не видно, а на соседней карточке он читается как щель.
+ *
+ * Глубина: новая карточка подъезжает с лёгким наклоном в перспективе (.sv__fold) и ложится ровно,
+ * а накрытые отходят вглубь: каждая следующая уменьшает их на один шаг (.sv__deck). Всё ведёт браузер
+ * вместе с прокруткой (animation-timeline), без JS. Где его нет, накрытые отходят плавно по --depth
+ * (ставит скрипт страницы), наклона нет.
+ *
  * Прилипание — обычный sticky от 100svh (на iPhone не прыгает, когда сворачивается панель Safari).
- * Карточки, которые помещаются в окно, одной высоты (--card-h, меряет страница): иначе из-под
- * короткой выглядывала бы длинная. Карточка выше окна прилипает низом (--h — её высота): её успевают
- * дочитать до конца. Когда накрывать (data-covered), решает страница.
+ * Карточки, которые помещаются в окно, одной высоты (--card-h, меряет страница). Карточка выше окна
+ * прилипает низом (--h — её высота): её успевают дочитать до конца.
  */
 import type { ServiceGroup } from '../data/services';
-import patternTile from '../assets/brand/pattern-tile.svg?url';
 
 interface Props {
   group: ServiceGroup;
@@ -26,34 +30,37 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 ---
 
 {/* метка в потоке страницы: якорь и точка отсчёта (сама карточка прилипает и для этого не годится) */}
-<div class="sv-mark" data-sv-mark style={`--i: ${i}`}><span id={g.id}></span></div>
-<section class="sv" data-sv aria-labelledby={`${g.id}-title`} style={`--i: ${i}; --rest: ${total - 1 - i}`}>
-  <div class:list={['sv__card', i > 0 && 'sv__card--nd']} style={i > 0 ? `--pattern-url: url("${patternTile}")` : undefined}>
-    <div class="sv__in">
-      <p class="sv__kicker kicker">{g.name}</p>
+<div class="sv-mark" data-sv-mark style={`--i: ${i}; view-timeline-name: --sv-${i}`}><span id={g.id}></span></div>
+<section class:list={['sv', `sv--${i}`]} data-sv aria-labelledby={`${g.id}-title`} style={`--i: ${i}; --rest: ${total - 1 - i}`}>
+  <div class="sv__deck">
+    <div class="sv__fold" style={i > 0 ? `animation-timeline: --sv-${i}` : undefined}>
+      <a class="sv__tab" href={`#${g.id}`}>{g.name}</a>
+      <div class="sv__card">
+        <div class="sv__in">
+          <div class="sv__head">
+            <h3 class="h3" id={`${g.id}-title`}>{g.title}</h3>
+            <p class="sv__lead">{g.lead}</p>
+          </div>
 
-      <div class="sv__head">
-        <h3 class="h3" id={`${g.id}-title`}>{g.title}</h3>
-        <p class="sv__lead">{g.lead}</p>
+          <ul class="sv__list" role="list">
+            {
+              g.items.map((s) => (
+                <li>
+                  <h4 class="sv__title">{s.title}</h4>
+                  <p class="sv__text">{s.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+
+          <p class="sv__foot">
+            <a class="pill pill--light pill--lg" href={g.cta.href}>
+              {g.cta.label}
+              <span class="pill__icon" set:html={arrow} />
+            </a>
+          </p>
+        </div>
       </div>
-
-      <ul class="sv__list" role="list">
-        {
-          g.items.map((s) => (
-            <li>
-              <h4 class="sv__title">{s.title}</h4>
-              <p class="sv__text">{s.text}</p>
-            </li>
-          ))
-        }
-      </ul>
-
-      <p class="sv__foot">
-        <a class="pill pill--light pill--lg" href={g.cta.href}>
-          {g.cta.label}
-          <span class="pill__icon" set:html={arrow} />
-        </a>
-      </p>
     </div>
   </div>
 </section>
@@ -77,70 +84,135 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     margin-bottom: calc(var(--gap) + var(--rest) * var(--step));
   }
 
-  .sv__card {
-    /* высота самой высокой карточки, но не больше окна: короткую не растягиваем пустотой */
-    --same-h: min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step));
+  .sv__deck,
+  .sv__fold {
+    transform-origin: 50% 0;
+  }
+
+  /* ---------- Ярлык: прямоугольный, всегда у левого края ---------- */
+  .sv__tab {
     position: relative;
-    display: grid;
-    min-height: max(var(--same-h), clamp(460px, 62svh, 680px));
-    border-radius: var(--radius);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    max-width: 100%;
+    height: calc(var(--tab) + 1px);
+    margin-bottom: -1px; /* заходит на карточку: при масштабе на стыке не остаётся волоска */
+    padding: 0 var(--pad);
     background: var(--ink);
     color: var(--white);
-    overflow: hidden;
+    font-size: clamp(15px, 1.25vw, 20px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    box-shadow: 0 0 0 var(--gap-line) var(--paper);
+    /* снизу зазора нет: ярлык и карточка — одно целое */
+    clip-path: inset(calc(-1 * var(--gap-line)) calc(-1 * var(--gap-line)) 0);
+  }
+
+  .sv__tab:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: -6px;
+  }
+
+  .sv__card {
+    /* высота самой высокой карточки, но не больше окна: короткую не растягиваем пустотой */
+    --same-h: calc(min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step)) - var(--tab));
+    position: relative;
+    display: grid;
+    min-height: max(var(--same-h), min(60svh, 620px));
+    border-radius: 0 var(--radius) var(--radius);
+    background: var(--ink);
+    color: var(--white);
+    box-shadow: 0 0 0 var(--gap-line) var(--paper);
   }
 
   .sv__in {
-    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     grid-template-areas:
-      'kicker .'
       'head list'
       'foot list';
     column-gap: var(--col-gap);
-    padding: var(--pad);
+    padding: clamp(28px, 3vw, 52px) var(--pad) var(--pad);
+    transition: opacity 250ms ease;
   }
 
-  /* Паттерн ND на карточке, которая наезжает: плитка, размер и сила как у карточек соцсетей на главной.
-     Когда накрывают её саму, паттерн гаснет: накрытая — просто чёрная, поэтому край новой виден */
-  .sv__card--nd {
-    /* на волос светлее накрытой: виден край, и текст под ним не кажется обрезанным */
-    background: color-mix(in srgb, var(--white) 5%, var(--ink));
-    transition: background-color 500ms ease;
-  }
-
-  .sv[data-covered] .sv__card--nd {
-    background: var(--ink);
-  }
-
-  /* мелкий текст поверх паттерна чуть светлее обычного серого */
-  .sv__card--nd :is(.sv__lead, .sv__text) {
-    color: rgb(255 255 255 / 0.74);
-  }
-
-  .sv__card--nd::before {
-    --u: 0.42px;
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
-    opacity: 0.08;
-    transition: opacity 500ms ease;
-    pointer-events: none;
-  }
-
-  .sv[data-covered] .sv__card--nd::before {
+  /* накрыта почти целиком: в полоске рядом с ярлыком не должны торчать обрывки текста */
+  .sv[data-covered] .sv__in {
     opacity: 0;
-  }
-
-  /* закрыта целиком — содержимое не рисуем вовсе */
-  .sv[data-covered]:has(+ .sv-mark + .sv[data-covered]) .sv__in {
     visibility: hidden;
+    transition:
+      opacity 250ms ease,
+      visibility 0s 250ms;
   }
 
-  .sv__kicker {
-    grid-area: kicker;
+  /* ---------- Глубина ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (timeline-scope: --a) {
+      /* по отдельности: сборщик склеил бы короткую запись со шкалой, и браузер бы её отбросил */
+      .sv:not(.sv--0) .sv__fold {
+        animation-name: sv-land;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-range: cover 0% cover 78%;
+      }
+
+      .sv__deck {
+        animation-name: sv-back, sv-back, sv-back;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-composition: accumulate;
+        animation-range: cover 40% cover 92%;
+      }
+
+      .sv--0 .sv__deck {
+        animation-timeline: --sv-1, --sv-2, --sv-3;
+      }
+
+      .sv--1 .sv__deck {
+        animation-name: sv-back, sv-back;
+        animation-timeline: --sv-2, --sv-3;
+      }
+
+      .sv--2 .sv__deck {
+        animation-name: sv-back;
+        animation-timeline: --sv-3;
+      }
+
+      .sv--3 .sv__deck {
+        animation-name: none;
+      }
+    }
+
+    @supports not ((animation-timeline: view()) and (timeline-scope: --a)) {
+      .sv__deck {
+        scale: calc(1 - 0.03 * var(--depth, 0));
+        transition: scale 600ms var(--ease-out);
+      }
+    }
+  }
+
+  @keyframes sv-land {
+    from {
+      transform: perspective(1500px) rotateX(-12deg);
+    }
+    to {
+      transform: perspective(1500px) rotateX(0deg);
+    }
+  }
+
+  @keyframes sv-back {
+    from {
+      scale: 1;
+    }
+    to {
+      scale: 0.97;
+    }
   }
 
   .sv__head {
@@ -181,7 +253,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     column-gap: 24px;
     align-items: start;
-    padding: clamp(18px, 1.9vw, 30px) 0;
+    /* строки сжимаются на низком окне, чтобы карточка со всей стопкой помещалась */
+    padding: clamp(12px, min(1.9vw, 2.6svh), 30px) 0;
   }
 
   .sv__list li + li {
@@ -224,16 +297,19 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       min-height: var(--same-h);
     }
 
+    .sv__tab {
+      font-size: 15px;
+    }
+
     .sv__in {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto auto auto 1fr;
+      grid-template-rows: auto auto 1fr;
       grid-template-areas:
-        'kicker'
         'head'
         'list'
         'foot';
       /* снизу место под плеер и значок cookies: они не закрывают ссылку */
-      padding-block: 28px 80px;
+      padding-block: 24px 80px;
     }
 
     .sv__lead {

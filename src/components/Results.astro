@@ -70,35 +70,10 @@ const stats = [
 </section>
 
 <script>
-  /* Досчёт цифр, когда карточка появилась на экране. Один раз. */
-  const nums = [...document.querySelectorAll<HTMLElement>('.res [data-count]')];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
+  import { startCountUp } from '../scripts/count-up';
 
-  if (nums.length && !reduced && 'IntersectionObserver' in window) {
-    const card = nums[0].closest('.res__card')!;
-    // Если карточка уже на экране при загрузке (переход по якорю) — не обнуляем
-    if (card.getBoundingClientRect().top > innerHeight) {
-      nums.forEach((el) => (el.textContent = fmt(0)));
-      const io = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
-          io.disconnect();
-          const start = performance.now();
-          const dur = 1400;
-          const tick = (now: number) => {
-            const t = Math.min(1, (now - start) / dur);
-            const k = 1 - Math.pow(1 - t, 4); // быстрый старт, мягкая остановка
-            nums.forEach((el) => (el.textContent = fmt(Math.round(Number(el.dataset.count) * k))));
-            if (t < 1) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        },
-        { threshold: 0.35 },
-      );
-      io.observe(card);
-    }
-  }
+  const card = document.querySelector<HTMLElement>('.res__card');
+  if (card) startCountUp(card);
 </script>
 
 <style>

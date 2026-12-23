@@ -1,0 +1,302 @@
+---
+/**
+ * Политика конфиденциальности — поп-ап поверх любой страницы (подключён в Footer).
+ * Белая карточка с тонкой серой рамкой и скруглением, как у шапки; крестик — как в мега-меню.
+ * Простой текст без подзаголовков. Длинный текст прокручивается внутри, крестик всегда на виду.
+ *
+ * Открывают ссылки с data-privacy-open (футер, согласие под формами) и адрес с #privacy —
+ * такую ссылку можно отправить человеку. Закрывают крестик, Esc и нажатие мимо карточки.
+ * Без JS ссылка тоже работает: карточку показывает :target.
+ *
+ * Имя здесь — исключение из правила «всегда латиницей»: в русском и болгарском тексте
+ * политики пишем «Никита Деменко», в английском — Nikita Demenko.
+ *
+ * Текст описывает то, что сайт делает на самом деле. Менять вместе с сайтом, если появятся:
+ * аналитика или реклама (нужно согласие на cookies), другой хостинг, новые поля в формах, другой
+ * путь заявок (план: Cloudflare Worker → почта Gmail + Telegram, scripts/lead.ts), фирма или ЕИК.
+ * После правки обновить дату UPDATED.
+ */
+import { EMAIL, PHONE } from '../data/site';
+
+const UPDATED = { iso: '2026-12-23', label: '23 декабря 2026' };
+const phoneLabel = PHONE.replace(/^\+(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1\u00a0$2\u00a0$3\u00a0$4');
+---
+
+<div class="pp" id="privacy" role="dialog" aria-modal="true" aria-labelledby="pp-title" data-privacy>
+  <a class="pp__overlay" href="#top" tabindex="-1" aria-hidden="true" data-privacy-close></a>
+
+  <div class="pp__card">
+    <div class="pp__top">
+      <h2 class="pp__title" id="pp-title">Политика конфиденциальности</h2>
+      <a class="pp__close" href="#top" role="button" aria-label="Закрыть" data-privacy-close>
+        <i></i><i></i>
+      </a>
+    </div>
+
+    <div class="pp__text" tabindex="0" role="region" aria-labelledby="pp-title" data-privacy-text>
+      <p>
+        За данные, которые вы оставляете на этом сайте, отвечаю я, Никита Деменко, София, Болгария. Почта:{' '}
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, телефон: <a href={`tel:${PHONE}`}>{phoneLabel}</a>.
+      </p>
+      <p>
+        Когда вы заполняете форму или пишете мне, я получаю ваше имя, контакт и то, что вы рассказали о проекте. Это
+        нужно, чтобы ответить вам и подготовить предложение. Я использую данные с вашего согласия и по вашей просьбе
+        (статья 6, параграф 1, буквы «а» и «b» GDPR). Рекламных рассылок не делаю. Оставлять данные вы не обязаны, но
+        без имени и контакта я не смогу ответить.
+      </p>
+      <p>
+        Заявки читаю только я. Данные не продаю, а государственным органам передаю, только если этого требует закон.
+        Доставлять и хранить заявки помогают Cloudflare, Google (Gmail) и Telegram. Они могут обрабатывать данные и за
+        пределами Европейского союза по своим правилам защиты.
+      </p>
+      <p>
+        Если мы не начали работать вместе, я удаляю заявку и переписку не позже чем через 12 месяцев после последнего
+        сообщения. Если начали, храню данные, пока идёт работа, и после неё столько, сколько требует закон.
+      </p>
+      <p>
+        Сайт не ставит cookies и не считает посещения. Он размещён на GitHub Pages: чтобы защищать свои серверы, GitHub
+        записывает IP&#8209;адреса посетителей.
+      </p>
+      <p>
+        Вы можете в любой момент узнать, какие ваши данные у меня есть, получить или перенести их копию, исправить их,
+        удалить, ограничить их использование, возразить против него или отозвать согласие. Напишите мне на почту, отвечу в
+        течение месяца. Если считаете, что ваши права нарушены, можно пожаловаться в Комиссию по защите личных данных
+        Болгарии: <a href="https://www.cpdp.bg/" target="_blank" rel="noopener">cpdp.bg</a>.
+      </p>
+      <p class="pp__date">Обновлено <time datetime={UPDATED.iso}>{UPDATED.label}</time></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const pop = document.querySelector<HTMLElement>('[data-privacy]');
+  if (pop) {
+    const root = document.documentElement;
+    const text = pop.querySelector<HTMLElement>('[data-privacy-text]')!;
+    const cross = pop.querySelector<HTMLElement>('.pp__close')!;
+    let lastFocus: HTMLElement | null = null;
+    pop.inert = true;
+
+    const open = () => {
+      lastFocus = document.activeElement as HTMLElement;
+      text.scrollTop = 0;
+      pop.inert = false;
+      pop.setAttribute('data-open', '');
+      root.classList.add('menu-open'); // страница под окном не прокручивается — как при открытом меню
+      requestAnimationFrame(() => cross.focus({ preventScroll: true }));
+    };
+
+    const close = () => {
+      if (!pop.hasAttribute('data-open')) return;
+      pop.removeAttribute('data-open');
+      pop.inert = true;
+      root.classList.remove('menu-open');
+      if (location.hash === '#privacy') history.replaceState(null, '', location.pathname + location.search);
+      lastFocus?.focus({ preventScroll: true });
+    };
+
+    document.querySelectorAll('[data-privacy-open]').forEach((el) =>
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        open();
+      }),
+    );
+    pop.querySelectorAll('[data-privacy-close]').forEach((el) =>
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        close();
+      }),
+    );
+
+    pop.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+      // крестик — ссылка с ролью кнопки, поэтому пробел обрабатываем сами
+      if (e.key === ' ' && document.activeElement === cross) {
+        e.preventDefault();
+        close();
+      }
+      // Фокус не выходит за пределы окна
+      if (e.key === 'Tab') {
+        const items = [cross, text, ...text.querySelectorAll<HTMLElement>('a')];
+        const edge = e.shiftKey ? items[0] : items[items.length - 1];
+        if (document.activeElement === edge) {
+          e.preventDefault();
+          (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+        }
+      }
+    });
+
+    const byHash = () => location.hash === '#privacy' && open();
+    byHash();
+    addEventListener('hashchange', byHash);
+  }
+</script>
+
+<style>
+  .pp {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    visibility: hidden;
+    transition: visibility 0s linear 250ms;
+  }
+
+  .pp[data-open],
+  :global(html:not(.js)) .pp:target {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .pp__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.55);
+    opacity: 0;
+    cursor: default;
+    transition: opacity 250ms ease;
+  }
+
+  .pp__card {
+    --pad-x: clamp(20px, 3vw, 48px);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: clamp(560px, 62vw, 960px);
+    max-height: 70svh;
+    /* рамка и скругление — как у шапки */
+    border: 1px solid rgb(14 16 17 / 0.16);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+    transition:
+      opacity 200ms ease,
+      transform 250ms var(--ease-out);
+  }
+
+  .pp[data-open] .pp__overlay,
+  :global(html:not(.js)) .pp:target .pp__overlay {
+    opacity: 1;
+  }
+
+  .pp[data-open] .pp__card,
+  :global(html:not(.js)) .pp:target .pp__card {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 300ms ease,
+      transform 500ms var(--ease-out);
+  }
+
+  .pp__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+    padding: 16px 16px 16px var(--pad-x);
+    border-bottom: 1px solid rgb(14 16 17 / 0.1);
+  }
+
+  .pp__title {
+    margin: 0;
+    font-size: clamp(20px, 1.7vw, 26px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  /* крестик — как в мега-меню */
+  .pp__close {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--ink);
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .pp__close i {
+    position: absolute;
+    width: 16px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: #fff;
+    transform: rotate(45deg);
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .pp__close i:last-child {
+    transform: rotate(-45deg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pp__close:hover {
+      transform: scale(0.94);
+    }
+
+    .pp__close:hover i:first-child {
+      transform: rotate(135deg);
+    }
+
+    .pp__close:hover i:last-child {
+      transform: rotate(45deg);
+    }
+  }
+
+  .pp__close:active {
+    transform: scale(0.9);
+    transition-duration: 160ms;
+  }
+
+  .pp__text {
+    display: grid;
+    gap: 1em;
+    min-height: 0;
+    padding: clamp(20px, 2.4vw, 36px) var(--pad-x) clamp(24px, 3vw, 44px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 16px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .pp__text:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .pp__text p {
+    margin: 0;
+  }
+
+  .pp__text a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .pp__text .pp__date {
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 899px) {
+    .pp__card {
+      width: calc(100% - 32px);
+      max-width: 640px;
+      max-height: 78svh;
+      border-radius: 14px;
+    }
+
+    .pp__top {
+      padding: 12px 12px 12px var(--pad-x);
+    }
+  }
+</style>

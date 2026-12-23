@@ -10,7 +10,6 @@ export const NAME = 'Nikita Demenko';
 export const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const CONTACTS_URL = `${HOME}kontakty/`;
 export const WORKS_URL = `${HOME}raboty/`;
-export const PRIVACY_URL = `${HOME}privacy/`;
 
 export const nav = [
   { label: 'Работы', href: WORKS_URL },

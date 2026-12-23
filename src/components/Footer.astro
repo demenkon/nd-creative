@@ -10,14 +10,15 @@
  * у крупной навигации — кружок со стрелкой (как в меню), у остальных ссылок — линия снизу.
  *
  * Сверху: слева навигация (крупно, как в меню), справа соцсети и телефон/почта.
- * Ниже строка (по краям и центру): © · политика конфиденциальности · время в Софии.
+ * Ниже строка (по краям и центру): © · политика конфиденциальности (поп-ап, Privacy.astro) · время в Софии.
  * Внизу NKDEMENKO на всю ширину (как имя на первом экране), нижние ~30% букв срезаны краем страницы. Футер помещается в один экран (1440×900).
  *
  * light — светлый вариант (инверсия: светлый фон, тёмный текст), на странице «Контакты»,
  * где над футером чёрный экран.
  */
 import Wordmark from './Wordmark.astro';
-import { nav, socials, PHONE, EMAIL, PRIVACY_URL } from '../data/site';
+import Privacy from './Privacy.astro';
+import { nav, socials, PHONE, EMAIL } from '../data/site';
 
 // Стрелка слева у соцсетей — как в меню (.ulink)
 const right = `<svg class="ulink__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
@@ -72,7 +73,7 @@ const { light = false } = Astro.props;
 
   <div class="ftr__bottom caps">
     <p class="ftr__copy">© {year} ND Creative. Все права защищены.</p>
-    <a class="ftr__policy ftr__u" href={PRIVACY_URL}>Политика конфиденциальности</a>
+    <a class="ftr__policy ftr__u" href="#privacy" data-privacy-open>Политика конфиденциальности</a>
     <p class="ftr__time" data-clock>
       <span>София</span>
       <time data-clock-time>--:--:--</time>
@@ -84,6 +85,8 @@ const { light = false } = Astro.props;
     <Wordmark icon={false} crop={0.3} />
   </div>
 </footer>
+
+<Privacy />
 
 <script>
   // Белый блок перед футером прилипает низом к окну, футер выезжает снизу и наезжает на него.

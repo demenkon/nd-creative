@@ -412,19 +412,26 @@ html.menu-open body {
   }
 }
 
-/* ---------- Курсор: системная стрелка ----------
-   На ссылках и кнопках та же стрелка, не «рука»: отклик даёт сама кнопка. */
+/* ---------- Курсор: «рука» на всём, что нажимается ----------
+   Ссылки, кнопки, чипы, галочки — pointer; поля ввода — text; неактивные кнопки — обычная стрелка. */
 a,
 button,
 [role='button'],
 label,
 summary,
 select {
+  cursor: pointer;
+}
+
+:disabled,
+[aria-disabled='true'] {
   cursor: default;
 }
 
+/* подпись, внутри которой текстовое поле, — часть этого поля */
 input,
-textarea {
+textarea,
+label:has(textarea, input:not([type='radio'], [type='checkbox'])) {
   cursor: text;
 }
 

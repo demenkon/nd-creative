@@ -3,14 +3,41 @@
  * Страница 404 — её GitHub Pages показывает на любом несуществующем адресе сайта.
  * Первый экран главной в виде карточки: светлый фон, внутри с отступом --inset чёрная карточка
  * на весь экран с тем же живым фоном (жидкий металл, курсор режет поверхность).
- * По центру огромное «404» — тем же почерком, что NKDEMENKO, — заголовок и две кнопки.
- * Без шапки и футера; ровно в высоту окна, прокрутки нет ни в какую сторону.
+ * По центру «404» почерком NKDEMENKO, вместо нуля — знак ND; ниже заголовок, текст и две кнопки
+ * (главная — «Связаться со мной»).
+ * Мини-квест: знак — это кнопка. Нажатие переворачивает его, как монету, и меняет текст на
+ * следующий шаг (steps); после последнего всё начинается сначала. Без JS — просто первый шаг.
+ * Без шапки, футера и плеера; ровно в высоту окна, прокрутки нет ни в какую сторону.
  * Размеры считаются и от ширины, и от высоты окна, поэтому всё влезает и на низких экранах.
  */
 import Base from '../layouts/Base.astro';
 import Cursor from '../components/Cursor.astro';
-import Player from '../components/Player.astro';
 import { HOME, CONTACTS_URL } from '../data/site';
+import paths from '../assets/brand/logo-paths.json';
+
+// Шаги квеста: первый видят все, остальные — кто нажимает на знак
+const steps = [
+  {
+    title: 'Упс, страница ушла в небытие',
+    text: 'Я искал её везде, только под логотип не заглядывал. Проверьте сами или выбирайте выход: на главную или сразу ко мне.',
+  },
+  {
+    title: 'Под логотипом пусто',
+    text: 'Но попытка хорошая. Нажмите ещё раз, вдруг она просто стесняется.',
+  },
+  {
+    title: 'Тсс, что-то шуршит',
+    text: 'Нет, показалось. Это крутится логотип.',
+  },
+  {
+    title: 'Ладно, её правда нет',
+    text: 'Но с такой настойчивостью ваш проект точно дойдёт до запуска.',
+  },
+  {
+    title: 'Квест пройден',
+    text: 'Страницу вы не нашли, зато нашли дизайнера. Это даже полезнее.',
+  },
+];
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
@@ -23,7 +50,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   themeColor="#f4f3f0"
 >
   <Cursor />
-  <Player />
 
   <main class="nf">
     <div class="nf__card" data-nf>
@@ -33,16 +59,38 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         <div class="nf__grain"></div>
       </div>
 
-      <p class="nf__code" aria-hidden="true">
-        {[...'404'].map((c, i) => <span style={`--i: ${i}`}>{c}</span>)}
-      </p>
-      <h1 class="nf__title h2">Такой страницы нет</h1>
+      <div class="nf__code">
+        <span class="nf__digit" aria-hidden="true"><span>4</span></span>
+        <button class="nf__zero" type="button" aria-label="Заглянуть под логотип" data-nf-zero>
+          <svg viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d={paths.iconRing}></path>
+            <path d={paths.iconNd}></path>
+          </svg>
+        </button>
+        <span class="nf__digit" aria-hidden="true"><span>4</span></span>
+      </div>
+
+      <!-- все шаги лежат в одной ячейке: высота по самому длинному, кнопки при смене не прыгают -->
+      <div class="nf__steps" aria-live="polite">
+        {
+          steps.map((step, i) => {
+            const Title = i === 0 ? 'h1' : 'p';
+            return (
+              <div class="nf__step" data-nf-step data-on={i === 0 ? '' : undefined}>
+                <Title class="nf__title h2">{step.title}</Title>
+                <p class="nf__text">{step.text}</p>
+              </div>
+            );
+          })
+        }
+      </div>
+
       <div class="nf__ctas">
-        <a class="pill pill--light" href={HOME}>
+        <a class="pill pill--ghost" href={HOME}>
           На главную
           <span class="pill__icon" set:html={arrow} />
         </a>
-        <a class="pill pill--ghost" href={CONTACTS_URL}>
+        <a class="pill pill--light" href={CONTACTS_URL}>
           Связаться со мной
           <span class="pill__icon" set:html={arrow} />
         </a>
@@ -57,6 +105,16 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   const card = document.querySelector<HTMLElement>('[data-nf]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-nf-canvas]');
   if (card && canvas && startHeroBackground(canvas, card)) card.setAttribute('data-gl', '');
+
+  /* ---------- Мини-квест: знак переворачивается, текст меняется на следующий шаг ---------- */
+  const zero = document.querySelector<HTMLButtonElement>('[data-nf-zero]');
+  const steps = [...document.querySelectorAll<HTMLElement>('[data-nf-step]')];
+  let turns = 0;
+  zero?.addEventListener('click', () => {
+    turns++;
+    zero.style.setProperty('--turn', `${turns * 360}deg`);
+    steps.forEach((el, i) => el.toggleAttribute('data-on', i === turns % steps.length));
+  });
 </script>
 
 <style>
@@ -131,28 +189,106 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  /* ---------- «404» — почерк NKDEMENKO: Bold 700, -0.045em ---------- */
+  /* Под текстом фон чуть темнее: читается, даже когда за ним проходит светлый блик */
+  .nf__bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(55% 45% at 50% 62%, rgb(5 6 6 / 0.6), transparent);
+  }
+
+  /* ---------- «404» — почерк NKDEMENKO: Bold 700; ноль — знак ND в высоту цифр ---------- */
   .nf__code {
     display: flex;
-    margin: 0;
-    padding: 0.02em 0.04em 0.06em;
-    overflow: hidden; /* маска: цифры выезжают снизу */
-    font-size: min(44vw, 56svh);
+    align-items: baseline;
+    justify-content: center;
+    font-size: min(34vw, 38svh);
     font-weight: 700;
     line-height: 0.8;
-    letter-spacing: -0.045em;
-    /* разрядка после последней цифры сдвигает число вправо — возвращаем ровно в центр */
-    translate: -0.0225em 0;
   }
 
-  .nf__code span {
+  /* маска: цифры выезжают снизу */
+  .nf__digit {
+    padding: 0.02em 0 0.04em;
+    overflow: clip;
+  }
+
+  .nf__digit span {
     display: block;
-    animation: nf-up 1200ms var(--ease-out) calc(150ms + var(--i) * 45ms) both;
+    animation: nf-up 1200ms var(--ease-out) 150ms both;
   }
 
-  .nf__title {
-    margin-top: clamp(12px, 3svh, 32px);
+  .nf__digit:last-child span {
+    animation-delay: 240ms;
+  }
+
+  .nf__zero {
+    display: block;
+    flex-shrink: 0;
+    margin: 0 0.035em;
+    perspective: 4em;
+    animation: nf-in 900ms var(--ease-out) 350ms both;
+  }
+
+  .nf__zero svg {
+    width: auto;
+    height: 0.727em; /* высота цифр Inter */
+    rotate: y var(--turn, 0deg);
+    transition:
+      rotate 900ms var(--ease-out),
+      scale 400ms var(--ease-out);
+  }
+
+  .nf__zero:active svg {
+    scale: 0.94;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf__zero:hover svg {
+      scale: 0.97;
+    }
+
+    .nf__zero:active svg {
+      scale: 0.94;
+    }
+  }
+
+  /* ---------- Текст ---------- */
+  .nf__steps {
+    display: grid;
+    margin-top: clamp(14px, 4svh, 40px);
     animation: nf-in 900ms var(--ease-out) 500ms both;
+  }
+
+  .nf__step {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition:
+      opacity 150ms ease,
+      transform 0s linear 150ms,
+      visibility 0s linear 150ms;
+  }
+
+  .nf__step[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 400ms ease 200ms,
+      transform 600ms var(--ease-out) 200ms,
+      visibility 0s linear 200ms;
+  }
+
+  .nf__text {
+    max-width: 32em;
+    margin: clamp(8px, 2svh, 20px) auto 0;
+    font-size: var(--fs-lead);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    color: var(--grey-1);
+    text-wrap: balance;
   }
 
   .nf__ctas {
@@ -160,11 +296,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     flex-wrap: wrap;
     justify-content: center;
     gap: 10px;
-    margin-top: clamp(20px, 4.5svh, 44px);
+    margin-top: clamp(14px, 4svh, 40px);
     animation: nf-in 900ms var(--ease-out) 620ms both;
   }
 
-  /* Вторая кнопка — контурная, но со стрелкой, как все кнопки-ссылки */
+  /* Второстепенная кнопка — контурная, но со стрелкой, как все кнопки-ссылки */
   .nf__ctas .pill--ghost {
     padding-right: 7px;
     /* то же тёмное стекло, что у плеера: текст читается и поверх светлых бликов */
@@ -187,6 +323,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     from {
       opacity: 0;
       transform: translateY(14px);
+    }
+  }
+
+  /* Низкий экран (телефон боком): всё плотнее */
+  @media (max-height: 460px) {
+    .nf__code {
+      font-size: min(34vw, 32svh);
+    }
+
+    .nf__title {
+      font-size: 26px;
     }
   }
 

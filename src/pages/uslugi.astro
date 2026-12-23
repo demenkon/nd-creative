@@ -3,11 +3,13 @@
  * Страница «Услуги» (тексты: src/data/services.ts).
  * Первый экран — весь чёрный, во всю ширину и высоту, без анимированного фона (как «Контакты»).
  * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
+ * Низ первого экрана занимают четыре высоких контейнера категорий: нажатие ведёт к карточке.
  * На белом: заголовок секции, затем четыре чёрные карточки категорий, которые при прокрутке
- * складываются стопкой (ServiceCard), и финальный призыв. В конце белая секция прилипает низом
- * к окну, чёрный футер наезжает на неё.
+ * складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
+ * секция прилипает низом к окну, чёрный футер наезжает на неё.
  *
- * Скрипт только меряет высоты (при загрузке и смене ширины), на прокрутку не подписан.
+ * Скрипт меряет высоты (при загрузке и смене ширины) и отмечает накрытые карточки
+ * (IntersectionObserver), на прокрутку не подписан.
  */
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
@@ -16,12 +18,11 @@ import Cursor from '../components/Cursor.astro';
 import Player from '../components/Player.astro';
 import Footer from '../components/Footer.astro';
 import ServiceCard from '../components/ServiceCard.astro';
+import Contact from '../components/Contact.astro';
 import { groups } from '../data/services';
-import { CALC_URL, CONTACTS_URL } from '../data/site';
+import { CONTACTS_URL } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-// имена шкал прокрутки карточек видны всей стопке
-const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
 ---
 
 <Base
@@ -49,22 +50,20 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
               <strong>Сайт, логотип, реклама, этикетка: по ним клиент решает, заплатить вам или конкуренту.</strong>{' '}
               Я проверил это на своём бренде: 5&nbsp;000+ заказов за первый год.
             </p>
-            <div class="us__ctas">
-              <a class="pill pill--light pill--lg" href={CONTACTS_URL}>
-                Обсудить проект
-                <span class="pill__icon" set:html={arrow} />
-              </a>
-              <a class="tlink" href={CALC_URL}><span class="tlink__text">Рассчитать стоимость сайта</span></a>
-            </div>
+            <a class="pill pill--light pill--lg" href={CONTACTS_URL}>
+              Обсудить проект
+              <span class="pill__icon" set:html={arrow} />
+            </a>
           </div>
         </div>
 
         <nav class="us__index" aria-label="Категории услуг">
           {
-            groups.map((g, i) => (
-              <a href={`#${g.id}`}>
-                <span class="caps">0{i + 1}</span>
-                <span>{g.name}</span>
+            groups.map(({ id, tile }) => (
+              <a href={`#${id}`}>
+                <span class="us__tile-name">{tile.name}</span>
+                <span class="us__tile-text">{tile.text}</span>
+                <span class="us__tile-icon" set:html={tile.icon} />
               </a>
             ))
           }
@@ -85,25 +84,16 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
         </p>
       </div>
 
-      <div class="us__stack" style={`timeline-scope: ${scope}`} data-us-stack>
+      <div class="us__stack" data-us-stack>
         {groups.map((g, i) => <ServiceCard group={g} i={i} total={groups.length} />)}
       </div>
 
-      <section class="us__final" aria-labelledby="us-final">
-        <div>
-          <p class="kicker">Не знаете, с чего начать?</p>
-          <h2 class="h2" id="us-final">Расскажите задачу. Остальное на мне</h2>
-        </div>
-        <div class="us__final-side">
-          <p>
-            Опишите своими словами, без технического задания. Скажу, что вам нужно сейчас, а на что тратить деньги рано.
-          </p>
-          <a class="pill pill--dark pill--lg" href={CONTACTS_URL}>
-            Обсудить проект
-            <span class="pill__icon" set:html={arrow} />
-          </a>
-        </div>
-      </section>
+      <Contact
+        last
+        kicker="Не знаете, с чего начать?"
+        title="Расскажите задачу. Остальное на мне"
+        lead="Опишите своими словами, без технического задания. Скажу, что вам нужно сейчас, а на что тратить деньги рано."
+      />
     </div>
 
     <Footer />
@@ -115,6 +105,8 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
 
   const hero = document.querySelector<HTMLElement>('[data-us-hero]');
   const stack = document.querySelector<HTMLElement>('[data-us-stack]');
+  const wraps = [...document.querySelectorAll<HTMLElement>('[data-sv]')];
+  const marks = [...document.querySelectorAll<HTMLElement>('[data-sv-mark]')];
   const cards = [...document.querySelectorAll<HTMLElement>('[data-sv] > *')];
 
   // Высота первого экрана (на маленьком телефоне он выше окна и прилипает, когда долистали до низа)
@@ -125,6 +117,23 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
     stack.style.removeProperty('--card-h');
     stack.style.setProperty('--card-h', `${Math.max(...cards.map((c) => c.offsetHeight))}px`);
     cards.forEach((c) => c.parentElement!.style.setProperty('--h', `${c.offsetHeight}px`));
+    watch();
+  };
+
+  // Карточка накрыта, когда следующая заехала на неё хотя бы на 60px
+  let watchers: IntersectionObserver[] = [];
+  const watch = () => {
+    watchers.forEach((w) => w.disconnect());
+    watchers = wraps.slice(0, -1).map((wrap, i) => {
+      const line = parseFloat(getComputedStyle(wrap).top) + wrap.offsetHeight - 60;
+      const io = new IntersectionObserver(
+        ([e]) => wrap.toggleAttribute('data-covered', e.isIntersecting),
+        // зона — всё, что выше этой линии, и до бесконечности вверх
+        { rootMargin: `100000px 0px ${Math.round(line - innerHeight)}px 0px` },
+      );
+      io.observe(marks[i + 1]);
+      return io;
+    });
   };
   measure();
   document.fonts?.ready.then(measure);
@@ -153,8 +162,7 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
     justify-content: space-between;
     gap: 48px;
     min-height: 100svh;
-    /* снизу место под плеер и вкладку cookies */
-    padding: 0 calc(var(--inset) + var(--pad)) 104px;
+    padding: 0 calc(var(--inset) + var(--pad)) calc(var(--inset) + var(--pad));
     transform-origin: 50% 0;
   }
 
@@ -234,43 +242,68 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
     color: var(--white);
   }
 
-  .us__ctas {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-  }
-
-  .us__ctas .pill {
+  .us__side .pill {
     width: 100%;
   }
 
-  /* Оглавление: четыре категории, нажатие плавно ведёт к карточке */
+  /* Четыре контейнера категорий занимают весь низ экрана. Наведение — как у карточек соцсетей и пунктов
+     шапки: остальные гаснут, у наведённого фон светлее и знак приподнимается */
   .us__index {
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: clamp(16px, 1.8vw, 28px);
+    gap: var(--card-gap);
+    min-height: 236px;
   }
 
   .us__index a {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding-top: 18px;
-    border-top: 1px solid rgb(255 255 255 / 0.14);
-    font-size: clamp(18px, 1.7vw, 26px);
+    padding: clamp(20px, 2vw, 32px);
+    border-radius: var(--radius);
+    background: rgb(255 255 255 / 0.07);
+    transition:
+      opacity 250ms ease,
+      background-color 350ms ease;
+  }
+
+  .us__tile-name {
+    font-size: clamp(19px, 2.1vw, 34px);
     font-weight: 500;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    transition: opacity 200ms ease;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
 
-  .us__index .caps {
-    font-weight: 400;
+  .us__tile-text {
+    margin-top: 10px;
+    font-size: var(--fs-body);
+    line-height: 1.4;
     color: var(--grey-1);
+    text-wrap: balance;
   }
 
-  /* как навигация в шапке: наведённый пункт белый, остальные гаснут */
+  .us__tile-icon {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    color: var(--grey-1);
+    transition:
+      color 350ms ease,
+      transform 600ms var(--ease-out);
+  }
+
+  .us__tile-icon :global(svg) {
+    width: clamp(72px, 7.5vw, 128px);
+    height: auto;
+    stroke-width: 1;
+  }
+
+  .us__index a:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 3px;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .us__index:hover a {
       opacity: 0.45;
@@ -278,6 +311,12 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
 
     .us__index a:hover {
       opacity: 1;
+      background: rgb(255 255 255 / 0.12);
+    }
+
+    .us__index a:hover .us__tile-icon {
+      color: var(--white);
+      transform: translateY(-8px);
     }
   }
 
@@ -322,33 +361,6 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
     padding: 0 var(--inset);
   }
 
-  /* ---------- Призыв ---------- */
-  .us__final {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--col-side);
-    align-items: start;
-    gap: var(--col-gap);
-    padding: var(--space-section) calc(var(--inset) + var(--pad));
-  }
-
-  .us__final .h2 {
-    max-width: 12em;
-  }
-
-  .us__final-side {
-    display: flex;
-    flex-direction: column;
-    gap: 30px;
-  }
-
-  .us__final-side p {
-    margin: 0;
-    font-size: var(--fs-lead);
-    line-height: 1.45;
-    color: var(--ink-muted);
-    text-wrap: pretty;
-  }
-
   /* узкое окно с двумя колонками: заголовок не подходит вплотную к тексту справа */
   @media (min-width: 900px) and (max-width: 1100px) {
     .us__title {
@@ -358,7 +370,7 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
 
   @media (max-width: 899px) {
     .us__screen {
-      gap: 32px;
+      gap: 28px;
       padding-bottom: max(24px, env(safe-area-inset-bottom));
     }
 
@@ -380,23 +392,34 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
       gap: 24px;
     }
 
-    .us__ctas {
-      gap: 14px;
+    .us__side .pill {
+      min-width: 0;
     }
 
     .us__index {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      row-gap: 14px;
+      grid-auto-rows: minmax(92px, 1fr);
+      gap: 8px;
+      min-height: 0;
     }
 
     .us__index a {
-      gap: 0;
-      padding-top: 10px;
-      font-size: 15px;
-      letter-spacing: -0.01em;
+      padding: 14px;
     }
 
-    .us__index .caps {
+    .us__tile-name {
+      font-size: clamp(15px, 4vw, 26px);
+      letter-spacing: -0.02em;
+    }
+
+    .us__tile-text {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+
+    /* на телефоне места под знак нет, на планшете есть */
+    .us__tile-icon {
       display: none;
     }
 
@@ -410,14 +433,11 @@ const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
       --step: 8px;
       --gap: 16px;
     }
+  }
 
-    .us__final {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-    }
-
-    .us__final-side .pill {
-      min-width: 0;
+  @media (min-width: 600px) and (max-width: 899px) {
+    .us__tile-icon {
+      display: grid;
     }
   }
 </style>

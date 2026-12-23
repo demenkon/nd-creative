@@ -1,9 +1,13 @@
 /**
  * Услуги для страницы /uslugi/ — тексты, порядок и связь с формой на «Контактах».
- * Строка услуги ведёт на /kontakty/?s=<slug>: там уже отмечен нужный чип (topic)
+ * Ссылка карточки ведёт на /kontakty/?s=<slug>: там уже отмечен нужный чип (topic)
  * и в поле «Пара слов о задаче» стоит название услуги.
  */
 import { CALC_URL, CONTACTS_URL } from './site';
+
+// Свои линейные знаки 48×48, линия 1.5 — как в карточках соцсетей
+const ico = (d: string) =>
+  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 export interface Service {
   slug: string;
@@ -15,13 +19,14 @@ export interface Service {
 
 export interface ServiceGroup {
   id: string;
-  /** Короткое имя категории — над заголовком и в оглавлении первого экрана */
+  /** Подпись над заголовком карточки */
   name: string;
   title: string;
   lead: string;
-  /** Низ карточки: короткая подсказка и ссылка */
-  note: string;
-  cta: { label: string; href: string; main?: boolean };
+  /** Контейнер на первом экране: короткое название, строка под ним и линейный знак */
+  tile: { name: string; text: string; icon: string };
+  /** Единственная ссылка карточки */
+  cta: { label: string; href: string };
   items: Service[];
 }
 
@@ -29,10 +34,14 @@ export const groups: ServiceGroup[] = [
   {
     id: 'sayty',
     name: 'Сайты',
+    tile: {
+      name: 'Сайты',
+      text: 'Приводят вам заявки',
+      icon: ico('<rect x="5" y="9" width="38" height="30" rx="3"/><path d="M5 17h38M10 13h.01M14 13h.01M18 13h.01M11 23h11M11 28h8"/><rect x="27" y="22" width="11" height="12" rx="1.5"/>'),
+    },
     title: 'Сайт, который продаёт, пока вы заняты делом',
     lead: 'Вы платите за рекламу, человек открывает сайт и за пару секунд решает, остаться или уйти. Я строю страницу так, чтобы он сразу понял предложение, поверил вам и оставил заявку.',
-    note: 'Ответьте на 3 коротких вопроса, и я посчитаю стоимость именно вашего сайта.',
-    cta: { label: 'Рассчитать стоимость', href: CALC_URL, main: true },
+    cta: { label: 'Рассчитать стоимость', href: CALC_URL },
     items: [
       {
         slug: 'lending',
@@ -57,9 +66,13 @@ export const groups: ServiceGroup[] = [
   {
     id: 'brend',
     name: 'Бренд и реклама',
+    tile: {
+      name: 'Бренд и реклама',
+      text: 'Вас узнают и выбирают',
+      icon: ico('<circle cx="18" cy="18" r="12"/><rect x="19" y="19" width="23" height="23" rx="3"/>'),
+    },
     title: 'Выглядите как все? Вас сравнят по цене',
     lead: 'Сильный бренд узнают, ему доверяют, и за него готовы платить больше.',
-    note: 'Ещё нет ни логотипа, ни стиля? Начнём с нуля.',
     cta: { label: 'Обсудить бренд', href: `${CONTACTS_URL}?s=logotip` },
     items: [
       {
@@ -85,9 +98,13 @@ export const groups: ServiceGroup[] = [
   {
     id: 'pechat',
     name: 'Печать',
+    tile: {
+      name: 'Печать',
+      text: 'От визитки до этикетки',
+      icon: ico('<rect x="4" y="16" width="32" height="21" rx="2.5"/><path d="M12 11h29a3 3 0 0 1 3 3v17M10 30h9M10 26h13"/><circle cx="29" cy="23" r="2.5"/>'),
+    },
     title: 'Печать, которую жалко выбросить',
     lead: 'Скучную листовку выбрасывают через минуту. Я делаю вещи, которые рассматривают, оставляют себе и по которым вспоминают о вас. Макет сразу готов для типографии.',
-    note: 'Не знаете, какой нужен размер и бумага? Подскажу.',
     cta: { label: 'Спросить про печать', href: `${CONTACTS_URL}?s=pechat` },
     items: [
       {
@@ -125,9 +142,13 @@ export const groups: ServiceGroup[] = [
   {
     id: 'prilozheniya',
     name: 'Приложения и автоматизация',
+    tile: {
+      name: 'Приложения',
+      text: 'Автоматизация вместо рутины',
+      icon: ico('<rect x="4" y="18" width="12" height="12" rx="2.5"/><rect x="32" y="6" width="12" height="12" rx="2.5"/><rect x="32" y="30" width="12" height="12" rx="2.5"/><path d="M16 24h8M32 12h-5a3 3 0 0 0-3 3v18a3 3 0 0 0 3 3h5"/>'),
+    },
     title: 'Отдайте рутину программе',
     lead: 'Заявки, таблицы, напоминания, отчёты: то, что вы каждый день делаете руками, может работать само. А вы занимаетесь клиентами.',
-    note: 'Не уверены, что это можно автоматизировать? Спросите, отвечу честно.',
     cta: { label: 'Описать задачу', href: `${CONTACTS_URL}?s=avtomatizatsiya` },
     items: [
       {

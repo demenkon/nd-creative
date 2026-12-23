@@ -6,19 +6,33 @@
  *
  * Строка мессенджера ведёт себя как пункт навигации в меню: при наведении текст и линии
  * становятся чёрными, справа вырастает чёрный круг со стрелкой.
+ *
+ * Та же секция закрывает страницу «Услуги»: свои тексты (kicker, title, lead) и last — без линии
+ * внизу, дальше сразу футер.
  */
 import { contacts, CONTACTS_URL } from '../data/site';
+
+interface Props {
+  kicker?: string;
+  title?: string;
+  lead?: string;
+  last?: boolean;
+}
+const {
+  kicker = 'Давайте',
+  title = 'Обсудим ваш проект',
+  lead = 'Напишите в удобный мессенджер или оставьте заявку — обсудим задачу и предложу решение под ваш бизнес.',
+  last = false,
+} = Astro.props;
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
 
-<section class="ct" id="contact" aria-labelledby="ct-title">
+<section class:list={['ct', last && 'ct--last']} id="contact" aria-labelledby="ct-title">
   <div class="ct__head">
-    <p class="kicker">Давайте</p>
-    <h2 class="h2" id="ct-title">Обсудим ваш проект</h2>
-    <p class="ct__lead">
-      Напишите в удобный мессенджер или оставьте заявку — обсудим задачу и предложу решение под ваш бизнес.
-    </p>
+    <p class="kicker">{kicker}</p>
+    <h2 class="h2" id="ct-title">{title}</h2>
+    <p class="ct__lead">{lead}</p>
   </div>
 
   <div class="ct__bottom">
@@ -74,6 +88,14 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     height: 1px;
     margin: calc(var(--space-section) - var(--space-block)) 0 var(--space-section);
     background: rgb(14 16 17 / 0.12);
+  }
+
+  .ct--last {
+    padding-block: var(--space-section);
+  }
+
+  .ct--last::after {
+    content: none;
   }
 
   .ct__head {
@@ -239,6 +261,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     .ct__cta {
       width: 100%;
+      min-width: 0;
     }
   }
 </style>

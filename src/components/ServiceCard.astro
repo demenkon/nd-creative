@@ -1,19 +1,18 @@
 ---
 /**
- * Карточка категории на странице «Услуги»: чёрный контейнер на белом. Слева подпись, заголовок и
- * текст, внизу подсказка со ссылкой; справа, вровень с заголовком, список услуг строками.
- * Наведение на строку — как в меню футера: остальные гаснут, у наведённой белеет кружок-стрелка.
+ * Карточка категории на странице «Услуги»: чёрный контейнер на белом. Слева подпись, заголовок, текст
+ * и внизу одна ссылка (линия под ней есть всегда, стрелка вправо); справа, вровень с заголовком,
+ * список услуг — просто текст, без ссылок.
  *
- * Стопка: карточка прилипает у верха окна, следующая наезжает на неё, от предыдущих сверху остаются
- * узкие полоски (--step). Прилипание — обычный sticky от 100svh (на iPhone не прыгает, когда
- * сворачивается панель Safari). Карточки, которые помещаются в окно, одной высоты (--card-h, меряет
- * страница): иначе из-под короткой выглядывала бы длинная. Карточка выше окна прилипает низом
- * (--h — её высота): её успевают дочитать до конца.
- * Уменьшение накрытой и лёгкий наклон входящей ведёт сам браузер вместе с прокруткой
- * (view-timeline), без скрипта; где он так не умеет — просто стопка.
+ * Стопка: карточка прилипает у верха окна, следующая ровно наезжает на неё, ширина у всех одна;
+ * от накрытых сверху остаются одинаковые полоски (--step). Обводок нет: накрытая карточка светлеет
+ * до серого (--tone, чем глубже — тем светлее), поэтому чёрная поверх неё хорошо видна.
+ * Прилипание — обычный sticky от 100svh (на iPhone не прыгает, когда сворачивается панель Safari).
+ * Карточки, которые помещаются в окно, одной высоты (--card-h, меряет страница): иначе из-под
+ * короткой выглядывала бы длинная. Карточка выше окна прилипает низом (--h — её высота): её успевают
+ * дочитать до конца. Когда накрывать (data-covered), решает страница.
  */
 import type { ServiceGroup } from '../data/services';
-import { CONTACTS_URL } from '../data/site';
 
 interface Props {
   group: ServiceGroup;
@@ -22,19 +21,12 @@ interface Props {
   total: number;
 }
 const { group: g, i, total } = Astro.props;
-const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const last = i === total - 1;
+const right = `<svg class="sv__arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
 ---
 
-{/* метка в потоке страницы: якорь и точка отсчёта анимаций (сама карточка прилипает и для этого не годится) */}
-<div class="sv-mark" style={`--i: ${i}; view-timeline-name: --sv-${i}`}><span id={g.id}></span></div>
-<section
-  class="sv"
-  data-sv
-  data-last={last ? '' : undefined}
-  aria-labelledby={`${g.id}-title`}
-  style={`--i: ${i}; --rest: ${total - 1 - i}; --in: --sv-${i}; --out: --sv-${i + 1}`}
->
+{/* метка в потоке страницы: якорь и точка отсчёта (сама карточка прилипает и для этого не годится) */}
+<div class="sv-mark" data-sv-mark style={`--i: ${i}`}><span id={g.id}></span></div>
+<section class="sv" data-sv aria-labelledby={`${g.id}-title`} style={`--i: ${i}; --rest: ${total - 1 - i}`}>
   <div class="sv__card">
     <p class="sv__kicker kicker">{g.name}</p>
 
@@ -47,31 +39,19 @@ const last = i === total - 1;
       {
         g.items.map((s) => (
           <li>
-            <a class="sv__row" href={`${CONTACTS_URL}?s=${s.slug}`}>
-              <h3 class="sv__title">{s.title}</h3>
-              <span class="sv__text">{s.text}</span>
-              <span class="sv__btn" set:html={arrow} />
-            </a>
+            <h3 class="sv__title">{s.title}</h3>
+            <p class="sv__text">{s.text}</p>
           </li>
         ))
       }
     </ul>
 
-    <div class="sv__foot">
-      <p>{g.note}</p>
-      {
-        g.cta.main ? (
-          <a class="pill pill--light pill--lg" href={g.cta.href}>
-            {g.cta.label}
-            <span class="pill__icon" set:html={arrow} />
-          </a>
-        ) : (
-          <a class="tlink" href={g.cta.href}>
-            <span class="tlink__text">{g.cta.label}</span>
-          </a>
-        )
-      }
-    </div>
+    <p class="sv__foot">
+      <a class="tlink sv__cta" href={g.cta.href}>
+        <span class="tlink__text">{g.cta.label}</span>
+        <Fragment set:html={right} />
+      </a>
+    </p>
   </div>
 </section>
 
@@ -97,6 +77,7 @@ const last = i === total - 1;
   .sv__card {
     /* высота самой высокой карточки, но не больше окна: короткую не растягиваем пустотой */
     --same-h: min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step));
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto 1fr;
@@ -109,10 +90,24 @@ const last = i === total - 1;
     padding: var(--pad);
     border-radius: var(--radius);
     background: var(--ink);
-    /* тонкая светлая кромка: чёрные карточки в стопке отделяются друг от друга */
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
     color: var(--white);
-    transform-origin: 50% 0;
+    overflow: hidden;
+  }
+
+  /* накрытая карточка светлеет, текст на ней гаснет; первая (самая глубокая) — самая светлая */
+  .sv__card::after {
+    --tone: calc(12% + var(--rest) * 8%);
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--paper) var(--tone), var(--ink));
+    opacity: 0;
+    transition: opacity 500ms ease;
+    pointer-events: none;
+  }
+
+  .sv[data-covered] .sv__card::after {
+    opacity: 0.75;
   }
 
   .sv__kicker {
@@ -140,20 +135,25 @@ const last = i === total - 1;
   .sv__foot {
     grid-area: foot;
     align-self: end;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
+    margin: 0;
     padding-top: 40px;
   }
 
-  .sv__foot p {
-    max-width: 26em;
-    margin: 0;
-    font-size: var(--fs-body);
-    line-height: 1.45;
-    color: var(--grey-1);
-    text-wrap: pretty;
+  .sv__cta {
+    gap: 12px;
+    font-size: var(--fs-lead);
+  }
+
+  .sv__cta :global(.sv__arrow) {
+    width: 0.8em;
+    height: 0.8em;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sv__cta:hover :global(.sv__arrow) {
+      transform: translateX(5px);
+    }
   }
 
   /* ---------- Список услуг ---------- */
@@ -164,13 +164,12 @@ const last = i === total - 1;
     list-style: none;
   }
 
-  .sv__row {
+  .sv__list li {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 44px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     column-gap: 24px;
     align-items: start;
-    padding: clamp(16px, 1.7vw, 26px) 0;
-    transition: opacity 200ms ease;
+    padding: clamp(18px, 1.9vw, 30px) 0;
   }
 
   .sv__list li + li {
@@ -178,7 +177,7 @@ const last = i === total - 1;
   }
 
   /* первая строка стоит вровень с заголовком слева */
-  .sv__list li:first-child .sv__row {
+  .sv__list li:first-child {
     padding-top: 0.4em;
   }
 
@@ -192,6 +191,7 @@ const last = i === total - 1;
   }
 
   .sv__text {
+    margin: 0;
     padding-top: 0.15em;
     font-size: var(--fs-body);
     line-height: 1.45;
@@ -199,59 +199,11 @@ const last = i === total - 1;
     text-wrap: pretty;
   }
 
-  .sv__btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin: -6px 0;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.08);
-    transition:
-      background-color 350ms ease,
-      color 350ms ease;
-  }
-
-  .sv__btn :global(svg) {
-    width: 14px;
-    height: 14px;
-    transition: transform 400ms var(--ease-out);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .sv__list:hover .sv__row {
-      opacity: 0.45;
-    }
-
-    .sv__list .sv__row:hover {
-      opacity: 1;
-    }
-
-    .sv__row:hover .sv__btn {
-      background: var(--paper);
-      color: var(--ink);
-    }
-
-    .sv__row:hover .sv__btn :global(svg) {
-      transform: rotate(45deg);
-    }
-  }
-
   /* название над текстом: в половине карточки уже тесно для двух колонок */
   @media (max-width: 1199px) {
-    .sv__row {
-      grid-template-columns: minmax(0, 1fr) 44px;
+    .sv__list li {
+      grid-template-columns: minmax(0, 1fr);
       row-gap: 6px;
-    }
-
-    .sv__text {
-      grid-column: 1;
-    }
-
-    .sv__btn {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      margin: 0;
     }
   }
 
@@ -265,7 +217,8 @@ const last = i === total - 1;
         'list'
         'foot';
       min-height: var(--same-h);
-      padding-block: 28px var(--pad);
+      /* снизу место под плеер и значок cookies: они не закрывают ссылку */
+      padding-block: 28px 80px;
     }
 
     .sv__lead {
@@ -278,8 +231,8 @@ const last = i === total - 1;
       border-top: 1px solid var(--line);
     }
 
-    .sv__row,
-    .sv__list li:first-child .sv__row {
+    .sv__list li,
+    .sv__list li:first-child {
       padding: 14px 0;
     }
 
@@ -289,63 +242,8 @@ const last = i === total - 1;
     }
 
     .sv__foot {
-      gap: 14px;
-      padding-top: 20px;
-    }
-
-    .sv__foot .pill {
-      width: 100%;
-      min-width: 0;
-    }
-  }
-
-  /* ---------- Движение вместе с прокруткой (ведёт браузер) ---------- */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .sv__card {
-        animation-name: sv-out;
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: var(--out);
-        animation-range: cover 15% cover 92%;
-      }
-
-      .sv[data-last] .sv__card {
-        animation-name: none;
-      }
-    }
-
-    /* наклон входящей карточки — только на компьютере */
-    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-      .sv__card {
-        animation-name: sv-in, sv-out;
-        animation-timeline: var(--in), var(--out);
-        animation-range:
-          cover 0% cover 70%,
-          cover 15% cover 92%;
-      }
-
-      .sv[data-last] .sv__card {
-        animation-name: sv-in;
-        animation-timeline: var(--in);
-        animation-range: cover 0% cover 70%;
-      }
-    }
-  }
-
-  @keyframes sv-in {
-    from {
-      transform: perspective(1600px) rotateX(-9deg);
-    }
-    to {
-      transform: perspective(1600px) rotateX(0deg);
-    }
-  }
-
-  @keyframes sv-out {
-    to {
-      scale: 0.95;
+      align-self: start;
+      padding-top: 24px;
     }
   }
 </style>

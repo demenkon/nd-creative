@@ -5,14 +5,15 @@
  * Заголовок карточки (.h3) на ступень меньше заголовка секции (.h2).
  *
  * Стопка: карточка прилипает у верха окна, следующая ровно наезжает на неё, ширина у всех одна;
- * от накрытых сверху остаются одинаковые полоски (--step). Обводок нет: содержимое накрытой карточки
- * размывается, как под стеклом шапки, а её чёрный становится чуть мягче (--tone) — край новой виден.
+ * от накрытых сверху остаются одинаковые полоски (--step). Обводок и эффектов нет: накрытая карточка
+ * остаётся чёрной, а на той, что наезжает (со второй), виден паттерн ND.
  * Прилипание — обычный sticky от 100svh (на iPhone не прыгает, когда сворачивается панель Safari).
  * Карточки, которые помещаются в окно, одной высоты (--card-h, меряет страница): иначе из-под
  * короткой выглядывала бы длинная. Карточка выше окна прилипает низом (--h — её высота): её успевают
  * дочитать до конца. Когда накрывать (data-covered), решает страница.
  */
 import type { ServiceGroup } from '../data/services';
+import patternTile from '../assets/brand/pattern-tile.svg?url';
 
 interface Props {
   group: ServiceGroup;
@@ -27,7 +28,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 {/* метка в потоке страницы: якорь и точка отсчёта (сама карточка прилипает и для этого не годится) */}
 <div class="sv-mark" data-sv-mark style={`--i: ${i}`}><span id={g.id}></span></div>
 <section class="sv" data-sv aria-labelledby={`${g.id}-title`} style={`--i: ${i}; --rest: ${total - 1 - i}`}>
-  <div class="sv__card">
+  <div class:list={['sv__card', i > 0 && 'sv__card--nd']} style={i > 0 ? `--pattern-url: url("${patternTile}")` : undefined}>
     <div class="sv__in">
       <p class="sv__kicker kicker">{g.name}</p>
 
@@ -79,16 +80,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   .sv__card {
     /* высота самой высокой карточки, но не больше окна: короткую не растягиваем пустотой */
     --same-h: min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step));
+    position: relative;
     display: grid;
     min-height: max(var(--same-h), clamp(460px, 62svh, 680px));
     border-radius: var(--radius);
     background: var(--ink);
     color: var(--white);
     overflow: hidden;
-    transition: background-color 500ms ease;
   }
 
   .sv__in {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto 1fr;
@@ -98,19 +100,38 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       'foot list';
     column-gap: var(--col-gap);
     padding: var(--pad);
-    transition:
-      filter 500ms ease,
-      opacity 500ms ease;
   }
 
-  /* накрытая карточка: содержимое размыто, как под стеклом шапки; первая (самая глубокая) чуть светлее */
-  .sv[data-covered] .sv__card {
-    background: color-mix(in srgb, var(--paper) calc(4% + var(--rest) * 4%), var(--ink));
+  /* Паттерн ND на карточке, которая наезжает: плитка, размер и сила как у карточек соцсетей на главной.
+     Когда накрывают её саму, паттерн гаснет: накрытая — просто чёрная, поэтому край новой виден */
+  .sv__card--nd {
+    /* на волос светлее накрытой: виден край, и текст под ним не кажется обрезанным */
+    background: color-mix(in srgb, var(--white) 5%, var(--ink));
+    transition: background-color 500ms ease;
   }
 
-  .sv[data-covered] .sv__in {
-    filter: blur(10px);
-    opacity: 0.6;
+  .sv[data-covered] .sv__card--nd {
+    background: var(--ink);
+  }
+
+  /* мелкий текст поверх паттерна чуть светлее обычного серого */
+  .sv__card--nd :is(.sv__lead, .sv__text) {
+    color: rgb(255 255 255 / 0.74);
+  }
+
+  .sv__card--nd::before {
+    --u: 0.42px;
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    opacity: 0.08;
+    transition: opacity 500ms ease;
+    pointer-events: none;
+  }
+
+  .sv[data-covered] .sv__card--nd::before {
+    opacity: 0;
   }
 
   /* закрыта целиком — содержимое не рисуем вовсе */

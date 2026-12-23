@@ -16,8 +16,11 @@ import Cursor from '../components/Cursor.astro';
 import Player from '../components/Player.astro';
 import Footer from '../components/Footer.astro';
 import paths from '../assets/brand/logo-paths.json';
+import { groups } from '../data/services';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+// со страницы «Услуги» приходят с ?s=<услуга>: отмечаем её чип и пишем название в «Пара слов о задаче»
+const services = Object.fromEntries(groups.flatMap((g) => g.items.map((s) => [s.slug, [s.topic, s.title]])));
 const topics = ['Сайт', 'Магазин', 'Печать', 'Презентация', 'Логотип', 'Другое'];
 ---
 
@@ -40,7 +43,7 @@ const topics = ['Сайт', 'Магазин', 'Печать', 'Презента�
           Оставьте заявку — свяжусь с вами там, где удобно: в Telegram, по телефону или почте.
         </p>
 
-        <form class="kc__form" novalidate data-kc-form>
+        <form class="kc__form" novalidate data-kc-form data-services={JSON.stringify(services)}>
           <fieldset class="kc__field">
             <legend class="kc__label">Что нужно <span>— по желанию</span></legend>
             <div class="kc__chips">
@@ -147,6 +150,15 @@ const topics = ['Сайт', 'Магазин', 'Печать', 'Презента�
     // Telegram-ник, телефон (от 8 цифр) или почта
     const validContact = (v: string) =>
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || /^@?[a-zA-Z0-9_]{4,}$/.test(v) || v.replace(/\D/g, '').length >= 8;
+
+    const services: Record<string, [string, string]> = JSON.parse(form.dataset.services ?? '{}');
+    const picked = services[new URLSearchParams(location.search).get('s') ?? ''];
+    if (picked) {
+      const chip = form.querySelector<HTMLInputElement>(`[name="topic"][value="${picked[0]}"]`);
+      if (chip) chip.checked = true;
+      const area = form.querySelector<HTMLTextAreaElement>('[name="message"]')!;
+      if (!area.value) area.value = `Интересует: ${picked[1].toLowerCase()}`;
+    }
 
     const clear = (e: Event) => (e.target as HTMLElement).removeAttribute('aria-invalid');
     form.addEventListener('input', clear);

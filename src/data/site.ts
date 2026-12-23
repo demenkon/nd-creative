@@ -10,10 +10,13 @@ export const NAME = 'Nikita Demenko';
 export const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const CONTACTS_URL = `${HOME}kontakty/`;
 export const WORKS_URL = `${HOME}raboty/`;
+export const SERVICES_URL = `${HOME}uslugi/`;
+/** Калькулятор стоимости сайта на главной */
+export const CALC_URL = `${HOME}#calculator`;
 
 export const nav = [
   { label: 'Работы', href: WORKS_URL },
-  { label: 'Услуги', href: `${HOME}#services` },
+  { label: 'Услуги', href: SERVICES_URL },
   { label: 'Блог', href: `${HOME}blog/` },
   { label: 'Контакты', href: CONTACTS_URL },
 ];

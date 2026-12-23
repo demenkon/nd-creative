@@ -150,9 +150,9 @@ const icons = `<svg class="hp__i-play" viewBox="0 0 16 16" aria-hidden="true"><p
      у футера поднимается над NKDEMENKO. */
   {
     const wrap = document.querySelector<HTMLElement>('[data-player]');
-    // первый экран есть только на главной; на других страницах (блог, контакты) плеер на телефоне
-    // прячется только у футера
-    const work = document.querySelector<HTMLElement>('#work');
+    // что идёт сразу после первого экрана: «Работы» на главной, «Сайты» на странице услуг.
+    // На других страницах (блог, контакты) плеер на телефоне прячется только у футера
+    const work = document.querySelector<HTMLElement>('#work, #sayty');
     const phone = matchMedia('(max-width: 899px)');
     // Внизу страницы плеер один раз плавно поднимается и стоит на месте над NKDEMENKO в футере
     // (а не едет вслед за прокруткой — так он дёргался на телефоне). Подъём считаем для

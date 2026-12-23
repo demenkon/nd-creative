@@ -1,0 +1,265 @@
+---
+/**
+ * Карточка категории на странице «Услуги»: чёрный контейнер, шапка и плитки услуг.
+ * Число плиток в ряду подбирается само: 3 в ряд, 5 → 3 + 2, 2 → пополам.
+ * Адрес плитки паттерна (--pattern-url) задаёт страница. Слот — низ карточки (цифра и кнопка).
+ */
+import type { ServiceGroup } from '../data/services';
+import { CONTACTS_URL } from '../data/site';
+
+interface Props {
+  group: ServiceGroup;
+}
+const { group: g } = Astro.props;
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+---
+
+<section class="sv" aria-labelledby={`${g.id}-title`}>
+  <span class="sv__anchor" id={g.id}></span>
+  <div class="sv__card">
+    <div class="sv__head">
+      <div>
+        <p class="kicker">{g.name}</p>
+        <h2 class="h2" id={`${g.id}-title`}>{g.title}</h2>
+      </div>
+      <p class="sv__lead">{g.lead}</p>
+    </div>
+
+    <ul class="sv__grid" role="list" data-n={g.items.length}>
+      {
+        g.items.map((s) => (
+          <li>
+            <a class="sv__tile" href={`${CONTACTS_URL}?s=${s.slug}`}>
+              <span class="sv__top">
+                <span class="sv__icon" set:html={s.icon} />
+                <span class="sv__btn" set:html={arrow} />
+              </span>
+              <h3 class="sv__title">{s.title}</h3>
+              <span class="sv__text">{s.text}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <slot />
+  </div>
+</section>
+
+<style>
+  .sv {
+    position: relative;
+    padding: var(--inset) var(--inset) 0;
+  }
+
+  .sv__anchor {
+    position: absolute;
+    top: 0;
+  }
+
+  .sv__card {
+    display: grid;
+    gap: var(--space-block);
+    padding: var(--pad-y) var(--pad) var(--pad);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .sv__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    align-items: start;
+    gap: var(--col-gap);
+  }
+
+  .sv__head .h2 {
+    max-width: 12.5em;
+  }
+
+  .sv__lead {
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    color: var(--grey-1);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Плитки ---------- */
+  .sv__grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    /* три строки на плитку: знак, название, текст. Они общие для всего ряда (subgrid),
+       поэтому названия в соседних плитках стоят на одной высоте */
+    grid-auto-rows: minmax(clamp(150px, 13vw, 220px), auto) auto auto;
+    column-gap: var(--inset);
+    margin: calc(var(--inset) * -1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sv__grid li {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    grid-column: span 2;
+    padding-top: var(--inset);
+  }
+
+  .sv__grid[data-n='2'],
+  .sv__grid[data-n='5'] {
+    grid-auto-rows: minmax(clamp(130px, 10vw, 170px), auto) auto auto;
+  }
+
+  .sv__grid[data-n='2'] li,
+  .sv__grid[data-n='5'] li:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .sv__tile {
+    position: relative;
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    padding: clamp(20px, 2vw, 32px);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  /* Паттерн ND на весь фон плитки (как у карточек «Соцсетей») */
+  .sv__tile::before {
+    --u: 0.42px;
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--pat, transparent);
+    -webkit-mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    transform: scale(1.04);
+    transition:
+      background-color 350ms ease,
+      transform 800ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .sv__top {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .sv__icon :global(svg) {
+    width: clamp(48px, 4vw, 64px);
+    height: auto;
+  }
+
+  .sv__btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.08);
+    color: var(--white);
+    transition:
+      background-color 350ms ease,
+      color 350ms ease;
+  }
+
+  .sv__btn :global(svg) {
+    width: 14px;
+    height: 14px;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .sv__title {
+    position: relative;
+    margin: 0 0 12px;
+    font-size: clamp(22px, 1.9vw, 30px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .sv__text {
+    position: relative;
+    display: block;
+    max-width: 28em;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--grey-1);
+    text-wrap: pretty;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sv__tile:hover {
+      --pat: rgb(255 255 255 / 0.08);
+    }
+
+    .sv__tile:hover::before {
+      transform: none;
+    }
+
+    .sv__tile:hover .sv__btn {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .sv__tile:hover .sv__btn :global(svg) {
+      transform: rotate(45deg);
+    }
+  }
+
+  /* Планшет: по две в ряд, нечётная последняя — на всю ширину. Телефон: по одной */
+  @media (max-width: 899px) {
+    /* якорь выше карточки: подпись не прячется под шапкой */
+    .sv__anchor {
+      top: -44px;
+    }
+
+    .sv__card {
+      padding-bottom: var(--inset);
+      padding-inline: var(--inset);
+    }
+
+    .sv__head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      padding-inline: calc(var(--pad) - var(--inset));
+    }
+
+    .sv__card > :global(.us__foot) {
+      padding: 0 calc(var(--pad) - var(--inset)) calc(var(--pad) - var(--inset));
+    }
+
+    .sv__grid li,
+    .sv__grid[data-n='2'] li,
+    .sv__grid[data-n='5'] li:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+
+    .sv__grid[data-n='3'] li:last-child,
+    .sv__grid[data-n='5'] li:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .sv__grid[data-n] {
+      grid-auto-rows: minmax(110px, auto) auto auto;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .sv__grid[data-n] li {
+      grid-column: 1 / -1;
+    }
+
+    .sv__grid[data-n] {
+      grid-auto-rows: minmax(100px, auto) auto auto;
+    }
+  }
+</style>

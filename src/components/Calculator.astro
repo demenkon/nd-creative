@@ -9,6 +9,7 @@
  * Отправка — scripts/lead.ts (обработчик подключим позже).
  */
 import { getImage } from 'astro:assets';
+import { SERVICES_URL } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1.5 7h10.5M8 2.8 12.2 7 8 11.2" stroke="currentColor" stroke-width="1.6"/></svg>`;
 const back = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M12.5 7H2M6 2.8 1.8 7 6 11.2" stroke="currentColor" stroke-width="1.6"/></svg>`;
@@ -89,7 +90,7 @@ const photo = photoSrc ? await getImage({ src: photoSrc, width: 112, height: 112
   <div class="calc__other">
     <p class="calc__other-q">Делаю не только сайты. Посмотрите все услуги или напишите мне напрямую.</p>
     <div class="calc__other-ctas">
-      <a class="pill pill--dark" href="#services">
+      <a class="pill pill--dark" href={SERVICES_URL}>
         Все услуги
         <span class="pill__icon" set:html={ext} />
       </a>

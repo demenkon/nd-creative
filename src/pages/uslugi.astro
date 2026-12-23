@@ -1,0 +1,371 @@
+---
+/**
+ * Страница «Услуги» (тексты: src/data/services.ts).
+ * Белый фон, на нём чёрные карточки-контейнеры, как на главной. Первый экран — чёрная карточка
+ * с заголовком; он чуть ниже окна, поэтому снизу уже видно начало первой категории.
+ * Дальше четыре карточки по категориям: шапка (подпись и заголовок слева, текст справа),
+ * внутри — плитки услуг. Наведение на плитку — как у карточек «Соцсетей»: проступает паттерн ND,
+ * кружок становится белым, стрелка поворачивается. Плитка ведёт на «Контакты» с уже выбранной услугой.
+ * Последняя категория и финальный призыв прилипают низом к окну, чёрный футер наезжает на них.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import MegaMenu from '../components/MegaMenu.astro';
+import Cursor from '../components/Cursor.astro';
+import Player from '../components/Player.astro';
+import Footer from '../components/Footer.astro';
+import ServiceCard from '../components/ServiceCard.astro';
+import patternTile from '../assets/brand/pattern-tile.svg?url';
+import { groups } from '../data/services';
+import { CALC_URL, CONTACTS_URL } from '../data/site';
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const main = groups.slice(0, -1);
+const last = groups[groups.length - 1];
+---
+
+<Base
+  title="Услуги: сайты, логотипы, реклама, печать — Nikita Demenko"
+  description="Лендинги, сайты компаний и интернет-магазины, логотипы и фирменный стиль, баннеры, этикетки и печать, приложения и автоматизация для бизнеса."
+  loader={false}
+>
+  <Header />
+  <MegaMenu />
+  <Cursor />
+  <Player />
+
+  <main class="us" style={`--pattern-url: url("${patternTile}")`}>
+    <section class="us__hero" id="top" aria-labelledby="us-title">
+      <div class="us__top">
+        <p class="us__kicker kicker">Услуги</p>
+        <h1 class="us__title" id="us-title">
+          <span>Сделаю так, чтобы</span>
+          <span>покупали у вас</span>
+        </h1>
+
+        <div class="us__side">
+          <p>
+            <strong>Сайт, логотип, реклама, этикетка: по ним клиент решает, заплатить вам или конкуренту.</strong>{' '}
+            Я проверил это на своём бренде: 5&nbsp;000+ заказов за первый год.
+          </p>
+          <div class="us__ctas">
+            <a class="pill pill--light pill--lg" href={CONTACTS_URL}>
+              Обсудить проект
+              <span class="pill__icon" set:html={arrow} />
+            </a>
+            <a class="tlink" href={CALC_URL}><span class="tlink__text">Рассчитать стоимость сайта</span></a>
+          </div>
+        </div>
+      </div>
+
+      <nav class="us__index" aria-label="Категории услуг">
+        {
+          groups.map((g, i) => (
+            <a href={`#${g.id}`}>
+              <span class="caps">0{i + 1}</span>
+              <span>{g.name}</span>
+            </a>
+          ))
+        }
+      </nav>
+    </section>
+
+    {
+      main.map((g, i) => (
+        <ServiceCard group={g}>
+          {i === 0 && (
+            <div class="us__foot">
+              <p class="us__proof">
+                <span>50+</span> сайтов уже сделал
+              </p>
+              <a class="pill pill--light pill--lg" href={CALC_URL}>
+                Рассчитать стоимость
+                <span class="pill__icon" set:html={arrow} />
+              </a>
+            </div>
+          )}
+        </ServiceCard>
+      ))
+    }
+
+    <!-- прилипает низом к окну, футер наезжает сверху (высоту --end-h даёт скрипт футера) -->
+    <div class="us__end" data-end>
+      <ServiceCard group={last} />
+
+      <section class="us__final" aria-labelledby="us-final">
+        <div>
+          <p class="kicker">Не знаете, с чего начать?</p>
+          <h2 class="h2" id="us-final">Расскажите задачу. Остальное на мне</h2>
+        </div>
+        <div class="us__final-side">
+          <p>
+            Опишите своими словами, без технического задания. Скажу, что вам нужно сейчас, а на что тратить деньги рано.
+          </p>
+          <a class="pill pill--dark pill--lg" href={CONTACTS_URL}>
+            Обсудить проект
+            <span class="pill__icon" set:html={arrow} />
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <Footer />
+  </main>
+</Base>
+
+<script>
+  import '../scripts/smooth-anchors';
+</script>
+
+<style>
+  .us {
+    /* верхнее поле карточек; первый экран короче окна на него и строку подписи следующей карточки */
+    --pad-y: clamp(72px, 9svh, 112px);
+    --peek: calc(var(--pad-y) + 44px);
+    padding-top: var(--inset);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* ---------- Первый экран ---------- */
+  .us__hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 48px;
+    min-height: calc(100svh - var(--inset) * 2 - var(--peek));
+    margin: 0 var(--inset);
+    padding: 0 var(--pad) clamp(24px, 3vw, 44px);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  /* Сетка как на первом экране главной: подпись и заголовок слева, текст и кнопка справа,
+     низ правой колонки — на линии заголовка */
+  .us__top {
+    --t: var(--fs-h1);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    grid-template-areas:
+      'kicker side'
+      'title side';
+    align-items: start;
+    column-gap: var(--col-gap);
+    /* место под плашку шапки */
+    padding-top: calc(clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
+  }
+
+  .us__kicker {
+    grid-area: kicker;
+  }
+
+  .us__title {
+    grid-area: title;
+    margin: 0;
+    font-size: var(--t);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .us__title span {
+    display: block;
+  }
+
+  .us__side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    max-width: calc(var(--fs-lead) * 30);
+  }
+
+  .us__side p {
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--grey-1);
+    text-wrap: pretty;
+  }
+
+  .us__side strong {
+    font-weight: 500;
+    color: var(--white);
+  }
+
+  .us__ctas {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .us__ctas .pill {
+    width: 100%;
+  }
+
+  /* Оглавление: четыре категории, нажатие плавно ведёт к карточке */
+  .us__index {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: clamp(16px, 1.8vw, 28px);
+  }
+
+  .us__index a {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+    font-size: clamp(18px, 1.7vw, 26px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    transition: opacity 200ms ease;
+  }
+
+  .us__index .caps {
+    font-weight: 400;
+    color: var(--grey-1);
+  }
+
+  /* как навигация в шапке: наведённый пункт белый, остальные гаснут */
+  @media (hover: hover) and (pointer: fine) {
+    .us__index:hover a {
+      opacity: 0.45;
+    }
+
+    .us__index a:hover {
+      opacity: 1;
+    }
+  }
+
+  /* ---------- Низ карточки «Сайты» ---------- */
+  .us__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .us__proof {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 0;
+    font-size: var(--fs-body);
+    color: var(--grey-1);
+  }
+
+  .us__proof span {
+    font-size: clamp(36px, 3.6vw, 60px);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--white);
+  }
+
+  /* ---------- Конец: последняя категория и призыв ---------- */
+  .us__end {
+    position: sticky;
+    top: calc(100svh - var(--end-h, 100svh));
+    z-index: 1;
+    min-height: 100svh;
+    background: var(--paper);
+  }
+
+  .us__final {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    align-items: start;
+    gap: var(--col-gap);
+    padding: var(--space-section) calc(var(--inset) + var(--pad));
+  }
+
+  .us__final .h2 {
+    max-width: 12em;
+  }
+
+  .us__final-side {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  .us__final-side p {
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  /* узкое окно с двумя колонками: заголовок не подходит вплотную к тексту справа */
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .us__title {
+      font-size: 5vw;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .us {
+      --pad-y: 40px;
+      --peek: 84px;
+    }
+
+    .us__hero {
+      gap: 32px;
+      padding-bottom: 24px;
+    }
+
+    .us__top {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'kicker'
+        'title'
+        'side';
+      padding-top: calc(8px + 60px + 28px);
+    }
+
+    .us__title {
+      font-size: min(var(--t), calc((100vw - 64px) / 8.4));
+    }
+
+    .us__side {
+      margin-top: 20px;
+      gap: 24px;
+    }
+
+    .us__ctas {
+      gap: 14px;
+    }
+
+    .us__index {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 14px;
+    }
+
+    .us__index a {
+      gap: 0;
+      padding-top: 10px;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .us__index .caps {
+      display: none;
+    }
+
+    .us__foot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .us__final {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+</style>

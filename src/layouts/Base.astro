@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import Privacy from '../components/Privacy.astro';
+import Cookies from '../components/Cookies.astro';
 import { NAME, socials } from '../data/site';
 
 interface Props {
@@ -11,11 +13,14 @@ interface Props {
   noindex?: boolean;
   /** Цвет панелей браузера на телефоне — под фон страницы */
   themeColor?: string;
+  /** Окно cookies и поп-ап политики — на всех страницах, кроме 404 */
+  cookies?: boolean;
 }
 const {
   loader = true,
   noindex = false,
   themeColor = '#0a0b0c',
+  cookies = true,
   title = 'Nikita Demenko — функциональный дизайнер',
   description = 'Никита Деменко — функциональный дизайнер. Сайты, магазины и бренды, где каждое решение работает на цель: заявку, продажу, доверие.',
 } = Astro.props;
@@ -71,5 +76,13 @@ const jsonLd = {
   </head>
   <body>
     <slot />
+    {
+      cookies && (
+        <>
+          <Cookies />
+          <Privacy />
+        </>
+      )
+    }
   </body>
 </html>

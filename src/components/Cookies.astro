@@ -1,0 +1,495 @@
+---
+/**
+ * Согласие на cookies — устроено как на bultechcomfort.eu, в нашем стиле.
+ * Первый визит: белая карточка слева внизу, страницу не затемняет и не блокирует.
+ * После выбора карточка уезжает, у нижнего края остаётся язычок «Cookies»: выглядывает
+ * из-под края, при наведении выезжает целиком, нажатие снова открывает настройки.
+ * На телефоне язычок — круглый значок; прячется вместе с плеером (первый экран, футер).
+ *
+ * Выбор хранится в localStorage 12 месяцев, потом спрашиваем снова.
+ *
+ * КАК ПОДКЛЮЧАТЬ СЧЁТЧИКИ: только после согласия. Сейчас на сайте их нет.
+ *   window.ndConsent = { stats, marketing } — текущий выбор (undefined, пока человек не решил)
+ *   document.addEventListener('nd:consent', (e) => e.detail.stats && …) — срабатывает при загрузке,
+ *   если выбор уже есть, и при каждом изменении. Для Google Consent Mode v2 обновление уходит само,
+ *   если на странице есть gtag (значения по умолчанию denied ставить вместе с тегом Google).
+ */
+const icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path stroke-width="2.2" d="M8.5 8.5h.01M16 15.5h.01M12 12h.01M11 17h.01M7 14h.01"/></svg>`;
+const cats = [
+  { id: '', title: 'Необходимые', text: 'Запоминают ваш выбор. Включены всегда.' },
+  { id: 'stats', title: 'Статистика', text: 'Показывают, какие страницы смотрят, чтобы я улучшал сайт.' },
+  { id: 'marketing', title: 'Маркетинг', text: 'Помогают понять, какая реклама привела вас сюда.' },
+];
+---
+
+<div class="ck" data-ck>
+  <div class="ck__card" role="dialog" aria-labelledby="ck-title" aria-describedby="ck-text" hidden data-ck-card>
+    <div class="ck__top">
+      <span class="ck__ico" set:html={icon} />
+      <p class="ck__title" id="ck-title">Cookies</p>
+    </div>
+    <p class="ck__text" id="ck-text">
+      Сайт использует только необходимое. С вашего согласия включу ещё cookies для статистики и рекламы. Изменить выбор
+      можно в любой момент. <a href="#privacy" data-privacy-open>Подробнее</a>
+    </p>
+
+    <div class="ck__prefs" id="ck-prefs" inert data-ck-prefs>
+      <div>
+        {
+          cats.map((c) => (
+            <label class:list={['ck__opt', { 'ck__opt--fixed': !c.id }]}>
+              <span>
+                <b>{c.title}</b>
+                <small>{c.text}</small>
+              </span>
+              <input type="checkbox" role="switch" checked={!c.id} disabled={!c.id} data-ck-cat={c.id || undefined} />
+            </label>
+          ))
+        }
+        <button class="ck__btn ck__btn--line" type="button" data-ck-save>Сохранить выбор</button>
+      </div>
+    </div>
+
+    <div class="ck__act">
+      <button class="ck__btn" type="button" data-ck-accept>Принять все</button>
+      <button class="ck__btn ck__btn--soft" type="button" data-ck-reject>Отказаться</button>
+    </div>
+    <button class="ck__more" type="button" aria-expanded="false" aria-controls="ck-prefs" data-ck-more>Настройки</button>
+  </div>
+
+  <button class="ck__tab" type="button" aria-label="Настройки cookies" hidden data-ck-tab>
+    <Fragment set:html={icon} />
+    <span aria-hidden="true">Cookies</span>
+  </button>
+</div>
+
+<script>
+  type Consent = { stats: boolean; marketing: boolean };
+  const KEY = 'nd-consent';
+  const TTL = 365 * 24 * 60 * 60 * 1000;
+  const w = window as Window & { ndConsent?: Consent; gtag?: (...a: unknown[]) => void };
+
+  const read = (): (Consent & { ts: number }) | null => {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+      return c && Date.now() - c.ts < TTL ? c : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const apply = ({ stats, marketing }: Consent) => {
+    w.ndConsent = { stats, marketing };
+    const g = (v: boolean) => (v ? 'granted' : 'denied');
+    w.gtag?.('consent', 'update', {
+      analytics_storage: g(stats),
+      ad_storage: g(marketing),
+      ad_user_data: g(marketing),
+      ad_personalization: g(marketing),
+    });
+    document.dispatchEvent(new CustomEvent('nd:consent', { detail: w.ndConsent }));
+  };
+
+  const box = document.querySelector<HTMLElement>('[data-ck]');
+  if (box) {
+    const $ = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!;
+    const card = $('[data-ck-card]');
+    const tab = $<HTMLButtonElement>('[data-ck-tab]');
+    const prefs = $('[data-ck-prefs]');
+    const more = $<HTMLButtonElement>('[data-ck-more]');
+    const cats = [...box.querySelectorAll<HTMLInputElement>('[data-ck-cat]')];
+    const checked = (id: string) => !!cats.find((c) => c.dataset.ckCat === id)?.checked;
+    let timer = 0;
+
+    // Показать после того, как браузер учёл начальное положение, — тогда сработает переход
+    const slideIn = (el: HTMLElement) => {
+      el.hidden = false;
+      void el.offsetHeight;
+      el.setAttribute('data-on', '');
+    };
+
+    const expand = (on: boolean) => {
+      prefs.toggleAttribute('data-open', on);
+      prefs.inert = !on;
+      more.setAttribute('aria-expanded', String(on));
+    };
+
+    const open = (withPrefs: boolean) => {
+      clearTimeout(timer);
+      tab.removeAttribute('data-on');
+      const saved = read();
+      cats.forEach((c) => (c.checked = !!saved?.[c.dataset.ckCat as keyof Consent]));
+      expand(withPrefs);
+      slideIn(card);
+    };
+
+    const close = (focusTab: boolean) => {
+      card.removeAttribute('data-on');
+      timer = window.setTimeout(() => {
+        card.hidden = true;
+        slideIn(tab);
+        if (focusTab) tab.focus({ preventScroll: true });
+      }, 320);
+    };
+
+    const decide = (stats: boolean, marketing: boolean) => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ stats, marketing, ts: Date.now() }));
+      } catch {
+        /* хранилище закрыто — выбор действует до перезагрузки */
+      }
+      apply({ stats, marketing });
+      close(card.contains(document.activeElement));
+    };
+
+    $('[data-ck-accept]').addEventListener('click', () => decide(true, true));
+    $('[data-ck-reject]').addEventListener('click', () => decide(false, false));
+    $('[data-ck-save]').addEventListener('click', () => decide(checked('stats'), checked('marketing')));
+    more.addEventListener('click', () => expand(!prefs.hasAttribute('data-open')));
+    tab.addEventListener('click', () => {
+      open(true);
+      more.focus({ preventScroll: true });
+    });
+    // Esc закрывает, только если выбор уже сделан
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && read()) close(true);
+    });
+
+    const saved = read();
+    if (saved) {
+      apply(saved);
+      slideIn(tab);
+    } else {
+      // первый визит: после загрузочного экрана, чуть погодя
+      const show = () => (timer = window.setTimeout(() => open(false), 900));
+      if (document.documentElement.classList.contains('is-loading')) addEventListener('loader:done', show, { once: true });
+      else show();
+    }
+
+    // Язычок не ложится на NKDEMENKO в футере; на телефоне прячется и появляется вместе с плеером
+    const phone = matchMedia('(max-width: 899px)');
+    const player = document.querySelector<HTMLElement>('.player');
+    const mark = document.querySelector<HTMLElement>('.ftr__mark');
+    let onMark = false;
+    const sync = () => tab.toggleAttribute('data-away', onMark || (phone.matches && !!player?.hasAttribute('data-away')));
+    if (mark) {
+      new IntersectionObserver(([e]) => {
+        onMark = e.isIntersecting;
+        sync();
+      }).observe(mark);
+    }
+    if (player) new MutationObserver(sync).observe(player, { attributes: true, attributeFilter: ['data-away'] });
+    phone.addEventListener('change', sync);
+    sync();
+  }
+</script>
+
+<style>
+  .ck {
+    --side: calc(var(--inset) + clamp(12px, 1.4vw, 20px)); /* отступ от края — как у плеера */
+  }
+
+  .ck [hidden] {
+    display: none;
+  }
+
+  /* ---------- Карточка: белая, как поп-ап политики ---------- */
+  .ck__card {
+    position: fixed;
+    left: var(--side);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side));
+    z-index: 60;
+    width: min(400px, calc(100vw - 2 * var(--side)));
+    max-height: calc(100svh - 2 * var(--side));
+    padding: 24px;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.18);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 250ms ease,
+      transform 320ms var(--ease-out);
+  }
+
+  .ck__card[data-on] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 400ms ease,
+      transform 700ms var(--ease-out);
+  }
+
+  .ck__card p {
+    margin: 0;
+  }
+
+  .ck__top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .ck__ico {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .ck__ico :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ck__title {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .ck__text {
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .ck__text a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- Настройки раскрываются внутри карточки ---------- */
+  .ck__prefs {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 450ms var(--ease-out),
+      visibility 0s linear 450ms;
+  }
+
+  .ck__prefs[data-open] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .ck__prefs > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ck__opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgb(14 16 17 / 0.12);
+  }
+
+  .ck__opt:first-child {
+    margin-top: 8px;
+  }
+
+  .ck__opt--fixed {
+    cursor: default;
+  }
+
+  .ck__opt b {
+    display: block;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .ck__opt small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+
+  .ck__opt input {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    margin: 0 2px 0 0;
+    border-radius: 999px;
+    background: rgb(14 16 17 / 0.2);
+    appearance: none;
+    cursor: inherit;
+    transition: background-color 200ms ease;
+  }
+
+  .ck__opt input::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 300ms var(--ease-out);
+  }
+
+  .ck__opt input:checked {
+    background: var(--ink);
+  }
+
+  .ck__opt input:checked::before {
+    transform: translateX(18px);
+  }
+
+  .ck__opt input:disabled {
+    opacity: 0.4;
+  }
+
+  /* ---------- Кнопки ---------- */
+  .ck__act {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .ck__btn {
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--ink);
+    font-size: 15px;
+    font-weight: 500;
+    color: #fff;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .ck__btn--soft {
+    background: rgb(14 16 17 / 0.1);
+    color: var(--ink);
+  }
+
+  .ck__btn--line {
+    width: 100%;
+    margin-top: 16px;
+    border: 1px solid rgb(14 16 17 / 0.2);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .ck__more {
+    display: block;
+    margin: 10px auto -8px;
+    padding: 8px;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ck__btn:hover {
+      transform: scale(0.97);
+    }
+  }
+
+  .ck__btn:active {
+    transform: scale(0.95);
+    transition-duration: 160ms;
+  }
+
+  /* ---------- Язычок: тёмное стекло, как плеер ---------- */
+  .ck__tab {
+    position: fixed;
+    left: var(--side);
+    bottom: 0;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 16px 6px 14px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+    background: rgb(12 13 14 / 0.72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    color: #fff;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform 450ms var(--ease-out),
+      visibility 0s linear 450ms;
+  }
+
+  .ck__tab :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ck__tab[data-on]:not([data-away]) {
+    transform: translateY(12px); /* выглядывает */
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ck__tab[data-on]:not([data-away]):hover {
+      transform: none;
+    }
+  }
+
+  .ck__tab[data-on]:not([data-away]):focus-visible {
+    transform: none;
+  }
+
+  @media (max-width: 899px) {
+    .ck__card {
+      padding: 20px;
+    }
+
+    /* круглый значок в пару к плееру */
+    .ck__tab {
+      bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side) + 4px);
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border: 1px solid rgb(255 255 255 / 0.12);
+      border-radius: 50%;
+      opacity: 0;
+      transform: translateY(16px) scale(0.9);
+      transition:
+        opacity 300ms ease,
+        transform 500ms var(--ease-out),
+        visibility 0s linear 300ms;
+    }
+
+    .ck__tab span {
+      display: none;
+    }
+
+    .ck__tab[data-on]:not([data-away]) {
+      opacity: 1;
+      transform: none;
+    }
+
+    .ck__tab[data-on]:not([data-away]):active {
+      transform: scale(0.92);
+    }
+  }
+</style>

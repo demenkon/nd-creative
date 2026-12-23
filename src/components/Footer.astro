@@ -17,7 +17,6 @@
  * где над футером чёрный экран.
  */
 import Wordmark from './Wordmark.astro';
-import Privacy from './Privacy.astro';
 import { nav, socials, PHONE, EMAIL } from '../data/site';
 
 // Стрелка слева у соцсетей — как в меню (.ulink)
@@ -85,8 +84,6 @@ const { light = false } = Astro.props;
     <Wordmark icon={false} crop={0.3} />
   </div>
 </footer>
-
-<Privacy />
 
 <script>
   // Белый блок перед футером прилипает низом к окну, футер выезжает снизу и наезжает на него.

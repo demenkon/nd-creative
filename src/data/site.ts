@@ -32,6 +32,9 @@ export const socials = [
   { label: 'Viber', href: VIBER, app: true },
 ];
 
+/** Threads пока только на странице 404 (в «Соцсетях» он помечен «Скоро») */
+export const THREADS_URL = 'https://www.threads.com/@nkdemenkoo';
+
 /** Секция «Контакты»: мессенджеры и почта */
 export const contacts = [
   { label: 'Telegram', handle: '@nkdemenko', href: 'https://t.me/nkdemenko' },

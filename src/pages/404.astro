@@ -7,12 +7,15 @@
  * (главная — «Связаться со мной»).
  * Мини-квест: знак — это кнопка. Нажатие переворачивает его, как монету, и меняет текст на
  * следующий шаг (steps); после последнего всё начинается сначала. Без JS — просто первый шаг.
+ * Вокруг плавают соцсети — в той же форме, что знак ND: белая рамка с круглым вырезом, сквозь
+ * который виден живой фон. Плывут по двум осям с разными периодами, поэтому путь не повторяется;
+ * под курсором замирают, чтобы по ним было легко попасть.
  * Без шапки, футера и плеера; ровно в высоту окна, прокрутки нет ни в какую сторону.
  * Размеры считаются и от ширины, и от высоты окна, поэтому всё влезает и на низких экранах.
  */
 import Base from '../layouts/Base.astro';
 import Cursor from '../components/Cursor.astro';
-import { HOME, CONTACTS_URL } from '../data/site';
+import { HOME, CONTACTS_URL, THREADS_URL, socials } from '../data/site';
 import paths from '../assets/brand/logo-paths.json';
 
 // Шаги квеста: первый видят все, остальные — кто нажимает на знак
@@ -39,6 +42,43 @@ const steps = [
   },
 ];
 
+const link = (label: string) => socials.find((s) => s.label === label)!.href;
+// Соцсети: знак 24×24 внутри рамки логотипа. x/y — периоды плавания, сек
+const floating = [
+  {
+    id: 'ig',
+    label: 'Instagram',
+    href: link('Instagram'),
+    x: 9,
+    y: 6.5,
+    icon: '<g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.2"/></g><circle cx="17.2" cy="6.8" r="1.25"/>',
+  },
+  {
+    id: 'tg',
+    label: 'Telegram',
+    href: link('Telegram'),
+    x: 11,
+    y: 7.6,
+    icon: '<path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z"/>',
+  },
+  {
+    id: 'fb',
+    label: 'Facebook',
+    href: link('Facebook'),
+    x: 10,
+    y: 8.3,
+    icon: '<path d="M13.397 20.997v-8.196h2.765l.411-3.209h-3.176V7.548c0-.926.258-1.56 1.587-1.56h1.684V3.127A22.336 22.336 0 0 0 14.201 3c-2.444 0-4.122 1.492-4.122 4.231v2.355H7.332v3.209h2.753v8.202h3.312z"/>',
+  },
+  {
+    id: 'th',
+    label: 'Threads',
+    href: THREADS_URL,
+    x: 8.4,
+    y: 7,
+    icon: '<path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/>',
+  },
+];
+
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
 
@@ -60,14 +100,14 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       </div>
 
       <div class="nf__code">
-        <span class="nf__digit" aria-hidden="true"><span>4</span></span>
+        <span aria-hidden="true">4</span>
         <button class="nf__zero" type="button" aria-label="Заглянуть под логотип" data-nf-zero>
           <svg viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" d={paths.iconRing}></path>
             <path d={paths.iconNd}></path>
           </svg>
         </button>
-        <span class="nf__digit" aria-hidden="true"><span>4</span></span>
+        <span aria-hidden="true">4</span>
       </div>
 
       <!-- все шаги лежат в одной ячейке: высота по самому длинному, кнопки при смене не прыгают -->
@@ -95,6 +135,21 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
           <span class="pill__icon" set:html={arrow} />
         </a>
       </div>
+
+      <ul class="nf__socs" role="list" aria-label="Соцсети">
+        {
+          floating.map((f, i) => (
+            <li class={`nf__soc nf__soc--${f.id}`} style={`--i: ${i}; --x: ${f.x}s; --y: ${f.y}s`}>
+              <a href={f.href} target="_blank" rel="noopener" aria-label={f.label}>
+                <svg viewBox="0 0 158.517 160.66" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d={paths.iconRing} />
+                  <svg x="47.26" y="48.33" width="64" height="64" viewBox="0 0 24 24" set:html={f.icon} />
+                </svg>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </main>
 </Base>
@@ -205,21 +260,12 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     font-size: min(34vw, 38svh);
     font-weight: 700;
     line-height: 0.8;
+    /* цифры и знак появляются вместе, одним движением */
+    animation: nf-in 1400ms var(--ease-out) 150ms both;
   }
 
-  /* маска: цифры выезжают снизу */
-  .nf__digit {
+  .nf__code > span {
     padding: 0.02em 0 0.04em;
-    overflow: clip;
-  }
-
-  .nf__digit span {
-    display: block;
-    animation: nf-up 1200ms var(--ease-out) 150ms both;
-  }
-
-  .nf__digit:last-child span {
-    animation-delay: 240ms;
   }
 
   .nf__zero {
@@ -227,7 +273,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     flex-shrink: 0;
     margin: 0 0.035em;
     perspective: 4em;
-    animation: nf-in 900ms var(--ease-out) 350ms both;
   }
 
   .nf__zero svg {
@@ -313,9 +358,102 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     background: rgb(255 255 255 / 0.12);
   }
 
-  @keyframes nf-up {
+  /* ---------- Плавающие соцсети ----------
+     li — место, a — плывёт по горизонтали, svg — по вертикали: у осей разные периоды */
+  .nf__socs {
+    --float: clamp(6px, 1.5vw, 24px);
+    --sway: cubic-bezier(0.37, 0, 0.63, 1); /* синусоида: плывёт без рывков и остановок */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nf__soc {
+    position: absolute;
+    width: var(--s);
+    animation: nf-fade 1400ms ease calc(700ms + var(--i) * 120ms) both;
+  }
+
+  .nf__soc a {
+    display: block;
+    animation: nf-x var(--x) var(--sway) calc(var(--x) * -0.3) infinite alternate;
+  }
+
+  .nf__soc a > svg {
+    width: 100%;
+    height: auto;
+    animation: nf-y var(--y) var(--sway) calc(var(--y) * -0.6) infinite alternate;
+    transition: scale 400ms var(--ease-out);
+  }
+
+  .nf__soc--ig {
+    --s: clamp(56px, 6vw, 96px);
+    left: 8%;
+    top: 13%;
+  }
+
+  .nf__soc--tg {
+    --s: clamp(50px, 4.6vw, 74px);
+    left: 13%;
+    bottom: 15%;
+  }
+
+  .nf__soc--fb {
+    --s: clamp(50px, 4.4vw, 70px);
+    right: 13%;
+    top: 19%;
+  }
+
+  .nf__soc--th {
+    --s: clamp(54px, 5.4vw, 86px);
+    right: 8%;
+    bottom: 11%;
+  }
+
+  /* под курсором замирает и чуть сжимается, как все кнопки */
+  @media (hover: hover) and (pointer: fine) {
+    .nf__soc a:hover,
+    .nf__soc a:hover > svg {
+      animation-play-state: paused;
+    }
+
+    .nf__soc a:hover > svg {
+      scale: 0.94;
+    }
+  }
+
+  .nf__soc a:focus-visible,
+  .nf__soc a:focus-visible > svg {
+    animation-play-state: paused;
+  }
+
+  .nf__soc a:active > svg {
+    scale: 0.9;
+  }
+
+  @keyframes nf-x {
     from {
-      transform: translateY(105%);
+      translate: calc(var(--float) * -1) 0;
+    }
+    to {
+      translate: var(--float) 0;
+    }
+  }
+
+  @keyframes nf-y {
+    from {
+      translate: 0 calc(var(--float) * -1);
+      rotate: -5deg;
+    }
+    to {
+      translate: 0 var(--float);
+      rotate: 5deg;
+    }
+  }
+
+  @keyframes nf-fade {
+    from {
+      opacity: 0;
     }
   }
 
@@ -334,6 +472,115 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     .nf__title {
       font-size: 26px;
+    }
+  }
+
+  /* Узкое окно и планшет боком: соцсети ближе к краям, «404» их не касается */
+  @media (max-width: 1100px) and (orientation: landscape) {
+    .nf__soc--ig {
+      left: 4%;
+      top: 8%;
+    }
+
+    .nf__soc--tg {
+      left: 7%;
+    }
+
+    .nf__soc--fb {
+      right: 5%;
+      top: 9%;
+    }
+
+    .nf__soc--th {
+      right: 4%;
+    }
+  }
+
+  /* Телефон боком */
+  @media (max-height: 460px) and (orientation: landscape) {
+    .nf__socs {
+      --float: 5px;
+    }
+
+    .nf__soc {
+      --s: 44px;
+    }
+
+    .nf__soc--tg {
+      left: 2.5%;
+      bottom: 7%;
+    }
+
+    .nf__soc--th {
+      right: 2.5%;
+      bottom: 5%;
+    }
+  }
+
+  /* Телефон и вертикальный планшет: по бокам места нет — соцсети плавают над «404» и под кнопками */
+  @media (max-width: 899px) and (orientation: portrait) {
+    .nf__soc {
+      --s: clamp(46px, 13vw, 76px);
+    }
+
+    .nf__soc--ig {
+      left: 9%;
+      top: 3.5svh;
+    }
+
+    .nf__soc--fb {
+      right: 13%;
+      top: 7svh;
+    }
+
+    .nf__soc--tg {
+      left: 14%;
+      bottom: 6.5svh;
+    }
+
+    .nf__soc--th {
+      right: 9%;
+      bottom: 3.5svh;
+    }
+  }
+
+  @media (max-height: 700px) and (orientation: portrait) {
+    .nf__socs {
+      --float: 5px;
+    }
+
+    .nf__soc {
+      --s: 46px;
+    }
+
+    .nf__soc--ig,
+    .nf__soc--fb {
+      top: 2.4svh;
+    }
+
+    .nf__soc--tg,
+    .nf__soc--th {
+      bottom: 2.4svh;
+    }
+  }
+
+  @media (max-height: 600px) and (orientation: portrait) {
+    .nf__socs {
+      --float: 3px;
+    }
+
+    .nf__soc {
+      --s: 40px;
+    }
+
+    .nf__soc--ig,
+    .nf__soc--fb {
+      top: 6px;
+    }
+
+    .nf__soc--tg,
+    .nf__soc--th {
+      bottom: 6px;
     }
   }
 

@@ -16,7 +16,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   <div class="mm__panel">
     <div class="mm__top">
       <a class="mm__brand" href={`${HOME}#top`} data-menu-close aria-label="ND Creative — наверх">
-        <Logo class="mm__logo" />
+        <Logo />
       </a>
       <p class="mm__meta caps">
         <span>{NAME}</span>
@@ -217,10 +217,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   .mm__brand {
     justify-self: start;
     padding: 6px 0;
-  }
-
-  .mm__logo {
-    --u: 0.23px;
   }
 
   .mm__meta {

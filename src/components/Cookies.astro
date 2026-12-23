@@ -4,7 +4,8 @@
  * Первый визит: белая карточка слева внизу, страницу не затемняет и не блокирует.
  * После выбора карточка уезжает, у нижнего края остаётся язычок «Cookies»: выглядывает
  * из-под края, при наведении выезжает целиком, нажатие снова открывает настройки.
- * На телефоне язычок — круглый значок; прячется вместе с плеером (первый экран, футер).
+ * На телефоне всё компактно: вместо карточки низкая полоска (короткий вопрос, две кнопки и значок
+ * настроек), язычок — только иконка у самого края; прячется вместе с плеером (первый экран, футер).
  *
  * Выбор хранится в localStorage 12 месяцев, потом спрашиваем снова.
  *
@@ -15,6 +16,8 @@
  *   если на странице есть gtag (значения по умолчанию denied ставить вместе с тегом Google).
  */
 const icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path stroke-width="2.2" d="M8.5 8.5h.01M16 15.5h.01M12 12h.01M11 17h.01M7 14h.01"/></svg>`;
+// ползунки — «Настройки» на телефоне
+const sliders = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5h7M15 6.5h2M3 13.5h2M10 13.5h7"/><circle cx="12.5" cy="6.5" r="2.3"/><circle cx="7.5" cy="13.5" r="2.3"/></svg>`;
 const cats = [
   { id: '', title: 'Необходимые', text: 'Запоминают ваш выбор. Включены всегда.' },
   { id: 'stats', title: 'Статистика', text: 'Показывают, какие страницы смотрят, чтобы я улучшал сайт.' },
@@ -29,8 +32,12 @@ const cats = [
       <p class="ck__title" id="ck-title">Cookies</p>
     </div>
     <p class="ck__text" id="ck-text">
-      Сайт использует только необходимое. С вашего согласия включу ещё cookies для статистики и рекламы. Изменить выбор
-      можно в любой момент. <a href="#privacy" data-privacy-open>Подробнее</a>
+      <span class="ck__long">
+        Сайт использует только необходимое. С вашего согласия включу ещё cookies для статистики и рекламы. Изменить выбор
+        можно в любой момент.
+      </span>
+      <span class="ck__short">Можно включить cookies для статистики и рекламы?</span>{' '}
+      <a href="#privacy" data-privacy-open>Подробнее</a>
     </p>
 
     <div class="ck__prefs" id="ck-prefs" inert data-ck-prefs>
@@ -54,7 +61,10 @@ const cats = [
       <button class="ck__btn" type="button" data-ck-accept>Принять все</button>
       <button class="ck__btn ck__btn--soft" type="button" data-ck-reject>Отказаться</button>
     </div>
-    <button class="ck__more" type="button" aria-expanded="false" aria-controls="ck-prefs" data-ck-more>Настройки</button>
+    <button class="ck__more" type="button" aria-expanded="false" aria-controls="ck-prefs" data-ck-more>
+      <span>Настройки</span>
+      <Fragment set:html={sliders} />
+    </button>
   </div>
 
   <button class="ck__tab" type="button" aria-label="Настройки cookies" hidden data-ck-tab>
@@ -397,6 +407,11 @@ const cats = [
     text-underline-offset: 3px;
   }
 
+  .ck__short,
+  .ck__more :global(svg) {
+    display: none;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .ck__btn:hover {
       transform: scale(0.97);
@@ -457,26 +472,100 @@ const cats = [
     transform: none;
   }
 
+  /* ---------- Телефон: низкая полоска у нижнего края ---------- */
   @media (max-width: 899px) {
     .ck__card {
-      padding: 20px;
+      left: var(--inset);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + var(--inset));
+      display: grid;
+      grid-template-columns: 1fr 1fr 44px;
+      column-gap: 6px;
+      width: min(480px, calc(100vw - 2 * var(--inset)));
+      max-height: calc(100svh - 2 * var(--inset));
+      padding: 14px;
     }
 
-    /* круглый значок в пару к плееру */
-    .ck__tab {
-      bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side) + 4px);
-      justify-content: center;
-      width: 48px;
-      height: 48px;
+    .ck__top,
+    .ck__long {
+      display: none;
+    }
+
+    .ck__short {
+      display: inline;
+    }
+
+    .ck__text,
+    .ck__prefs {
+      grid-column: 1 / -1;
+    }
+
+    .ck__text {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    /* кнопки и значок настроек — в один ряд */
+    .ck__act {
+      display: contents;
+    }
+
+    .ck__btn,
+    .ck__more {
+      height: 44px;
+      margin-top: 12px;
+    }
+
+    .ck__btn {
+      padding: 0 10px;
+      font-size: 14px;
+    }
+
+    .ck__more {
+      display: grid;
+      place-items: center;
+      margin-inline: 0;
+      margin-bottom: 0;
       padding: 0;
-      border: 1px solid rgb(255 255 255 / 0.12);
       border-radius: 50%;
-      opacity: 0;
-      transform: translateY(16px) scale(0.9);
+      background: rgb(14 16 17 / 0.1);
       transition:
-        opacity 300ms ease,
-        transform 500ms var(--ease-out),
-        visibility 0s linear 300ms;
+        background-color 200ms ease,
+        color 200ms ease;
+    }
+
+    .ck__more[aria-expanded='true'] {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .ck__more span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .ck__more :global(svg) {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
+
+    /* язычок — только иконка, стоит вплотную к краю */
+    .ck__tab {
+      justify-content: center;
+      width: 46px;
+      height: calc(34px + env(safe-area-inset-bottom, 0px));
+      padding: 0 0 env(safe-area-inset-bottom, 0px);
+      border-radius: 12px 12px 0 0;
+    }
+
+    /* палец попадает и чуть выше язычка */
+    .ck__tab::before {
+      content: '';
+      position: absolute;
+      inset: -10px -4px 0;
     }
 
     .ck__tab span {
@@ -484,12 +573,7 @@ const cats = [
     }
 
     .ck__tab[data-on]:not([data-away]) {
-      opacity: 1;
       transform: none;
-    }
-
-    .ck__tab[data-on]:not([data-away]):active {
-      transform: scale(0.92);
     }
   }
 </style>

@@ -7,9 +7,15 @@ interface Props {
   description?: string;
   /** Загрузочный экран — только на главной */
   loader?: boolean;
+  /** Не показывать в поиске (страница 404): noindex и без канонического адреса */
+  noindex?: boolean;
+  /** Цвет панелей браузера на телефоне — под фон страницы */
+  themeColor?: string;
 }
 const {
   loader = true,
+  noindex = false,
+  themeColor = '#0a0b0c',
   title = 'Nikita Demenko — функциональный дизайнер',
   description = 'Никита Деменко — функциональный дизайнер. Сайты, магазины и бренды, где каждое решение работает на цель: заявку, продажу, доверие.',
 } = Astro.props;
@@ -35,11 +41,11 @@ const jsonLd = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0a0b0c" />
+    <meta name="theme-color" content={themeColor} />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta name="robots" content="index, follow" />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
     <link rel="sitemap" type="application/xml" href={`${base}/sitemap.xml`} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />

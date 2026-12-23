@@ -1,0 +1,204 @@
+---
+/**
+ * Страница 404 — её GitHub Pages показывает на любом несуществующем адресе сайта.
+ * Первый экран главной в виде карточки: светлый фон, внутри с отступом --inset чёрная карточка
+ * на весь экран с тем же живым фоном (жидкий металл, курсор режет поверхность).
+ * По центру огромное «404» — тем же почерком, что NKDEMENKO, — заголовок и две кнопки.
+ * Без шапки и футера; ровно в высоту окна, прокрутки нет ни в какую сторону.
+ * Размеры считаются и от ширины, и от высоты окна, поэтому всё влезает и на низких экранах.
+ */
+import Base from '../layouts/Base.astro';
+import Cursor from '../components/Cursor.astro';
+import Player from '../components/Player.astro';
+import { HOME, CONTACTS_URL } from '../data/site';
+
+const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+---
+
+<Base
+  title="Страница не найдена — Nikita Demenko"
+  description="Такой страницы на сайте нет."
+  loader={false}
+  noindex
+  themeColor="#f4f3f0"
+>
+  <Cursor />
+  <Player />
+
+  <main class="nf">
+    <div class="nf__card" data-nf>
+      <div class="nf__bg" aria-hidden="true">
+        <div class="nf__light"></div>
+        <canvas class="nf__canvas" data-nf-canvas></canvas>
+        <div class="nf__grain"></div>
+      </div>
+
+      <p class="nf__code" aria-hidden="true">
+        {[...'404'].map((c, i) => <span style={`--i: ${i}`}>{c}</span>)}
+      </p>
+      <h1 class="nf__title h2">Такой страницы нет</h1>
+      <div class="nf__ctas">
+        <a class="pill pill--light" href={HOME}>
+          На главную
+          <span class="pill__icon" set:html={arrow} />
+        </a>
+        <a class="pill pill--ghost" href={CONTACTS_URL}>
+          Связаться со мной
+          <span class="pill__icon" set:html={arrow} />
+        </a>
+      </div>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { startHeroBackground } from '../scripts/hero-bg';
+
+  const card = document.querySelector<HTMLElement>('[data-nf]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-nf-canvas]');
+  if (card && canvas && startHeroBackground(canvas, card)) card.setAttribute('data-gl', '');
+</script>
+
+<style>
+  /* Ровно в окно, без прокрутки */
+  :global(html),
+  :global(body) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--paper);
+  }
+
+  .nf {
+    position: fixed;
+    inset: 0;
+    padding: var(--inset);
+    background: var(--paper);
+  }
+
+  .nf__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0 var(--pad);
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #050606;
+    color: var(--white);
+    text-align: center;
+    isolation: isolate;
+  }
+
+  /* ---------- Живой фон — как на первом экране главной ---------- */
+  .nf__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .nf__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  .nf__card[data-gl] .nf__canvas {
+    opacity: 1;
+  }
+
+  /* Запасной фон, если WebGL недоступен */
+  .nf__light {
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.06), transparent);
+  }
+
+  .nf__card[data-gl] .nf__light {
+    display: none;
+  }
+
+  .nf__grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- «404» — почерк NKDEMENKO: Bold 700, -0.045em ---------- */
+  .nf__code {
+    display: flex;
+    margin: 0;
+    padding: 0.02em 0.04em 0.06em;
+    overflow: hidden; /* маска: цифры выезжают снизу */
+    font-size: min(44vw, 56svh);
+    font-weight: 700;
+    line-height: 0.8;
+    letter-spacing: -0.045em;
+    /* разрядка после последней цифры сдвигает число вправо — возвращаем ровно в центр */
+    translate: -0.0225em 0;
+  }
+
+  .nf__code span {
+    display: block;
+    animation: nf-up 1200ms var(--ease-out) calc(150ms + var(--i) * 45ms) both;
+  }
+
+  .nf__title {
+    margin-top: clamp(12px, 3svh, 32px);
+    animation: nf-in 900ms var(--ease-out) 500ms both;
+  }
+
+  .nf__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: clamp(20px, 4.5svh, 44px);
+    animation: nf-in 900ms var(--ease-out) 620ms both;
+  }
+
+  /* Вторая кнопка — контурная, но со стрелкой, как все кнопки-ссылки */
+  .nf__ctas .pill--ghost {
+    padding-right: 7px;
+    /* то же тёмное стекло, что у плеера: текст читается и поверх светлых бликов */
+    background: rgb(12 13 14 / 0.55);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .nf__ctas .pill--ghost .pill__icon {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  @keyframes nf-up {
+    from {
+      transform: translateY(105%);
+    }
+  }
+
+  @keyframes nf-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  /* Телефон: кнопки друг под другом, одной ширины */
+  @media (max-width: 899px) and (orientation: portrait) {
+    .nf__ctas {
+      flex-direction: column;
+      width: min(100%, 320px);
+    }
+
+    .nf__ctas .pill {
+      justify-content: space-between;
+    }
+  }
+</style>

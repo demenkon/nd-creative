@@ -1,23 +1,24 @@
 ---
 /**
- * Карточка категории на странице «Услуги»: чёрная папка на белом. Сверху слева выступает прямоугольный
- * ярлык с названием категории, ниже слева заголовок, текст и одна белая кнопка, справа список услуг.
+ * Карточка категории на странице «Услуги»: чёрный контейнер со скруглёнными углами. Слева подпись
+ * категории, заголовок, текст и одна белая кнопка, справа список услуг.
  *
- * Стопка: карточка прилипает у верха окна, следующая ложится на неё. От накрытых остаются ярлыки
- * столбиком слева (--step = ярлык + зазор), нажатие на ярлык возвращает к карточке.
- * Все карточки одного чёрного цвета. Чтобы чёрное не сливалось с чёрным, вокруг каждой — зазор
- * цвета фона (--gap-line): на белом его не видно, а на соседней карточке он читается как щель.
- *
- * Глубина: новая карточка подъезжает с лёгким наклоном в перспективе (.sv__fold) и ложится ровно,
- * а накрытые отходят вглубь: каждая следующая уменьшает их на один шаг (.sv__deck). Всё ведёт браузер
- * вместе с прокруткой (animation-timeline), без JS. Где его нет, накрытые отходят плавно по --depth
- * (ставит скрипт страницы), наклона нет.
+ * Стопка: карточка прилипает у верха окна, следующая ложится на неё. Все карточки одного чёрного цвета,
+ * обводок и линий нет. Край верхней карточки виден по материалу: накрытая уходит вглубь (.sv__deck,
+ * каждая следующая уменьшает её на один шаг), её текст гаснет, и на ней проступает жидкий металл
+ * с главной (.sv__metal — готовый кадр того же шейдера, без WebGL). От накрытых сверху остаются
+ * узкие металлические кромки (--step). Новая карточка подъезжает с лёгким наклоном (.sv__fold).
+ * Всё ведёт браузер вместе с прокруткой (animation-timeline), без JS. Где его нет, то же самое
+ * происходит плавным переходом по --depth и data-covered (ставит скрипт страницы), наклона нет.
  *
  * Прилипание — обычный sticky от 100svh (на iPhone не прыгает, когда сворачивается панель Safari).
  * Карточки, которые помещаются в окно, одной высоты (--card-h, меряет страница). Карточка выше окна
  * прилипает низом (--h — её высота): её успевают дочитать до конца.
  */
 import type { ServiceGroup } from '../data/services';
+import metal1 from '../assets/brand/metal-1.webp?url';
+import metal2 from '../assets/brand/metal-2.webp?url';
+import metal3 from '../assets/brand/metal-3.webp?url';
 
 interface Props {
   group: ServiceGroup;
@@ -26,6 +27,8 @@ interface Props {
   total: number;
 }
 const { group: g, i, total } = Astro.props;
+// последнюю карточку ничто не накрывает: металл ей не нужен
+const metal = i < total - 1 ? [metal1, metal2, metal3][i % 3] : undefined;
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
 
@@ -34,10 +37,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 <section class:list={['sv', `sv--${i}`]} data-sv aria-labelledby={`${g.id}-title`} style={`--i: ${i}; --rest: ${total - 1 - i}`}>
   <div class="sv__deck">
     <div class="sv__fold" style={i > 0 ? `animation-timeline: --sv-${i}` : undefined}>
-      <a class="sv__tab" href={`#${g.id}`}>{g.name}</a>
       <div class="sv__card">
+        {
+          metal && (
+            <div class="sv__metal" aria-hidden="true">
+              <img src={metal} alt="" width="1600" height="676" loading="lazy" decoding="async" />
+            </div>
+          )
+        }
         <div class="sv__in">
           <div class="sv__head">
+            <p class="kicker">{g.name}</p>
             <h3 class="h3" id={`${g.id}-title`}>{g.title}</h3>
             <p class="sv__lead">{g.lead}</p>
           </div>
@@ -89,46 +99,20 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     transform-origin: 50% 0;
   }
 
-  /* ---------- Ярлык: прямоугольный, всегда у левого края ---------- */
-  .sv__tab {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    width: max-content;
-    max-width: 100%;
-    height: calc(var(--tab) + 1px);
-    margin-bottom: -1px; /* заходит на карточку: при масштабе на стыке не остаётся волоска */
-    padding: 0 var(--pad);
-    background: var(--ink);
-    color: var(--white);
-    font-size: clamp(15px, 1.25vw, 20px);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    box-shadow: 0 0 0 var(--gap-line) var(--paper);
-    /* снизу зазора нет: ярлык и карточка — одно целое */
-    clip-path: inset(calc(-1 * var(--gap-line)) calc(-1 * var(--gap-line)) 0);
-  }
-
-  .sv__tab:focus-visible {
-    outline: 2px solid var(--white);
-    outline-offset: -6px;
-  }
-
   .sv__card {
     /* высота самой высокой карточки, но не больше окна: короткую не растягиваем пустотой */
-    --same-h: calc(min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step)) - var(--tab));
+    --same-h: min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step));
     position: relative;
     display: grid;
-    min-height: max(var(--same-h), min(60svh, 620px));
-    border-radius: 0 var(--radius) var(--radius);
+    min-height: max(var(--same-h), min(64svh, 660px));
+    border-radius: var(--radius);
+    overflow: hidden;
     background: var(--ink);
     color: var(--white);
-    box-shadow: 0 0 0 var(--gap-line) var(--paper);
   }
 
   .sv__in {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto 1fr;
@@ -137,16 +121,29 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       'foot list';
     column-gap: var(--col-gap);
     padding: clamp(28px, 3vw, 52px) var(--pad) var(--pad);
-    transition: opacity 250ms ease;
   }
 
-  /* накрыта почти целиком: в полоске рядом с ярлыком не должны торчать обрывки текста */
+  /* накрыта почти целиком: ссылки под верхней карточкой недоступны и с клавиатуры */
   .sv[data-covered] .sv__in {
-    opacity: 0;
     visibility: hidden;
-    transition:
-      opacity 250ms ease,
-      visibility 0s 250ms;
+  }
+
+  /* ---------- Металл на накрытой карточке ---------- */
+  .sv__metal {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sv__metal img {
+    position: absolute;
+    top: 0;
+    left: -5%;
+    width: 110%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
   }
 
   /* ---------- Глубина ---------- */
@@ -167,7 +164,30 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         animation-timing-function: linear;
         animation-fill-mode: both;
         animation-composition: accumulate;
-        animation-range: cover 40% cover 92%;
+        animation-range: cover 30% cover 92%;
+      }
+
+      .sv__metal,
+      .sv__metal img,
+      .sv__in {
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+      }
+
+      .sv__metal {
+        animation-name: sv-metal;
+        animation-range: cover 40% cover 72%;
+      }
+
+      .sv__metal img {
+        animation-name: sv-drift;
+        animation-range: cover 0% cover 100%;
+      }
+
+      .sv__in {
+        animation-name: sv-out;
+        animation-range: cover 34% cover 56%;
       }
 
       .sv--0 .sv__deck {
@@ -184,16 +204,42 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         animation-timeline: --sv-3;
       }
 
-      .sv--3 .sv__deck {
+      .sv--0 :is(.sv__metal, .sv__metal img, .sv__in) {
+        animation-timeline: --sv-1;
+      }
+
+      .sv--1 :is(.sv__metal, .sv__metal img, .sv__in) {
+        animation-timeline: --sv-2;
+      }
+
+      .sv--2 :is(.sv__metal, .sv__metal img, .sv__in) {
+        animation-timeline: --sv-3;
+      }
+
+      .sv--3 :is(.sv__deck, .sv__in) {
         animation-name: none;
       }
     }
+  }
 
-    @supports not ((animation-timeline: view()) and (timeline-scope: --a)) {
-      .sv__deck {
-        scale: calc(1 - 0.03 * var(--depth, 0));
-        transition: scale 600ms var(--ease-out);
-      }
+  @supports not ((animation-timeline: view()) and (timeline-scope: --a)) {
+    .sv__deck {
+      scale: calc(1 - 0.045 * var(--depth, 0));
+      transition: scale 600ms var(--ease-out);
+    }
+
+    .sv__metal {
+      transition: opacity 500ms ease;
+    }
+
+    .sv[data-covered] .sv__metal {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sv[data-covered] .sv__metal {
+      opacity: 1;
     }
   }
 
@@ -211,7 +257,34 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       scale: 1;
     }
     to {
-      scale: 0.97;
+      scale: 0.955;
+    }
+  }
+
+  @keyframes sv-metal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes sv-drift {
+    from {
+      transform: translateX(-4%);
+    }
+    to {
+      transform: translateX(4%);
+    }
+  }
+
+  @keyframes sv-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
     }
   }
 
@@ -266,6 +339,18 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     padding-top: 0.15em;
   }
 
+  /* наведение как у пунктов меню: остальные строки гаснут */
+  .sv__title,
+  .sv__text {
+    transition: opacity 300ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sv__list:has(li:hover) li:not(:hover) > * {
+      opacity: 0.35;
+    }
+  }
+
   .sv__title {
     margin: 0;
     font-size: clamp(20px, 1.6vw, 26px);
@@ -295,10 +380,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   @media (max-width: 899px) {
     .sv__card {
       min-height: var(--same-h);
-    }
-
-    .sv__tab {
-      font-size: 15px;
     }
 
     .sv__in {

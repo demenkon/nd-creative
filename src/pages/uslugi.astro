@@ -5,8 +5,8 @@
  * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
  * У нижнего края — четыре невысоких контейнера категорий: нажатие ведёт к карточке. Жидкий металл
  * в них — один холст на все четыре (как на главной по нагрузке), вырезанный по форме контейнеров.
- * На белом: заголовок и текст, который заполняется при прокрутке (как «Обо мне» на главной), четыре
- * крупные цифры со счётчиками, затем четыре чёрные карточки категорий, которые при прокрутке
+ * На белом: заголовок и серый текст справа, четыре огромные цифры, внутри которых течёт тот же живой
+ * металл (курсор режет его, как на главной), затем четыре чёрные карточки категорий, которые при прокрутке
  * складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
  * секция прилипает низом к окну, чёрный футер наезжает на неё.
  *
@@ -23,18 +23,13 @@ import ServiceCard from '../components/ServiceCard.astro';
 import Contact from '../components/Contact.astro';
 import { groups } from '../data/services';
 import { CONTACTS_URL } from '../data/site';
-import patternTile from '../assets/brand/pattern-tile.svg?url';
-
-const fill =
-  'Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один бренд. Вы объясняете задачу один раз, а получаете готовый результат: сайт открыт, баннеры готовы, макеты уходят в типографию.';
-const words = fill.split(' ');
 
 // Цифры те же, что на главной
 const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
 const facts = [
   { value: 5, suffix: '+', label: 'лет в дизайне' },
-  { value: 100, suffix: '+', label: 'проектов для бизнеса' },
   { value: 50, suffix: '+', label: 'сайтов уже работают' },
+  { value: 100, suffix: '+', label: 'проектов для бизнеса' },
   { value: 150000, suffix: ' €', label: 'оборот моего собственного бренда за первый год' },
 ];
 
@@ -88,31 +83,30 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     <!-- белая секция; прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
     <div class="us__body" id="uslugi" data-end>
-      <div class="us__head" data-us-fill>
+      <div class="us__head">
         <h2 class="h2">Всё для продаж в одних руках</h2>
-        <p class="us__fill" data-us-fill-text>
-          {words.map((w, i) => (
-            <Fragment>
-              <span class="us__w">{w}</span>
-              {i < words.length - 1 ? ' ' : ''}
-            </Fragment>
-          ))}
+        <p class="us__lead">
+          Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать. Всё делаю сам,
+          в одном стиле и до готового результата.
         </p>
       </div>
 
-      <ul class="us__facts" role="list" data-us-facts style={`--pattern-url: url("${patternTile}")`}>
-        {
-          facts.map((f) => (
-            <li>
-              <span class="us__num">
-                <span data-count={f.value}>{fmt(f.value)}</span>
-                {f.suffix}
-              </span>
-              <span class="us__label">{f.label}</span>
-            </li>
-          ))
-        }
-      </ul>
+      <div class="us__facts" data-us-facts>
+        <ul role="list">
+          {
+            facts.map((f) => (
+              <li>
+                <span class:list={['us__num', { 'us__num--1': String(f.value).startsWith('1') }]}>
+                  <span data-count={f.value}>{fmt(f.value)}</span>
+                  {f.suffix}
+                </span>
+                <span class="us__label">{f.label}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <canvas class="us__liquid" aria-hidden="true" data-us-liquid></canvas>
+      </div>
 
       <div class="us__stack" data-us-stack>
         {groups.map((g, i) => <ServiceCard group={g} i={i} total={groups.length} />)}
@@ -133,14 +127,13 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 <script>
   import '../scripts/smooth-anchors';
   import { startHeroBackground } from '../scripts/hero-bg';
-  import { startWordFill } from '../scripts/word-fill';
   import { startCountUp } from '../scripts/count-up';
 
-  const fillRoot = document.querySelector<HTMLElement>('[data-us-fill]');
-  const fillText = fillRoot?.querySelector<HTMLElement>('[data-us-fill-text]');
-  if (fillRoot && fillText) startWordFill(fillRoot, fillText, '.us__w');
+  /* ---------- Цифры: счётчики и живой металл внутри них ---------- */
   const facts = document.querySelector<HTMLElement>('[data-us-facts]');
+  const liquid = document.querySelector<HTMLCanvasElement>('[data-us-liquid]');
   if (facts) startCountUp(facts);
+  if (facts && liquid && startHeroBackground(liquid, facts, null, { zoom: 1.9, gain: 2.8 })) facts.setAttribute('data-gl', '');
 
   /* ---------- Живой фон в контейнерах: один холст, вырезанный по их форме ---------- */
   const index = document.querySelector<HTMLElement>('[data-us-index]');
@@ -261,10 +254,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     grid-template-areas:
       'kicker side'
       'title side';
-    align-items: start;
+    align-content: end;
     column-gap: var(--col-gap);
-    /* место под плашку шапки */
-    padding-top: calc(clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
+    /* место под плашку шапки: столько же, сколько на главной вместе с полем её карточки */
+    padding-top: calc(var(--inset) + clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
   }
 
   .us__kicker {
@@ -273,6 +266,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
   .us__title {
     grid-area: title;
+    align-self: start;
     margin: 0;
     font-size: var(--t);
     font-weight: 500;
@@ -281,16 +275,22 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     white-space: nowrap;
   }
 
+  /* высота строк как на главной: линия кнопки считается от неё */
   .us__title span {
     display: block;
+    padding: 0.16em 0 0.14em;
+    margin: -0.16em 0 -0.14em;
   }
 
   .us__side {
     grid-area: side;
     display: flex;
     flex-direction: column;
+    /* прижата к низу: кнопка стоит на линии букв заголовка, как на главной */
+    justify-content: flex-end;
     gap: 30px;
     max-width: calc(var(--fs-lead) * 30);
+    padding-bottom: calc(var(--t) * 0.15);
   }
 
   .us__side p {
@@ -398,121 +398,112 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     color: var(--ink);
   }
 
-  /* Слева заголовок, справа крупный текст — сетка и размер как в «Обо мне» на главной */
   .us__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
     align-items: start;
-    column-gap: var(--col-gap);
+    gap: var(--col-gap);
     padding: 0 calc(var(--inset) + var(--pad));
   }
 
   .us__head .h2 {
-    max-width: 8em;
+    max-width: 11em;
   }
 
-  .us__fill {
+  .us__lead {
     margin: 0;
-    font-size: clamp(26px, 2.7vw, 46px);
-    font-weight: 400;
-    line-height: 1.15;
-    letter-spacing: -0.035em;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink-muted);
     text-wrap: pretty;
   }
 
-  /* бледный до прокрутки — только когда скрипт готов вести заполнение */
-  .us__head[data-ready] .us__w {
-    opacity: 0.28;
+  /* ---------- Цифры: внутри них течёт металл ----------
+     Холст лежит поверх в режиме lighten: на светлой бумаге его не видно, а в чёрных цифрах видны блики.
+     Подписи выше холста. Цифры остаются обычным текстом: без WebGL они просто чёрные. */
+  .us__facts {
+    position: relative;
+    isolation: isolate;
+    margin: var(--space-block) 0 var(--space-section);
+    background: var(--paper);
   }
 
-  /* ---------- Цифры: карточки и наведение как у соцсетей на главной ---------- */
-  .us__facts {
+  .us__liquid {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    mix-blend-mode: lighten;
+    transition: opacity 1.2s ease;
+    pointer-events: none;
+  }
+
+  .us__facts[data-gl] .us__liquid {
+    opacity: 1;
+  }
+
+  .us__facts ul {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr);
-    gap: var(--card-gap);
-    margin: var(--space-section) 0;
-    padding: 0 calc(var(--inset) + var(--pad));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(40px, 5vw, 96px) var(--col-gap);
+    margin: 0;
+    padding: var(--space-block) calc(var(--inset) + var(--pad)) 0;
     list-style: none;
   }
 
   .us__facts li {
-    position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 32px;
-    min-height: clamp(240px, 23vw, 400px);
-    padding: clamp(20px, 2vw, 32px);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: #eceae6;
-    transition:
-      background-color 350ms ease,
-      color 350ms ease;
+    gap: clamp(16px, 1.6vw, 28px);
   }
 
-  .us__facts li::before {
-    --u: 0.42px;
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
-    opacity: 0;
-    transform: scale(1.04);
-    transition:
-      opacity 350ms ease,
-      transform 800ms var(--ease-out);
-    pointer-events: none;
+  /* сумма — главная: во всю ширину страницы */
+  .us__facts li:last-child {
+    grid-column: 1 / -1;
   }
 
   .us__num {
-    position: relative;
-    font-size: clamp(52px, 5.6vw, 112px);
+    width: max-content;
+    /* у крупной цифры свой отступ слева: сдвигаем, чтобы край стоял на линии текста */
+    margin-left: -0.032em;
+    font-size: 11.6vw;
     font-weight: 500;
-    line-height: 0.95;
-    letter-spacing: -0.055em;
+    line-height: 0.8;
+    letter-spacing: -0.06em;
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    transform-origin: 0 0;
-    transition: transform 600ms var(--ease-out);
+    transition: opacity 350ms ease;
+  }
+
+  /* у единицы свой отступ меньше */
+  .us__num--1 {
+    margin-left: -0.018em;
+  }
+
+  .us__facts li:last-child .us__num {
+    font-size: 23vw;
   }
 
   .us__label {
     position: relative;
-    max-width: 16em;
+    z-index: 2;
     font-size: var(--fs-lead);
     line-height: 1.35;
     color: var(--ink-muted);
-    text-wrap: balance;
-    transition: color 350ms ease;
+    transition: opacity 350ms ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .us__facts li:hover {
-      background: var(--ink);
-      color: var(--paper);
-    }
-
-    .us__facts li:hover::before {
-      opacity: 0.08;
-      transform: none;
-    }
-
-    .us__facts li:hover .us__num {
-      transform: scale(1.04);
-    }
-
-    .us__facts li:hover .us__label {
-      color: var(--grey-1);
+    .us__facts ul:has(.us__num:hover) li:not(:has(.us__num:hover)) > * {
+      opacity: 0.16;
     }
   }
 
   /* ---------- Стопка карточек ---------- */
   .us__stack {
     --stick: clamp(16px, 4svh, 44px); /* где прилипает первая карточка */
-    --tab: clamp(34px, 5svh, 48px); /* высота ярлыка */
-    --gap-line: 5px; /* зазор цвета фона вокруг карточки */
-    --step: calc(var(--tab) + var(--gap-line)); /* от накрытой виден весь ярлык */
+    --step: clamp(12px, 2svh, 20px); /* сколько видно от каждой накрытой */
     --gap: clamp(20px, 2.4vw, 36px);
     display: flow-root; /* запас под последней карточкой остаётся внутри стопки */
     timeline-scope: --sv-1, --sv-2, --sv-3;
@@ -523,6 +514,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   @media (min-width: 900px) and (max-width: 1100px) {
     .us__title {
       font-size: 5vw;
+      align-self: end;
     }
   }
 
@@ -548,6 +540,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     .us__side {
       margin-top: 20px;
       gap: 24px;
+      padding-bottom: 0;
     }
 
     .us__side .pill {
@@ -583,37 +576,29 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     .us__head {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-block);
+      gap: 20px;
     }
 
-    .us__fill {
-      font-size: clamp(24px, 6.6vw, 30px);
-      line-height: 1.2;
-    }
-
-    /* две цифры рядом, две длинные — строками во всю ширину */
-    .us__facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .us__facts li {
-      min-height: 168px;
-      padding: 18px;
-    }
-
-    .us__facts li:nth-child(n + 3) {
-      grid-column: 1 / -1;
-      min-height: 148px;
+    .us__facts ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
     }
 
     .us__num {
-      font-size: clamp(38px, 12.6vw, 96px);
+      font-size: 31vw;
+    }
+
+    .us__facts li:last-child {
+      gap: 14px;
+    }
+
+    .us__facts li:last-child .us__num {
+      font-size: 20.4vw;
     }
 
     .us__stack {
       --stick: 12px;
-      --tab: 38px;
+      --step: 12px;
       --gap: 16px;
     }
   }

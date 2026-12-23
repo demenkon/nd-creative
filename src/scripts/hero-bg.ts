@@ -36,6 +36,8 @@ precision mediump float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uPulse;
+uniform float uZoom;
+uniform float uGain;
 // След курсора: поле скоростей (RG), uTrailOn = 0 — следа нет (телефон)
 uniform sampler2D uTrail;
 uniform float uTrailOn;
@@ -83,7 +85,7 @@ void main() {
   vec2 tv = texture2D(uTrail, gl_FragCoord.xy / uRes).rg * uTrailOn;
   uv -= tv * 0.11;
 
-  vec2 p = uv * 0.9;
+  vec2 p = uv * 0.9 * uZoom;
   // Двойное искажение шумом — плавные «складки» жидкости
   vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, -t)));
   vec2 r = vec2(fbm(p + 1.8 * q + vec2(1.7, 9.2) + t * 1.2), fbm(p + 1.8 * q + vec2(8.3, 2.8) - t));
@@ -103,11 +105,14 @@ void main() {
   float fres = pow(1.0 - n.z, 3.0);
 
   float shade = 0.01 + s1 * 0.75 + s2 * 0.3 + sheen * 0.12 + fres * 0.1;
-  shade *= 1.0 + uPulse * 0.35;
+  shade *= uGain * (1.0 + uPulse * 0.35);
 
   // Края темнее
   vec2 c = gl_FragCoord.xy / uRes - 0.5;
   shade *= 1.0 - dot(c, c) * 1.1;
+
+  // усиленные блики мягко упираются в светло-серый, без плоских пятен
+  if (uGain > 1.0) shade = 0.8 * (1.0 - exp(-shade));
 
   gl_FragColor = vec4(vec3(shade), 1.0);
 }
@@ -205,8 +210,16 @@ function createTrail(gl: WebGLRenderingContext, build: (f: string) => WebGLProgr
   };
 }
 
-/** cover — секция, которая наезжает на прилипший экран: когда она закрыла его целиком, не рисуем */
-export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement, cover?: HTMLElement | null): boolean {
+/**
+ * cover — секция, которая наезжает на прилипший экран: когда она закрыла его целиком, не рисуем.
+ * look — zoom: во сколько раз складки мельче, gain: во сколько раз блики ярче (для цифр на «Услугах»).
+ */
+export function startHeroBackground(
+  canvas: HTMLCanvasElement,
+  area: HTMLElement,
+  cover?: HTMLElement | null,
+  look: { zoom?: number; gain?: number } = {},
+): boolean {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) return false;
 
@@ -242,6 +255,8 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   const uTrailOn = u('uTrailOn');
   gl.useProgram(program);
   gl.uniform1i(u('uTrail'), 0);
+  gl.uniform1f(u('uZoom'), look.zoom ?? 1);
+  gl.uniform1f(u('uGain'), look.gain ?? 1);
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;

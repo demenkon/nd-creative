@@ -5,7 +5,7 @@
  * После выбора карточка уезжает, у нижнего края остаётся язычок «Cookies»: выглядывает
  * из-под края, при наведении выезжает целиком, нажатие снова открывает настройки.
  * На телефоне всё компактно: вместо карточки низкая полоска (короткий вопрос, две кнопки и значок
- * настроек), язычок — только иконка у самого края; прячется вместе с плеером (первый экран, футер).
+ * настроек), вместо язычка круглый значок; прячется вместе с плеером (первый экран, футер).
  *
  * Выбор хранится в localStorage 12 месяцев, потом спрашиваем снова.
  *
@@ -552,20 +552,22 @@ const cats = [
       height: 20px;
     }
 
-    /* язычок — только иконка, стоит вплотную к краю */
+    /* Круглый значок в пару к плееру, центры на одной линии. Размер постоянный, запас iPhone снизу
+       (safe-area) только поднимает его: язычок у самого края Safari растягивал на всю высоту запаса */
     .ck__tab {
+      bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side) + 4px);
       justify-content: center;
-      width: 46px;
-      height: calc(34px + env(safe-area-inset-bottom, 0px));
-      padding: 0 0 env(safe-area-inset-bottom, 0px);
-      border-radius: 12px 12px 0 0;
-    }
-
-    /* палец попадает и чуть выше язычка */
-    .ck__tab::before {
-      content: '';
-      position: absolute;
-      inset: -10px -4px 0;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border: 1px solid rgb(255 255 255 / 0.12);
+      border-radius: 50%;
+      opacity: 0;
+      transform: translateY(16px) scale(0.9);
+      transition:
+        opacity 300ms ease,
+        transform 500ms var(--ease-out),
+        visibility 0s linear 300ms;
     }
 
     .ck__tab span {
@@ -573,7 +575,12 @@ const cats = [
     }
 
     .ck__tab[data-on]:not([data-away]) {
+      opacity: 1;
       transform: none;
+    }
+
+    .ck__tab[data-on]:not([data-away]):active {
+      transform: scale(0.92);
     }
   }
 </style>

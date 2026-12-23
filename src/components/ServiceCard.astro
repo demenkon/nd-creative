@@ -1,84 +1,135 @@
 ---
 /**
- * Карточка категории на странице «Услуги»: чёрный контейнер, шапка и плитки услуг.
- * Число плиток в ряду подбирается само: 3 в ряд, 5 → 3 + 2, 2 → пополам.
- * Адрес плитки паттерна (--pattern-url) задаёт страница. Слот — низ карточки (цифра и кнопка).
+ * Карточка категории на странице «Услуги»: чёрный контейнер на белом. Слева подпись, заголовок и
+ * текст, внизу подсказка со ссылкой; справа, вровень с заголовком, список услуг строками.
+ * Наведение на строку — как в меню футера: остальные гаснут, у наведённой белеет кружок-стрелка.
+ *
+ * Стопка: карточка прилипает у верха окна, следующая наезжает на неё, от предыдущих сверху остаются
+ * узкие полоски (--step). Прилипание — обычный sticky от 100svh (на iPhone не прыгает, когда
+ * сворачивается панель Safari). Карточки, которые помещаются в окно, одной высоты (--card-h, меряет
+ * страница): иначе из-под короткой выглядывала бы длинная. Карточка выше окна прилипает низом
+ * (--h — её высота): её успевают дочитать до конца.
+ * Уменьшение накрытой и лёгкий наклон входящей ведёт сам браузер вместе с прокруткой
+ * (view-timeline), без скрипта; где он так не умеет — просто стопка.
  */
 import type { ServiceGroup } from '../data/services';
 import { CONTACTS_URL } from '../data/site';
 
 interface Props {
   group: ServiceGroup;
+  /** номер в стопке с нуля */
+  i: number;
+  total: number;
 }
-const { group: g } = Astro.props;
+const { group: g, i, total } = Astro.props;
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const last = i === total - 1;
 ---
 
-<section class="sv" aria-labelledby={`${g.id}-title`}>
-  <span class="sv__anchor" id={g.id}></span>
+{/* метка в потоке страницы: якорь и точка отсчёта анимаций (сама карточка прилипает и для этого не годится) */}
+<div class="sv-mark" style={`--i: ${i}; view-timeline-name: --sv-${i}`}><span id={g.id}></span></div>
+<section
+  class="sv"
+  data-sv
+  data-last={last ? '' : undefined}
+  aria-labelledby={`${g.id}-title`}
+  style={`--i: ${i}; --rest: ${total - 1 - i}; --in: --sv-${i}; --out: --sv-${i + 1}`}
+>
   <div class="sv__card">
+    <p class="sv__kicker kicker">{g.name}</p>
+
     <div class="sv__head">
-      <div>
-        <p class="kicker">{g.name}</p>
-        <h2 class="h2" id={`${g.id}-title`}>{g.title}</h2>
-      </div>
+      <h2 class="h2" id={`${g.id}-title`}>{g.title}</h2>
       <p class="sv__lead">{g.lead}</p>
     </div>
 
-    <ul class="sv__grid" role="list" data-n={g.items.length}>
+    <ul class="sv__list" role="list">
       {
         g.items.map((s) => (
           <li>
-            <a class="sv__tile" href={`${CONTACTS_URL}?s=${s.slug}`}>
-              <span class="sv__top">
-                <span class="sv__icon" set:html={s.icon} />
-                <span class="sv__btn" set:html={arrow} />
-              </span>
+            <a class="sv__row" href={`${CONTACTS_URL}?s=${s.slug}`}>
               <h3 class="sv__title">{s.title}</h3>
               <span class="sv__text">{s.text}</span>
+              <span class="sv__btn" set:html={arrow} />
             </a>
           </li>
         ))
       }
     </ul>
 
-    <slot />
+    <div class="sv__foot">
+      <p>{g.note}</p>
+      {
+        g.cta.main ? (
+          <a class="pill pill--light pill--lg" href={g.cta.href}>
+            {g.cta.label}
+            <span class="pill__icon" set:html={arrow} />
+          </a>
+        ) : (
+          <a class="tlink" href={g.cta.href}>
+            <span class="tlink__text">{g.cta.label}</span>
+          </a>
+        )
+      }
+    </div>
   </div>
 </section>
 
 <style>
-  .sv {
+  .sv-mark {
     position: relative;
-    padding: var(--inset) var(--inset) 0;
+    height: 0;
   }
 
-  .sv__anchor {
+  /* по якорю карточка встаёт ровно на своё место в стопке */
+  .sv-mark span {
     position: absolute;
-    top: 0;
+    top: calc((var(--stick) + var(--i) * var(--step)) * -1);
+  }
+
+  .sv {
+    position: sticky;
+    top: calc(min(var(--stick), 100svh - var(--h, 0px) - var(--inset) - 3 * var(--step)) + var(--i) * var(--step));
+    /* запас снизу разный, чтобы в конце вся стопка отлипла одновременно */
+    margin-bottom: calc(var(--gap) + var(--rest) * var(--step));
   }
 
   .sv__card {
+    /* высота самой высокой карточки, но не больше окна: короткую не растягиваем пустотой */
+    --same-h: min(var(--card-h, 0px), 100svh - var(--stick) - var(--inset) - 3 * var(--step));
     display: grid;
-    gap: var(--space-block);
-    padding: var(--pad-y) var(--pad) var(--pad);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'kicker .'
+      'head list'
+      'foot list';
+    column-gap: var(--col-gap);
+    min-height: max(var(--same-h), clamp(460px, 62svh, 680px));
+    padding: var(--pad);
     border-radius: var(--radius);
     background: var(--ink);
+    /* тонкая светлая кромка: чёрные карточки в стопке отделяются друг от друга */
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
     color: var(--white);
+    transform-origin: 50% 0;
+  }
+
+  .sv__kicker {
+    grid-area: kicker;
   }
 
   .sv__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--col-side);
-    align-items: start;
-    gap: var(--col-gap);
+    grid-area: head;
   }
 
   .sv__head .h2 {
-    max-width: 12.5em;
+    max-width: 11em;
   }
 
   .sv__lead {
-    margin: 0;
+    max-width: 30em;
+    margin: clamp(20px, 2vw, 32px) 0 0;
     font-size: var(--fs-lead);
     line-height: 1.45;
     letter-spacing: -0.01em;
@@ -86,85 +137,76 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     text-wrap: pretty;
   }
 
-  /* ---------- Плитки ---------- */
-  .sv__grid {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    /* три строки на плитку: знак, название, текст. Они общие для всего ряда (subgrid),
-       поэтому названия в соседних плитках стоят на одной высоте */
-    grid-auto-rows: minmax(clamp(150px, 13vw, 220px), auto) auto auto;
-    column-gap: var(--inset);
-    margin: calc(var(--inset) * -1) 0 0;
+  .sv__foot {
+    grid-area: foot;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding-top: 40px;
+  }
+
+  .sv__foot p {
+    max-width: 26em;
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--grey-1);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Список услуг ---------- */
+  .sv__list {
+    grid-area: list;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .sv__grid li {
+  .sv__row {
     display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    grid-column: span 2;
-    padding-top: var(--inset);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 44px;
+    column-gap: 24px;
+    align-items: start;
+    padding: clamp(16px, 1.7vw, 26px) 0;
+    transition: opacity 200ms ease;
   }
 
-  .sv__grid[data-n='2'],
-  .sv__grid[data-n='5'] {
-    grid-auto-rows: minmax(clamp(130px, 10vw, 170px), auto) auto auto;
+  .sv__list li + li {
+    border-top: 1px solid var(--line);
   }
 
-  .sv__grid[data-n='2'] li,
-  .sv__grid[data-n='5'] li:nth-child(n + 4) {
-    grid-column: span 3;
+  /* первая строка стоит вровень с заголовком слева */
+  .sv__list li:first-child .sv__row {
+    padding-top: 0.4em;
   }
 
-  .sv__tile {
-    position: relative;
-    display: grid;
-    grid-row: 1 / -1;
-    grid-template-rows: subgrid;
-    padding: clamp(20px, 2vw, 32px);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--surface);
+  .sv__title {
+    margin: 0;
+    font-size: clamp(20px, 1.6vw, 26px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
 
-  /* Паттерн ND на весь фон плитки (как у карточек «Соцсетей») */
-  .sv__tile::before {
-    --u: 0.42px;
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-color: var(--pat, transparent);
-    -webkit-mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
-    mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
-    transform: scale(1.04);
-    transition:
-      background-color 350ms ease,
-      transform 800ms var(--ease-out);
-    pointer-events: none;
-  }
-
-  .sv__top {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-
-  .sv__icon :global(svg) {
-    width: clamp(48px, 4vw, 64px);
-    height: auto;
+  .sv__text {
+    padding-top: 0.15em;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--grey-1);
+    text-wrap: pretty;
   }
 
   .sv__btn {
     display: grid;
     place-items: center;
-    flex: none;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
+    margin: -6px 0;
     border-radius: 50%;
     background: rgb(255 255 255 / 0.08);
-    color: var(--white);
     transition:
       background-color 350ms ease,
       color 350ms ease;
@@ -176,90 +218,134 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     transition: transform 400ms var(--ease-out);
   }
 
-  .sv__title {
-    position: relative;
-    margin: 0 0 12px;
-    font-size: clamp(22px, 1.9vw, 30px);
-    font-weight: 500;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    text-wrap: balance;
-  }
-
-  .sv__text {
-    position: relative;
-    display: block;
-    max-width: 28em;
-    font-size: var(--fs-body);
-    line-height: 1.45;
-    color: var(--grey-1);
-    text-wrap: pretty;
-  }
-
   @media (hover: hover) and (pointer: fine) {
-    .sv__tile:hover {
-      --pat: rgb(255 255 255 / 0.08);
+    .sv__list:hover .sv__row {
+      opacity: 0.45;
     }
 
-    .sv__tile:hover::before {
-      transform: none;
+    .sv__list .sv__row:hover {
+      opacity: 1;
     }
 
-    .sv__tile:hover .sv__btn {
+    .sv__row:hover .sv__btn {
       background: var(--paper);
       color: var(--ink);
     }
 
-    .sv__tile:hover .sv__btn :global(svg) {
+    .sv__row:hover .sv__btn :global(svg) {
       transform: rotate(45deg);
     }
   }
 
-  /* Планшет: по две в ряд, нечётная последняя — на всю ширину. Телефон: по одной */
-  @media (max-width: 899px) {
-    /* якорь выше карточки: подпись не прячется под шапкой */
-    .sv__anchor {
-      top: -44px;
+  /* название над текстом: в половине карточки уже тесно для двух колонок */
+  @media (max-width: 1199px) {
+    .sv__row {
+      grid-template-columns: minmax(0, 1fr) 44px;
+      row-gap: 6px;
     }
 
-    .sv__card {
-      padding-bottom: var(--inset);
-      padding-inline: var(--inset);
+    .sv__text {
+      grid-column: 1;
     }
 
-    .sv__head {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-      padding-inline: calc(var(--pad) - var(--inset));
-    }
-
-    .sv__card > :global(.us__foot) {
-      padding: 0 calc(var(--pad) - var(--inset)) calc(var(--pad) - var(--inset));
-    }
-
-    .sv__grid li,
-    .sv__grid[data-n='2'] li,
-    .sv__grid[data-n='5'] li:nth-child(n + 4) {
-      grid-column: span 3;
-    }
-
-    .sv__grid[data-n='3'] li:last-child,
-    .sv__grid[data-n='5'] li:last-child {
-      grid-column: 1 / -1;
-    }
-
-    .sv__grid[data-n] {
-      grid-auto-rows: minmax(110px, auto) auto auto;
+    .sv__btn {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin: 0;
     }
   }
 
-  @media (max-width: 599px) {
-    .sv__grid[data-n] li {
-      grid-column: 1 / -1;
+  @media (max-width: 899px) {
+    .sv__card {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr;
+      grid-template-areas:
+        'kicker'
+        'head'
+        'list'
+        'foot';
+      min-height: var(--same-h);
+      padding-block: 28px var(--pad);
     }
 
-    .sv__grid[data-n] {
-      grid-auto-rows: minmax(100px, auto) auto auto;
+    .sv__lead {
+      margin-top: 16px;
+      line-height: 1.4;
+    }
+
+    .sv__list {
+      margin-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .sv__row,
+    .sv__list li:first-child .sv__row {
+      padding: 14px 0;
+    }
+
+    .sv__text {
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .sv__foot {
+      gap: 14px;
+      padding-top: 20px;
+    }
+
+    .sv__foot .pill {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  /* ---------- Движение вместе с прокруткой (ведёт браузер) ---------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sv__card {
+        animation-name: sv-out;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: var(--out);
+        animation-range: cover 15% cover 92%;
+      }
+
+      .sv[data-last] .sv__card {
+        animation-name: none;
+      }
+    }
+
+    /* наклон входящей карточки — только на компьютере */
+    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+      .sv__card {
+        animation-name: sv-in, sv-out;
+        animation-timeline: var(--in), var(--out);
+        animation-range:
+          cover 0% cover 70%,
+          cover 15% cover 92%;
+      }
+
+      .sv[data-last] .sv__card {
+        animation-name: sv-in;
+        animation-timeline: var(--in);
+        animation-range: cover 0% cover 70%;
+      }
+    }
+  }
+
+  @keyframes sv-in {
+    from {
+      transform: perspective(1600px) rotateX(-9deg);
+    }
+    to {
+      transform: perspective(1600px) rotateX(0deg);
+    }
+  }
+
+  @keyframes sv-out {
+    to {
+      scale: 0.95;
     }
   }
 </style>

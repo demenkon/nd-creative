@@ -1,12 +1,13 @@
 ---
 /**
  * Страница «Услуги» (тексты: src/data/services.ts).
- * Белый фон, на нём чёрные карточки-контейнеры, как на главной. Первый экран — чёрная карточка
- * с заголовком; он чуть ниже окна, поэтому снизу уже видно начало первой категории.
- * Дальше четыре карточки по категориям: шапка (подпись и заголовок слева, текст справа),
- * внутри — плитки услуг. Наведение на плитку — как у карточек «Соцсетей»: проступает паттерн ND,
- * кружок становится белым, стрелка поворачивается. Плитка ведёт на «Контакты» с уже выбранной услугой.
- * Последняя категория и финальный призыв прилипают низом к окну, чёрный футер наезжает на них.
+ * Первый экран — весь чёрный, во всю ширину и высоту, без анимированного фона (как «Контакты»).
+ * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
+ * На белом: заголовок секции, затем четыре чёрные карточки категорий, которые при прокрутке
+ * складываются стопкой (ServiceCard), и финальный призыв. В конце белая секция прилипает низом
+ * к окну, чёрный футер наезжает на неё.
+ *
+ * Скрипт только меряет высоты (при загрузке и смене ширины), на прокрутку не подписан.
  */
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
@@ -15,13 +16,12 @@ import Cursor from '../components/Cursor.astro';
 import Player from '../components/Player.astro';
 import Footer from '../components/Footer.astro';
 import ServiceCard from '../components/ServiceCard.astro';
-import patternTile from '../assets/brand/pattern-tile.svg?url';
 import { groups } from '../data/services';
 import { CALC_URL, CONTACTS_URL } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-const main = groups.slice(0, -1);
-const last = groups[groups.length - 1];
+// имена шкал прокрутки карточек видны всей стопке
+const scope = groups.map((_, i) => `--sv-${i}`).join(', ');
 ---
 
 <Base
@@ -34,63 +34,60 @@ const last = groups[groups.length - 1];
   <Cursor />
   <Player />
 
-  <main class="us" style={`--pattern-url: url("${patternTile}")`}>
-    <section class="us__hero" id="top" aria-labelledby="us-title">
-      <div class="us__top">
-        <p class="us__kicker kicker">Услуги</p>
-        <h1 class="us__title" id="us-title">
-          <span>Сделаю так, чтобы</span>
-          <span>покупали у вас</span>
-        </h1>
+  <main class="us">
+    <section class="us__hero" id="top" aria-labelledby="us-title" data-us-hero>
+      <div class="us__screen">
+        <div class="us__top">
+          <p class="us__kicker kicker">Услуги</p>
+          <h1 class="us__title" id="us-title">
+            <span>Сделаю так, чтобы</span>
+            <span>покупали у вас</span>
+          </h1>
 
-        <div class="us__side">
-          <p>
-            <strong>Сайт, логотип, реклама, этикетка: по ним клиент решает, заплатить вам или конкуренту.</strong>{' '}
-            Я проверил это на своём бренде: 5&nbsp;000+ заказов за первый год.
-          </p>
-          <div class="us__ctas">
-            <a class="pill pill--light pill--lg" href={CONTACTS_URL}>
-              Обсудить проект
-              <span class="pill__icon" set:html={arrow} />
-            </a>
-            <a class="tlink" href={CALC_URL}><span class="tlink__text">Рассчитать стоимость сайта</span></a>
-          </div>
-        </div>
-      </div>
-
-      <nav class="us__index" aria-label="Категории услуг">
-        {
-          groups.map((g, i) => (
-            <a href={`#${g.id}`}>
-              <span class="caps">0{i + 1}</span>
-              <span>{g.name}</span>
-            </a>
-          ))
-        }
-      </nav>
-    </section>
-
-    {
-      main.map((g, i) => (
-        <ServiceCard group={g}>
-          {i === 0 && (
-            <div class="us__foot">
-              <p class="us__proof">
-                <span>50+</span> сайтов уже сделал
-              </p>
-              <a class="pill pill--light pill--lg" href={CALC_URL}>
-                Рассчитать стоимость
+          <div class="us__side">
+            <p>
+              <strong>Сайт, логотип, реклама, этикетка: по ним клиент решает, заплатить вам или конкуренту.</strong>{' '}
+              Я проверил это на своём бренде: 5&nbsp;000+ заказов за первый год.
+            </p>
+            <div class="us__ctas">
+              <a class="pill pill--light pill--lg" href={CONTACTS_URL}>
+                Обсудить проект
                 <span class="pill__icon" set:html={arrow} />
               </a>
+              <a class="tlink" href={CALC_URL}><span class="tlink__text">Рассчитать стоимость сайта</span></a>
             </div>
-          )}
-        </ServiceCard>
-      ))
-    }
+          </div>
+        </div>
 
-    <!-- прилипает низом к окну, футер наезжает сверху (высоту --end-h даёт скрипт футера) -->
-    <div class="us__end" data-end>
-      <ServiceCard group={last} />
+        <nav class="us__index" aria-label="Категории услуг">
+          {
+            groups.map((g, i) => (
+              <a href={`#${g.id}`}>
+                <span class="caps">0{i + 1}</span>
+                <span>{g.name}</span>
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </section>
+
+    <!-- белая секция; прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
+    <div class="us__body" id="uslugi" data-end>
+      <div class="us__head">
+        <div>
+          <p class="kicker">Что я делаю</p>
+          <h2 class="h2">Всё для продаж в одних руках</h2>
+        </div>
+        <p class="us__lead">
+          Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать. Всё делаю сам,
+          в одном стиле и до готового результата.
+        </p>
+      </div>
+
+      <div class="us__stack" style={`timeline-scope: ${scope}`} data-us-stack>
+        {groups.map((g, i) => <ServiceCard group={g} i={i} total={groups.length} />)}
+      </div>
 
       <section class="us__final" aria-labelledby="us-final">
         <div>
@@ -115,30 +112,72 @@ const last = groups[groups.length - 1];
 
 <script>
   import '../scripts/smooth-anchors';
+
+  const hero = document.querySelector<HTMLElement>('[data-us-hero]');
+  const stack = document.querySelector<HTMLElement>('[data-us-stack]');
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-sv] > *')];
+
+  // Высота первого экрана (на маленьком телефоне он выше окна и прилипает, когда долистали до низа)
+  // и высоты карточек стопки: самая большая (--card-h) и своя у каждой (--h)
+  const measure = () => {
+    hero?.style.setProperty('--hero-h', `${hero.offsetHeight}px`);
+    if (!stack) return;
+    stack.style.removeProperty('--card-h');
+    stack.style.setProperty('--card-h', `${Math.max(...cards.map((c) => c.offsetHeight))}px`);
+    cards.forEach((c) => c.parentElement!.style.setProperty('--h', `${c.offsetHeight}px`));
+  };
+  measure();
+  document.fonts?.ready.then(measure);
+  // только смена ширины: на телефоне при прокрутке меняется высота окна, её пропускаем
+  let lastW = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === lastW && matchMedia('(pointer: coarse)').matches) return;
+    lastW = innerWidth;
+    measure();
+  });
 </script>
 
 <style>
-  .us {
-    /* верхнее поле карточек; первый экран короче окна на него и строку подписи следующей карточки */
-    --pad-y: clamp(72px, 9svh, 112px);
-    --peek: calc(var(--pad-y) + 44px);
-    padding-top: var(--inset);
-    background: var(--paper);
-    color: var(--ink);
+  /* ---------- Первый экран: весь чёрный, прилипает, белая секция наезжает ---------- */
+  .us__hero {
+    position: sticky;
+    top: min(0px, 100svh - var(--hero-h, 100svh));
+    z-index: 0;
+    background: var(--black);
+    color: var(--white);
   }
 
-  /* ---------- Первый экран ---------- */
-  .us__hero {
+  .us__screen {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 48px;
-    min-height: calc(100svh - var(--inset) * 2 - var(--peek));
-    margin: 0 var(--inset);
-    padding: 0 var(--pad) clamp(24px, 3vw, 44px);
-    border-radius: var(--radius);
-    background: var(--ink);
-    color: var(--white);
+    min-height: 100svh;
+    /* снизу место под плеер и вкладку cookies */
+    padding: 0 calc(var(--inset) + var(--pad)) 104px;
+    transform-origin: 50% 0;
+  }
+
+  /* Как на главной: содержимое чуть уменьшается и гаснет. Ведёт браузер вместе с прокруткой */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .us__screen {
+        /* по отдельности: сборщик склеил бы короткую запись со шкалой, и браузер бы её отбросил */
+        animation-name: us-away;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: calc(var(--hero-h, 100svh) - 100svh) var(--hero-h, 100svh);
+      }
+    }
+  }
+
+  @keyframes us-away {
+    to {
+      opacity: 0.4;
+      transform: scale(0.92);
+    }
   }
 
   /* Сетка как на первом экране главной: подпись и заголовок слева, текст и кнопка справа,
@@ -242,40 +281,48 @@ const last = groups[groups.length - 1];
     }
   }
 
-  /* ---------- Низ карточки «Сайты» ---------- */
-  .us__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-  }
-
-  .us__proof {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    margin: 0;
-    font-size: var(--fs-body);
-    color: var(--grey-1);
-  }
-
-  .us__proof span {
-    font-size: clamp(36px, 3.6vw, 60px);
-    line-height: 1;
-    letter-spacing: -0.04em;
-    color: var(--white);
-  }
-
-  /* ---------- Конец: последняя категория и призыв ---------- */
-  .us__end {
+  /* ---------- Белая секция ---------- */
+  .us__body {
     position: sticky;
     top: calc(100svh - var(--end-h, 100svh));
     z-index: 1;
-    min-height: 100svh;
+    padding-top: var(--space-section);
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--paper);
+    color: var(--ink);
   }
 
+  .us__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--col-side);
+    align-items: start;
+    gap: var(--col-gap);
+    margin-bottom: var(--space-block);
+    padding: 0 calc(var(--inset) + var(--pad));
+  }
+
+  .us__head .h2 {
+    max-width: 11em;
+  }
+
+  .us__lead {
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Стопка карточек ---------- */
+  .us__stack {
+    --stick: clamp(16px, 4svh, 44px); /* где прилипает первая карточка */
+    --step: 12px; /* сколько видно от каждой накрытой */
+    --gap: clamp(20px, 2.4vw, 36px);
+    display: flow-root; /* запас под последней карточкой остаётся внутри стопки */
+    padding: 0 var(--inset);
+  }
+
+  /* ---------- Призыв ---------- */
   .us__final {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--col-side);
@@ -310,14 +357,9 @@ const last = groups[groups.length - 1];
   }
 
   @media (max-width: 899px) {
-    .us {
-      --pad-y: 40px;
-      --peek: 84px;
-    }
-
-    .us__hero {
+    .us__screen {
       gap: 32px;
-      padding-bottom: 24px;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
     }
 
     .us__top {
@@ -326,7 +368,7 @@ const last = groups[groups.length - 1];
         'kicker'
         'title'
         'side';
-      padding-top: calc(8px + 60px + 28px);
+      padding-top: calc(var(--inset) + 8px + 60px + 28px);
     }
 
     .us__title {
@@ -358,14 +400,24 @@ const last = groups[groups.length - 1];
       display: none;
     }
 
-    .us__foot {
-      flex-direction: column;
-      align-items: stretch;
+    .us__head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .us__stack {
+      --stick: 12px;
+      --step: 8px;
+      --gap: 16px;
     }
 
     .us__final {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
+    }
+
+    .us__final-side .pill {
+      min-width: 0;
     }
   }
 </style>

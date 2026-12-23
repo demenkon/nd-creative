@@ -20,7 +20,10 @@ import { groups } from '../data/services';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 // со страницы «Услуги» приходят с ?s=<услуга>: отмечаем её чип и пишем название в «Пара слов о задаче»
-const services = Object.fromEntries(groups.flatMap((g) => g.items.map((s) => [s.slug, [s.topic, s.title]])));
+const services = {
+  ...Object.fromEntries(groups.flatMap((g) => g.items.map((s) => [s.slug, [s.topic, s.title]]))),
+  pechat: ['Печать', 'Печать'],
+};
 const topics = ['Сайт', 'Магазин', 'Печать', 'Презентация', 'Логотип', 'Другое'];
 ---
 

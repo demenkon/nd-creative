@@ -5,10 +5,6 @@
  */
 import { CALC_URL, CONTACTS_URL } from './site';
 
-// Свои линейные знаки 48×48, линия 1.5 — как в карточках соцсетей
-const ico = (d: string) =>
-  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-
 export interface Service {
   slug: string;
   title: string;
@@ -23,8 +19,8 @@ export interface ServiceGroup {
   name: string;
   title: string;
   lead: string;
-  /** Контейнер на первом экране: короткое название, строка под ним и линейный знак */
-  tile: { name: string; text: string; icon: string };
+  /** Контейнер на первом экране: короткое название и строка под ним */
+  tile: { name: string; text: string };
   /** Единственная ссылка карточки */
   cta: { label: string; href: string };
   items: Service[];
@@ -36,8 +32,7 @@ export const groups: ServiceGroup[] = [
     name: 'Сайты',
     tile: {
       name: 'Сайты',
-      text: 'Приводят вам заявки',
-      icon: ico('<rect x="5" y="9" width="38" height="30" rx="3"/><path d="M5 17h38M10 13h.01M14 13h.01M18 13h.01M11 23h11M11 28h8"/><rect x="27" y="22" width="11" height="12" rx="1.5"/>'),
+      text: 'Посетитель оставляет заявку',
     },
     title: 'Сайт, который продаёт, пока вы заняты делом',
     lead: 'Вы платите за рекламу, человек открывает сайт и за пару секунд решает, остаться или уйти. Я строю страницу так, чтобы он сразу понял предложение, поверил вам и оставил заявку.',
@@ -69,7 +64,6 @@ export const groups: ServiceGroup[] = [
     tile: {
       name: 'Бренд и реклама',
       text: 'Вас узнают и выбирают',
-      icon: ico('<circle cx="18" cy="18" r="12"/><rect x="19" y="19" width="23" height="23" rx="3"/>'),
     },
     title: 'Выглядите как все? Вас сравнят по цене',
     lead: 'Сильный бренд узнают, ему доверяют, и за него готовы платить больше.',
@@ -101,7 +95,6 @@ export const groups: ServiceGroup[] = [
     tile: {
       name: 'Печать',
       text: 'От визитки до этикетки',
-      icon: ico('<rect x="4" y="16" width="32" height="21" rx="2.5"/><path d="M12 11h29a3 3 0 0 1 3 3v17M10 30h9M10 26h13"/><circle cx="29" cy="23" r="2.5"/>'),
     },
     title: 'Печать, которую жалко выбросить',
     lead: 'Скучную листовку выбрасывают через минуту. Я делаю вещи, которые рассматривают, оставляют себе и по которым вспоминают о вас. Макет сразу готов для типографии.',
@@ -145,7 +138,6 @@ export const groups: ServiceGroup[] = [
     tile: {
       name: 'Приложения',
       text: 'Автоматизация вместо рутины',
-      icon: ico('<rect x="4" y="18" width="12" height="12" rx="2.5"/><rect x="32" y="6" width="12" height="12" rx="2.5"/><rect x="32" y="30" width="12" height="12" rx="2.5"/><path d="M16 24h8M32 12h-5a3 3 0 0 0-3 3v18a3 3 0 0 0 3 3h5"/>'),
     },
     title: 'Отдайте рутину программе',
     lead: 'Заявки, таблицы, напоминания, отчёты: то, что вы каждый день делаете руками, может работать само. А вы занимаетесь клиентами.',

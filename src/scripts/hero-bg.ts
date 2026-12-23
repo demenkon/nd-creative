@@ -205,7 +205,8 @@ function createTrail(gl: WebGLRenderingContext, build: (f: string) => WebGLProgr
   };
 }
 
-export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement): boolean {
+/** cover — секция, которая наезжает на прилипший экран: когда она закрыла его целиком, не рисуем */
+export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement, cover?: HTMLElement | null): boolean {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) return false;
 
@@ -324,6 +325,7 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
   let raf = 0;
   let last = 0;
   let onScreen = true;
+  let covered = false;
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     if (FRAME_MS && now - last < FRAME_MS) return;
@@ -331,7 +333,7 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
     draw(now);
   };
   const update = () => {
-    const run = onScreen && !document.hidden;
+    const run = onScreen && !covered && !document.hidden;
     if (run && !raf) raf = requestAnimationFrame(loop);
     if (!run && raf) {
       cancelAnimationFrame(raf);
@@ -342,6 +344,16 @@ export function startHeroBackground(canvas: HTMLCanvasElement, area: HTMLElement
     onScreen = entry.isIntersecting;
     update();
   }).observe(area);
+  if (cover) {
+    // зона — всё выше верхнего края окна: секция в ней, когда её верх дошёл до верха окна
+    new IntersectionObserver(
+      ([entry]) => {
+        covered = entry.isIntersecting;
+        update();
+      },
+      { rootMargin: '100000px 0px -100% 0px' },
+    ).observe(cover);
+  }
   document.addEventListener('visibilitychange', update);
   update();
   return true;

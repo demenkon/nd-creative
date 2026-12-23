@@ -1,9 +1,10 @@
 ---
 /**
  * Страница «Услуги» (тексты: src/data/services.ts).
- * Первый экран — весь чёрный, во всю ширину и высоту, без анимированного фона (как «Контакты»).
+ * Первый экран — весь чёрный, во всю ширину и высоту; живой фон с главной только внутри контейнеров.
  * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
- * Низ первого экрана занимают четыре высоких контейнера категорий: нажатие ведёт к карточке.
+ * Низ первого экрана занимают четыре высоких контейнера категорий: нажатие ведёт к карточке. Жидкий металл
+ * в них — один холст на все четыре (как на главной по нагрузке), вырезанный по форме контейнеров.
  * На белом: заголовок секции, затем четыре чёрные карточки категорий, которые при прокрутке
  * складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
  * секция прилипает низом к окну, чёрный футер наезжает на неё.
@@ -38,10 +39,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     <section class="us__hero" id="top" aria-labelledby="us-title" data-us-hero>
       <div class="us__screen">
         <div class="us__top">
-          <p class="us__kicker kicker">Услуги</p>
+          <p class="us__kicker kicker">Чем помогу вашему бизнесу</p>
           <h1 class="us__title" id="us-title">
-            <span>Сделаю так, чтобы</span>
-            <span>покупали у вас</span>
+            <span>Услуги, которые</span>
+            <span>приводят клиентов</span>
           </h1>
 
           <div class="us__side">
@@ -56,13 +57,13 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
           </div>
         </div>
 
-        <nav class="us__index" aria-label="Категории услуг">
+        <nav class="us__index" aria-label="Категории услуг" data-us-index>
+          <canvas class="us__canvas" aria-hidden="true" data-us-canvas></canvas>
           {
             groups.map(({ id, tile }) => (
               <a href={`#${id}`}>
                 <span class="us__tile-name">{tile.name}</span>
                 <span class="us__tile-text">{tile.text}</span>
-                <span class="us__tile-icon" set:html={tile.icon} />
               </a>
             ))
           }
@@ -73,10 +74,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     <!-- белая секция; прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
     <div class="us__body" id="uslugi" data-end>
       <div class="us__head">
-        <div>
-          <p class="kicker">Что я делаю</p>
-          <h2 class="h2">Всё для продаж в одних руках</h2>
-        </div>
+        <h2 class="h2">Всё для продаж в одних руках</h2>
         <p class="us__lead">
           Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать. Всё делаю сам,
           в одном стиле и до готового результата.
@@ -101,6 +99,26 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
 <script>
   import '../scripts/smooth-anchors';
+  import { startHeroBackground } from '../scripts/hero-bg';
+
+  /* ---------- Живой фон в контейнерах: один холст, вырезанный по их форме ---------- */
+  const index = document.querySelector<HTMLElement>('[data-us-index]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-us-canvas]');
+  if (index && canvas) {
+    const tiles = [...index.querySelectorAll<HTMLElement>('a')];
+    const cut = () => {
+      const d = tiles.map((t) => {
+        const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = t;
+        const r = parseFloat(getComputedStyle(t).borderTopLeftRadius) || 0;
+        const arc = (dx: number, dy: number) => `a${r} ${r} 0 0 1 ${dx} ${dy}`;
+        return `M${x + r} ${y}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${2 * r - w}${arc(-r, -r)}v${2 * r - h}${arc(r, -r)}z`;
+      });
+      canvas.style.clipPath = `path('${d.join('')}')`;
+    };
+    cut();
+    new ResizeObserver(cut).observe(index);
+    if (startHeroBackground(canvas, index, document.getElementById('uslugi'))) index.setAttribute('data-gl', '');
+  }
 
   const hero = document.querySelector<HTMLElement>('[data-us-hero]');
   const stack = document.querySelector<HTMLElement>('[data-us-stack]');
@@ -245,9 +263,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     width: 100%;
   }
 
-  /* Четыре контейнера категорий занимают весь низ экрана. Наведение — как у карточек соцсетей и пунктов
-     шапки: остальные гаснут, у наведённого фон светлее и знак приподнимается */
+  /* Четыре контейнера категорий занимают весь низ экрана. Наведение — как у пунктов шапки:
+     остальные гаснут, а мышь режет металл, как на главной */
   .us__index {
+    position: relative;
     flex: 1;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -255,15 +274,44 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     min-height: 236px;
   }
 
+  .us__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    pointer-events: none;
+  }
+
+  .us__index[data-gl] .us__canvas {
+    opacity: 1;
+  }
+
   .us__index a {
+    position: relative;
     display: flex;
     flex-direction: column;
     padding: clamp(20px, 2vw, 32px);
     border-radius: var(--radius);
+    overflow: hidden;
+    /* без WebGL — спокойный серый */
     background: rgb(255 255 255 / 0.07);
-    transition:
-      opacity 250ms ease,
-      background-color 350ms ease;
+  }
+
+  /* под текстом чуть темнее, чтобы блики не мешали читать */
+  .us__index[data-gl] a {
+    background: linear-gradient(rgb(5 6 6 / 0.82), rgb(5 6 6 / 0.7) 30%, rgb(5 6 6 / 0) 68%);
+  }
+
+  .us__index a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--black);
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
   }
 
   .us__tile-name {
@@ -277,25 +325,9 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     margin-top: 10px;
     font-size: var(--fs-body);
     line-height: 1.4;
-    color: var(--grey-1);
+    /* светлее обычного серого: под текстом проходят блики */
+    color: rgb(255 255 255 / 0.76);
     text-wrap: balance;
-  }
-
-  .us__tile-icon {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    min-height: 0;
-    color: var(--grey-1);
-    transition:
-      color 350ms ease,
-      transform 600ms var(--ease-out);
-  }
-
-  .us__tile-icon :global(svg) {
-    width: clamp(72px, 7.5vw, 128px);
-    height: auto;
-    stroke-width: 1;
   }
 
   .us__index a:focus-visible {
@@ -304,18 +336,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .us__index:hover a {
-      opacity: 0.45;
-    }
-
-    .us__index a:hover {
-      opacity: 1;
-      background: rgb(255 255 255 / 0.12);
-    }
-
-    .us__index a:hover .us__tile-icon {
-      color: var(--white);
-      transform: translateY(-8px);
+    .us__index:has(a:hover) a:not(:hover)::after {
+      opacity: 0.6;
     }
   }
 
@@ -406,6 +428,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       padding: 14px;
     }
 
+    /* контейнер низкий, текст занимает почти весь: затемняем слабее, чтобы металл был виден */
+    .us__index[data-gl] a {
+      background: linear-gradient(rgb(5 6 6 / 0.56), rgb(5 6 6 / 0.46) 60%, rgb(5 6 6 / 0));
+    }
+
     .us__tile-name {
       font-size: clamp(15px, 4vw, 26px);
       letter-spacing: -0.02em;
@@ -417,11 +444,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       line-height: 1.3;
     }
 
-    /* на телефоне места под знак нет, на планшете есть */
-    .us__tile-icon {
-      display: none;
-    }
-
     .us__head {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
@@ -431,12 +453,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       --stick: 12px;
       --step: 8px;
       --gap: 16px;
-    }
-  }
-
-  @media (min-width: 600px) and (max-width: 899px) {
-    .us__tile-icon {
-      display: grid;
     }
   }
 </style>

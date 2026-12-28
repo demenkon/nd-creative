@@ -1,17 +1,12 @@
 ---
 /**
  * Страница «Услуги» (тексты: src/data/services.ts).
- * Первый экран — весь чёрный, во всю ширину и высоту; живой фон с главной только внутри контейнеров.
- * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
- * У нижнего края — четыре невысоких контейнера категорий: нажатие ведёт к карточке. Жидкий металл
- * в них — один холст на все четыре (как на главной по нагрузке), вырезанный по форме контейнеров.
- * На белом: слева два счётчика и сразу под ними заголовок секции; справа текст и серые плашки
- * со всем, что я делаю (нажатие ведёт к карточке категории), затем четыре чёрные карточки категорий,
- * которые при прокрутке складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
- * секция прилипает низом к окну, чёрный футер наезжает на неё.
- *
- * Скрипт меряет высоты (при загрузке и смене ширины) и отмечает накрытые карточки
- * (IntersectionObserver), на прокрутку не подписан.
+ * Первый экран — весь чёрный; живой фон с главной только внутри четырёх контейнеров категорий у нижнего
+ * края: один холст на все четыре (как на главной по нагрузке), вырезанный по их форме. Нажатие на
+ * контейнер открывает свою категорию в списке ниже.
+ * Дальше линия и тот же чёрный фон: крупный текст, который заполняется белым при прокрутке (как «Обо мне»),
+ * и список услуг — аккордеон (ServiceList). В конце белая секция «Контакты» с главной со своим текстом.
+ * Чёрное и белое вместе прилипают низом к окну, футер наезжает сверху.
  */
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
@@ -19,18 +14,14 @@ import MegaMenu from '../components/MegaMenu.astro';
 import Cursor from '../components/Cursor.astro';
 import Player from '../components/Player.astro';
 import Footer from '../components/Footer.astro';
-import ServiceCard from '../components/ServiceCard.astro';
+import ServiceList from '../components/ServiceList.astro';
 import Contact from '../components/Contact.astro';
 import { groups } from '../data/services';
 import { CONTACTS_URL } from '../data/site';
 
-// Цифры те же, что на главной
-const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
-const facts = [
-  { value: 5, suffix: '+', label: 'лет в дизайне' },
-  { value: 100, suffix: '+', label: 'проектов' },
-];
-const tags = groups.flatMap((g) => g.tags.map((tag) => ({ tag, id: g.id })));
+const text =
+  'Всё для продаж в одних руках. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один бренд. Вы один раз объясняете задачу, говорите с одним человеком и получаете готовый результат.';
+const words = text.split(' ');
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
@@ -45,7 +36,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   <Player />
 
   <main class="us">
-    <section class="us__hero" id="top" aria-labelledby="us-title" data-us-hero>
+    <section class="us__hero" id="top" aria-labelledby="us-title">
       <div class="us__screen">
         <div class="us__top">
           <h1 class="us__title" id="us-title">
@@ -80,51 +71,29 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       </div>
     </section>
 
-    <!-- белая секция; прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
-    <div class="us__body" id="uslugi" data-end>
-      <div class="us__intro">
-        <div class="us__left">
-          <ul class="us__facts" role="list" data-us-facts>
-            {
-              facts.map((f) => (
-                <li>
-                  <span class:list={['us__num', { 'us__num--1': String(f.value).startsWith('1') }]}>
-                    <span data-count={f.value}>{fmt(f.value)}</span>
-                    {f.suffix}
-                  </span>
-                  <span class="us__label">{f.label}</span>
-                </li>
-              ))
-            }
-          </ul>
+    <!-- прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
+    <div class="us__body" data-end>
+      <section class="us__services" id="uslugi" aria-labelledby="us-list" data-us-services>
+        <h2 class="sr-only" id="us-list">Что я делаю</h2>
+        <p class="us__big" data-us-big>
+          {words.map((w, i) => (
+            <Fragment>
+              <span class="us__w">{w}</span>
+              {i < words.length - 1 ? ' ' : ''}
+            </Fragment>
+          ))}
+        </p>
+        <ServiceList />
+      </section>
 
-          <h2 class="us__h2 h2">Всё для продаж в одних руках</h2>
-        </div>
-
-        <div class="us__right">
-          <p class="us__lead">
-            Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать, а потом следить,
-            чтобы они поняли друг друга. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один
-            бренд. Вы один раз объясняете задачу, говорите с одним человеком и получаете готовый результат: сайт открыт,
-            баннеры запущены, макеты уходят в типографию.
-          </p>
-
-          <ul class="us__tags" role="list" aria-label="Что я делаю">
-            {tags.map(({ tag, id }) => <li><a href={`#${id}`}>{tag}</a></li>)}
-          </ul>
-        </div>
+      <div class="us__end">
+        <Contact
+          last
+          kicker="Не знаете, с чего начать?"
+          title="Расскажите задачу. Остальное на мне"
+          lead="Опишите своими словами, без технического задания. Скажу, что вам нужно сейчас, а на что тратить деньги рано."
+        />
       </div>
-
-      <div class="us__stack" data-us-stack>
-        {groups.map((g, i) => <ServiceCard group={g} i={i} total={groups.length} />)}
-      </div>
-
-      <Contact
-        last
-        kicker="Не знаете, с чего начать?"
-        title="Расскажите задачу. Остальное на мне"
-        lead="Опишите своими словами, без технического задания. Скажу, что вам нужно сейчас, а на что тратить деньги рано."
-      />
     </div>
 
     <Footer />
@@ -134,11 +103,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 <script>
   import '../scripts/smooth-anchors';
   import { startHeroBackground } from '../scripts/hero-bg';
-  import { startCountUp } from '../scripts/count-up';
+  import { startWordFill } from '../scripts/word-fill';
 
-  /* ---------- Цифры: счётчики ---------- */
-  const facts = document.querySelector<HTMLElement>('[data-us-facts]');
-  if (facts) startCountUp(facts);
+  const services = document.querySelector<HTMLElement>('[data-us-services]');
+  const big = document.querySelector<HTMLElement>('[data-us-big]');
+  if (services && big) startWordFill(services, big, '.us__w');
 
   /* ---------- Живой фон в контейнерах: один холст, вырезанный по их форме ---------- */
   const index = document.querySelector<HTMLElement>('[data-us-index]');
@@ -156,64 +125,12 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     };
     cut();
     new ResizeObserver(cut).observe(index);
-    if (startHeroBackground(canvas, index, document.getElementById('uslugi'))) index.setAttribute('data-gl', '');
+    if (startHeroBackground(canvas, index)) index.setAttribute('data-gl', '');
   }
-
-  const hero = document.querySelector<HTMLElement>('[data-us-hero]');
-  const stack = document.querySelector<HTMLElement>('[data-us-stack]');
-  const wraps = [...document.querySelectorAll<HTMLElement>('[data-sv]')];
-  const marks = [...document.querySelectorAll<HTMLElement>('[data-sv-mark]')];
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-sv] > *')];
-
-  // Высота первого экрана (на маленьком телефоне он выше окна и прилипает, когда долистали до низа)
-  // и высоты карточек стопки: самая большая (--card-h) и своя у каждой (--h)
-  const measure = () => {
-    hero?.style.setProperty('--hero-h', `${hero.offsetHeight}px`);
-    if (!stack) return;
-    stack.style.removeProperty('--card-h');
-    stack.style.setProperty('--card-h', `${Math.max(...cards.map((c) => c.offsetHeight))}px`);
-    cards.forEach((c) => c.parentElement!.style.setProperty('--h', `${c.offsetHeight}px`));
-    watch();
-  };
-
-  // Карточка накрыта, когда следующая почти легла на неё (осталось 12% её высоты).
-  // --depth — сколько карточек лежит сверху: для браузеров без анимации от прокрутки
-  let watchers: IntersectionObserver[] = [];
-  const watch = () => {
-    watchers.forEach((w) => w.disconnect());
-    const over = wraps.map(() => false);
-    watchers = wraps.slice(0, -1).map((wrap, i) => {
-      const line = parseFloat(getComputedStyle(wraps[i + 1]).top) + wrap.offsetHeight * 0.12;
-      const io = new IntersectionObserver(
-        ([e]) => {
-          over[i] = e.isIntersecting;
-          wrap.toggleAttribute('data-covered', over[i]);
-          wraps.forEach((w, k) => w.style.setProperty('--depth', String(over.slice(k).filter(Boolean).length)));
-        },
-        // зона — всё, что выше этой линии, и до бесконечности вверх
-        { rootMargin: `100000px 0px ${Math.round(line - innerHeight)}px 0px` },
-      );
-      io.observe(marks[i + 1]);
-      return io;
-    });
-  };
-  measure();
-  document.fonts?.ready.then(measure);
-  // только смена ширины: на телефоне при прокрутке меняется высота окна, её пропускаем
-  let lastW = innerWidth;
-  addEventListener('resize', () => {
-    if (innerWidth === lastW && matchMedia('(pointer: coarse)').matches) return;
-    lastW = innerWidth;
-    measure();
-  });
 </script>
 
 <style>
-  /* ---------- Первый экран: весь чёрный, прилипает, белая секция наезжает ---------- */
   .us__hero {
-    position: sticky;
-    top: min(0px, 100svh - var(--hero-h, 100svh));
-    z-index: 0;
     background: var(--black);
     color: var(--white);
   }
@@ -225,29 +142,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     gap: 48px;
     min-height: 100svh;
     padding: 0 calc(var(--inset) + var(--pad)) calc(var(--inset) + var(--pad));
-    transform-origin: 50% 0;
-  }
-
-  /* Как на главной: содержимое чуть уменьшается и гаснет. Ведёт браузер вместе с прокруткой */
-  @supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .us__screen {
-        /* по отдельности: сборщик склеил бы короткую запись со шкалой, и браузер бы её отбросил */
-        animation-name: us-away;
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: scroll(root);
-        animation-range: calc(var(--hero-h, 100svh) - 100svh) var(--hero-h, 100svh);
-      }
-    }
-  }
-
-  @keyframes us-away {
-    to {
-      opacity: 0.4;
-      transform: scale(0.92);
-    }
   }
 
   /* Сетка как на первом экране главной: заголовок слева, текст и кнопка справа,
@@ -383,13 +277,24 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     right: clamp(20px, 2vw, 32px);
     /* на 14px выше плеера: он стоит в этом же углу и не должен закрывать последнюю цифру */
     bottom: calc(clamp(12px, 1.4vw, 20px) + 48px + 14px - var(--pad));
-    /* тихая пометка, а не второй заголовок: мелко и серым, при наведении белеет */
-    font-size: var(--fs-body);
+    /* тихая пометка: мелко и серым; при наведении плавно вырастает и белеет.
+       Крупный кегль сжат transform-ом: растёт без перерасчёта страницы и остаётся чётким */
+    font-size: clamp(40px, 4.2vw, 80px);
     font-weight: 500;
-    line-height: 1;
+    line-height: 0.76;
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     color: rgb(255 255 255 / 0.5);
-    transition: color 300ms ease;
+    transform: scale(0.27);
+    transform-origin: 100% 100%;
+    transition:
+      transform 600ms var(--ease-out),
+      color 400ms ease;
+  }
+
+  .us__index a:focus-visible .us__tile-num {
+    color: var(--white);
+    transform: none;
   }
 
   .us__index a:focus-visible {
@@ -404,142 +309,59 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     .us__index a:hover .us__tile-num {
       color: var(--white);
+      transform: none;
     }
   }
 
-  /* ---------- Белая секция ---------- */
+  /* ---------- Вторая секция: тот же чёрный, начинается линией ---------- */
   .us__body {
     position: sticky;
     top: calc(100svh - var(--end-h, 100svh));
     z-index: 1;
-    padding-top: var(--space-section);
-    border-radius: var(--radius) var(--radius) 0 0;
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--black);
+    color: var(--white);
   }
 
-  /* Слева счётчики и под ними заголовок, справа текст и плашки */
-  .us__intro {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--col-gap);
+  .us__services {
+    padding: 0 calc(var(--inset) + var(--pad)) var(--space-section);
+  }
+
+  .us__services::before {
+    content: '';
+    display: block;
+    height: 1px;
     margin-bottom: var(--space-section);
-    padding: 0 calc(var(--inset) + var(--pad));
+    background: var(--line);
   }
 
-  .us__h2 {
-    margin-top: clamp(36px, 3.4vw, 64px);
-    max-width: 9em;
-  }
-
-  .us__lead {
-    margin: 0;
-    font-size: clamp(20px, 1.75vw, 32px);
-    font-weight: 500;
-    line-height: 1.32;
-    letter-spacing: -0.025em;
+  /* Крупный текст во всю ширину; первая строка начинается на линии правой колонки списка */
+  .us__big {
+    margin: 0 0 var(--space-section);
+    font-size: clamp(30px, 3.75vw, 72px);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+    text-indent: calc((100% - var(--col-gap)) / 2.55 + var(--col-gap));
     text-wrap: pretty;
   }
 
-  /* ---------- Счётчики ---------- */
-  .us__facts {
-    display: flex;
-    gap: clamp(32px, 3.4vw, 64px);
-    margin: 0;
-    padding: 0.35em 0 0;
-    list-style: none;
+  /* бледный до прокрутки — только когда скрипт готов вести проявление */
+  .us__services[data-ready] .us__w {
+    opacity: 0.28;
   }
 
-  .us__facts li {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(12px, 1.1vw, 20px);
+  .us__end {
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--paper);
+    overflow: hidden;
   }
 
-  .us__num {
-    width: max-content;
-    /* у крупной цифры свой отступ слева: сдвигаем, чтобы край стоял на линии текста */
-    margin-left: -0.032em;
-    font-size: clamp(56px, 5.6vw, 104px);
-    font-weight: 500;
-    line-height: 0.78;
-    letter-spacing: -0.06em;
-    white-space: nowrap;
-  }
-
-  /* у единицы свой отступ меньше */
-  .us__num--1 {
-    margin-left: -0.018em;
-  }
-
-  .us__label {
-    font-size: var(--fs-lead);
-    line-height: 1.3;
-    letter-spacing: -0.015em;
-    color: var(--ink-muted);
-  }
-
-  /* ---------- Плашки: всё, что я делаю ---------- */
-  .us__tags {
-    /* плашки идут как слова в строке: balance делает ряды близкими по длине, одна в ряду не остаётся */
-    margin: clamp(32px, 3.2vw, 60px) 0 0;
-    padding: 0;
-    font-size: 0;
-    text-align: right;
-    text-wrap: balance;
-    list-style: none;
-  }
-
-  .us__tags li {
-    display: inline-block;
-    margin: 0 0 5px 5px;
-  }
-
-  .us__tags a {
-    display: flex;
-    align-items: center;
-    height: clamp(34px, 2.4vw, 44px);
-    padding: 0 clamp(14px, 1vw, 18px);
-    border-radius: 999px;
-    background: rgb(14 16 17 / 0.07);
-    font-size: clamp(14px, 0.97vw, 17px);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    transition:
-      background-color 200ms ease,
-      color 200ms ease,
-      transform 400ms var(--ease-out);
-  }
-
-  .us__tags a:active {
-    transform: scale(0.95);
-    transition-duration: 160ms;
-  }
-
-  .us__tags a:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .us__tags a:hover {
-      background: var(--ink);
-      color: var(--white);
+  @media (min-width: 900px) and (max-width: 1279px) {
+    .us__tile-num {
+      transform: scale(0.34);
     }
   }
 
-  /* ---------- Стопка карточек ---------- */
-  .us__stack {
-    --stick: clamp(16px, 4svh, 44px); /* где прилипает первая карточка */
-    --step: clamp(12px, 2svh, 20px); /* сколько видно от каждой накрытой */
-    --gap: clamp(20px, 2.4vw, 36px);
-    display: flow-root; /* запас под последней карточкой остаётся внутри стопки */
-    timeline-scope: --sv-1, --sv-2, --sv-3;
-    padding: 0 var(--inset);
-  }
-
-  /* узкое окно с двумя колонками: заголовок не подходит вплотную к тексту справа */
   @media (min-width: 900px) and (max-width: 1100px) {
     .us__title {
       font-size: 5vw;
@@ -608,46 +430,14 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       right: 14px;
       bottom: 14px;
       font-size: 14px;
+      letter-spacing: 0;
+      transform: none;
     }
 
-    .us__intro {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .us__facts {
-      gap: 32px;
-      padding-top: 0;
-    }
-
-    .us__h2 {
-      margin-top: 36px;
-    }
-
-    .us__lead {
-      margin-top: 20px;
-      font-size: 18px;
-      line-height: 1.4;
-    }
-
-    .us__tags {
-      margin-top: 28px;
-      text-align: left;
-    }
-
-    .us__tags li {
-      margin: 0 5px 5px 0;
-    }
-
-    .us__tags a {
-      height: 36px;
-      padding: 0 14px;
-      font-size: 14px;
-    }
-
-    .us__stack {
-      --stick: 12px;
-      --step: 12px;
-      --gap: 16px;
+    .us__big {
+      font-size: clamp(26px, 7vw, 44px);
+      line-height: 1.16;
+      text-indent: 2.6em;
     }
   }
 </style>

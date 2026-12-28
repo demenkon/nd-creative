@@ -5,9 +5,9 @@
  * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
  * У нижнего края — четыре невысоких контейнера категорий: нажатие ведёт к карточке. Жидкий металл
  * в них — один холст на все четыре (как на главной по нагрузке), вырезанный по форме контейнеров.
- * На белом: слева два счётчика, в цифрах течёт тот же живой металл (курсор режет его), и под ними заголовок
- * секции; справа текст и серые плашки со всем, что я делаю (нажатие ведёт к карточке категории), затем четыре чёрные карточки категорий, которые при прокрутке
- * складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
+ * На белом: слева два счётчика и сразу под ними заголовок секции; справа текст и серые плашки
+ * со всем, что я делаю (нажатие ведёт к карточке категории), затем четыре чёрные карточки категорий,
+ * которые при прокрутке складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
  * секция прилипает низом к окну, чёрный футер наезжает на неё.
  *
  * Скрипт меряет высоты (при загрузке и смене ширины) и отмечает накрытые карточки
@@ -83,8 +83,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     <!-- белая секция; прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
     <div class="us__body" id="uslugi" data-end>
       <div class="us__intro">
-        <div class="us__facts" data-us-facts>
-          <ul role="list">
+        <div class="us__left">
+          <ul class="us__facts" role="list" data-us-facts>
             {
               facts.map((f) => (
                 <li>
@@ -97,21 +97,22 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
               ))
             }
           </ul>
-          <canvas class="us__liquid" aria-hidden="true" data-us-liquid></canvas>
+
+          <h2 class="us__h2 h2">Всё для продаж в одних руках</h2>
         </div>
 
-        <h2 class="us__h2 h2">Всё для продаж в одних руках</h2>
+        <div class="us__right">
+          <p class="us__lead">
+            Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать, а потом следить,
+            чтобы они поняли друг друга. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один
+            бренд. Вы один раз объясняете задачу, говорите с одним человеком и получаете готовый результат: сайт открыт,
+            баннеры запущены, макеты уходят в типографию.
+          </p>
 
-        <p class="us__lead">
-          Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать, а потом следить,
-          чтобы они поняли друг друга. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один
-          бренд. Вы один раз объясняете задачу, говорите с одним человеком и получаете готовый результат: сайт открыт,
-          баннеры запущены, макеты уходят в типографию.
-        </p>
-
-        <ul class="us__tags" role="list" aria-label="Что я делаю">
-          {tags.map(({ tag, id }) => <li><a href={`#${id}`}>{tag}</a></li>)}
-        </ul>
+          <ul class="us__tags" role="list" aria-label="Что я делаю">
+            {tags.map(({ tag, id }) => <li><a href={`#${id}`}>{tag}</a></li>)}
+          </ul>
+        </div>
       </div>
 
       <div class="us__stack" data-us-stack>
@@ -135,11 +136,9 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   import { startHeroBackground } from '../scripts/hero-bg';
   import { startCountUp } from '../scripts/count-up';
 
-  /* ---------- Цифры: счётчики и живой металл внутри них ---------- */
+  /* ---------- Цифры: счётчики ---------- */
   const facts = document.querySelector<HTMLElement>('[data-us-facts]');
-  const liquid = document.querySelector<HTMLCanvasElement>('[data-us-liquid]');
   if (facts) startCountUp(facts);
-  if (facts && liquid && startHeroBackground(liquid, facts, null, { zoom: 1.1, gain: 2.8 })) facts.setAttribute('data-gl', '');
 
   /* ---------- Живой фон в контейнерах: один холст, вырезанный по их форме ---------- */
   const index = document.querySelector<HTMLElement>('[data-us-index]');
@@ -384,10 +383,13 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     right: clamp(20px, 2vw, 32px);
     /* на 14px выше плеера: он стоит в этом же углу и не должен закрывать последнюю цифру */
     bottom: calc(clamp(12px, 1.4vw, 20px) + 48px + 14px - var(--pad));
-    font-size: clamp(36px, 4.2vw, 80px);
+    /* тихая пометка, а не второй заголовок: мелко и серым, при наведении белеет */
+    font-size: var(--fs-body);
     font-weight: 500;
-    line-height: 0.76;
-    letter-spacing: -0.05em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 0.5);
+    transition: color 300ms ease;
   }
 
   .us__index a:focus-visible {
@@ -398,6 +400,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   @media (hover: hover) and (pointer: fine) {
     .us__index:has(a:hover) a:not(:hover)::after {
       opacity: 0.6;
+    }
+
+    .us__index a:hover .us__tile-num {
+      color: var(--white);
     }
   }
 
@@ -412,28 +418,21 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     color: var(--ink);
   }
 
-  /* Слева счётчики и под ними заголовок, справа текст и плашки; низ плашек — на линии низа заголовка */
+  /* Слева счётчики и под ними заголовок, справа текст и плашки */
   .us__intro {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'facts lead'
-      'title tags';
     column-gap: var(--col-gap);
-    row-gap: clamp(40px, 5vw, 96px);
     margin-bottom: var(--space-section);
     padding: 0 calc(var(--inset) + var(--pad));
   }
 
   .us__h2 {
-    grid-area: title;
-    align-self: end;
+    margin-top: clamp(36px, 3.4vw, 64px);
     max-width: 9em;
   }
 
   .us__lead {
-    grid-area: lead;
     margin: 0;
     font-size: clamp(20px, 1.75vw, 32px);
     font-weight: 500;
@@ -442,36 +441,10 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     text-wrap: pretty;
   }
 
-  /* ---------- Счётчики: внутри цифр течёт металл ----------
-     Холст лежит поверх в режиме lighten: на светлой бумаге его не видно, а в чёрных цифрах видны блики.
-     Подписи выше холста. Цифры остаются обычным текстом: без WebGL они просто чёрные. */
+  /* ---------- Счётчики ---------- */
   .us__facts {
-    grid-area: facts;
-    align-self: start;
-    position: relative;
-    isolation: isolate;
-    background: var(--paper);
-  }
-
-  .us__liquid {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    mix-blend-mode: lighten;
-    transition: opacity 1.2s ease;
-    pointer-events: none;
-  }
-
-  .us__facts[data-gl] .us__liquid {
-    opacity: 1;
-  }
-
-  .us__facts ul {
     display: flex;
-    gap: clamp(32px, 4.4vw, 88px);
+    gap: clamp(32px, 3.4vw, 64px);
     margin: 0;
     padding: 0.35em 0 0;
     list-style: none;
@@ -480,19 +453,18 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   .us__facts li {
     display: flex;
     flex-direction: column;
-    gap: clamp(14px, 1.5vw, 28px);
+    gap: clamp(12px, 1.1vw, 20px);
   }
 
   .us__num {
     width: max-content;
     /* у крупной цифры свой отступ слева: сдвигаем, чтобы край стоял на линии текста */
     margin-left: -0.032em;
-    font-size: 10.4vw;
+    font-size: clamp(56px, 5.6vw, 104px);
     font-weight: 500;
     line-height: 0.78;
     letter-spacing: -0.06em;
     white-space: nowrap;
-    transition: opacity 350ms ease;
   }
 
   /* у единицы свой отступ меньше */
@@ -501,45 +473,38 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   .us__label {
-    position: relative;
-    z-index: 2;
-    font-size: clamp(18px, 1.75vw, 32px);
-    font-weight: 500;
-    line-height: 1.2;
-    letter-spacing: -0.025em;
+    font-size: var(--fs-lead);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
     color: var(--ink-muted);
-    transition: opacity 350ms ease;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .us__facts ul:has(.us__num:hover) li:not(:has(.us__num:hover)) > * {
-      opacity: 0.16;
-    }
   }
 
   /* ---------- Плашки: всё, что я делаю ---------- */
   .us__tags {
-    grid-area: tags;
-    align-self: end;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-    margin: 0;
+    /* плашки идут как слова в строке: balance делает ряды близкими по длине, одна в ряду не остаётся */
+    margin: clamp(32px, 3.2vw, 60px) 0 0;
     padding: 0;
+    font-size: 0;
+    text-align: right;
+    text-wrap: balance;
     list-style: none;
+  }
+
+  .us__tags li {
+    display: inline-block;
+    margin: 0 0 5px 5px;
   }
 
   .us__tags a {
     display: flex;
     align-items: center;
-    height: clamp(44px, 3.5vw, 60px);
-    padding: 0 clamp(18px, 1.5vw, 26px);
+    height: clamp(34px, 2.4vw, 44px);
+    padding: 0 clamp(14px, 1vw, 18px);
     border-radius: 999px;
     background: rgb(14 16 17 / 0.07);
-    font-size: clamp(16px, 1.25vw, 22px);
+    font-size: clamp(14px, 0.97vw, 17px);
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     white-space: nowrap;
     transition:
       background-color 200ms ease,
@@ -620,7 +585,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     /* снизу место под цифру: подпись в две строки на неё не ложится */
     .us__index a {
-      padding: 14px 14px 42px;
+      padding: 14px 14px 36px;
     }
 
     /* контейнер низкий, текст занимает почти весь: затемняем слабее, чтобы металл был виден */
@@ -642,35 +607,20 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     .us__tile-num {
       right: 14px;
       bottom: 14px;
-      font-size: 28px;
+      font-size: 14px;
     }
 
     .us__intro {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-      grid-template-areas:
-        'facts'
-        'title'
-        'lead'
-        'tags';
-      row-gap: 0;
     }
 
-    .us__facts ul {
+    .us__facts {
       gap: 32px;
       padding-top: 0;
     }
 
-    .us__num {
-      font-size: 24vw;
-    }
-
-    .us__label {
-      font-size: 17px;
-    }
-
     .us__h2 {
-      margin-top: 44px;
+      margin-top: 36px;
     }
 
     .us__lead {
@@ -680,14 +630,18 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     }
 
     .us__tags {
-      justify-content: flex-start;
       margin-top: 28px;
+      text-align: left;
+    }
+
+    .us__tags li {
+      margin: 0 5px 5px 0;
     }
 
     .us__tags a {
-      height: 40px;
-      padding: 0 16px;
-      font-size: 15px;
+      height: 36px;
+      padding: 0 14px;
+      font-size: 14px;
     }
 
     .us__stack {

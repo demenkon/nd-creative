@@ -212,7 +212,7 @@ function createTrail(gl: WebGLRenderingContext, build: (f: string) => WebGLProgr
 
 /**
  * cover — секция, которая наезжает на прилипший экран: когда она закрыла его целиком, не рисуем.
- * look — zoom: во сколько раз складки мельче, gain: во сколько раз блики ярче (для цифр на «Услугах»).
+ * look — zoom: во сколько раз складки мельче, gain: во сколько раз блики ярче.
  */
 export function startHeroBackground(
   canvas: HTMLCanvasElement,

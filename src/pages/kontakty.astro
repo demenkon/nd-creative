@@ -19,12 +19,13 @@ import paths from '../assets/brand/logo-paths.json';
 import { groups } from '../data/services';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
-// со страницы «Услуги» приходят с ?s=<услуга>: отмечаем её чип и пишем название в «Пара слов о задаче»
+// Чипы «Что нужно» — направления со страницы «Услуги» (те же названия, что на её контейнерах) и «Другое»
+const topics = [...groups.map((g) => g.tile.name), 'Другое'];
+// со страницы «Услуги» приходят с ?s=<услуга>: отмечаем чип её направления и пишем название в «Пара слов о задаче»
 const services = {
-  ...Object.fromEntries(groups.flatMap((g) => g.items.map((s) => [s.slug, [s.topic, s.title]]))),
+  ...Object.fromEntries(groups.flatMap((g) => g.items.map((s) => [s.slug, [g.tile.name, s.title]]))),
   pechat: ['Печать', 'Печать'],
 };
-const topics = ['Сайт', 'Магазин', 'Печать', 'Презентация', 'Логотип', 'Другое'];
 ---
 
 <Base

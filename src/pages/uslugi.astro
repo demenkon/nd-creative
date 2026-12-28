@@ -5,8 +5,8 @@
  * края: один холст на все четыре (как на главной по нагрузке), вырезанный по их форме. Нажатие на
  * контейнер открывает свою категорию в списке ниже.
  * Дальше линия и тот же чёрный фон: крупный текст, который заполняется белым при прокрутке (как «Обо мне»),
- * и список услуг — аккордеон (ServiceList). В конце белая секция «Контакты» с главной со своим текстом.
- * Чёрное и белое вместе прилипают низом к окну, футер наезжает сверху.
+ * и список услуг — аккордеон (ServiceList). Чёрная секция прилипает низом к окну, белый футер
+ * (как на «Контактах») наезжает на неё сверху.
  */
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
@@ -15,12 +15,12 @@ import Cursor from '../components/Cursor.astro';
 import Player from '../components/Player.astro';
 import Footer from '../components/Footer.astro';
 import ServiceList from '../components/ServiceList.astro';
-import Contact from '../components/Contact.astro';
 import { groups } from '../data/services';
 import { CONTACTS_URL } from '../data/site';
 
+// Не пересказывает список ниже: почему мне можно доверить продажи (цифра — из «Результата» на главной)
 const text =
-  'Всё для продаж в одних руках. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один бренд. Вы один раз объясняете задачу, говорите с одним человеком и получаете готовый результат.';
+  'Дизайн, который не продаёт, это просто расход. Свой бренд я построил с нуля и за первый год продал на 150 000 €. Я знаю, за что люди платят, и сделаю так, чтобы платили вам.';
 const words = text.split(' ');
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
@@ -85,18 +85,9 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         </p>
         <ServiceList />
       </section>
-
-      <div class="us__end">
-        <Contact
-          last
-          kicker="Не знаете, с чего начать?"
-          title="Расскажите задачу. Остальное на мне"
-          lead="Опишите своими словами, без технического задания. Скажу, что вам нужно сейчас, а на что тратить деньги рано."
-        />
-      </div>
     </div>
 
-    <Footer />
+    <Footer light />
   </main>
 </Base>
 
@@ -323,7 +314,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   .us__services {
-    padding: 0 calc(var(--inset) + var(--pad)) var(--space-section);
+    /* от контейнеров до линии столько же, сколько от линии до текста: поле первого экрана уже есть */
+    padding: calc(var(--space-section) - var(--inset) - var(--pad)) calc(var(--inset) + var(--pad)) var(--space-section);
   }
 
   .us__services::before {
@@ -348,12 +340,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   /* бледный до прокрутки — только когда скрипт готов вести проявление */
   .us__services[data-ready] .us__w {
     opacity: 0.28;
-  }
-
-  .us__end {
-    border-radius: var(--radius) var(--radius) 0 0;
-    background: var(--paper);
-    overflow: hidden;
   }
 
   @media (min-width: 900px) and (max-width: 1279px) {
@@ -432,6 +418,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       font-size: 14px;
       letter-spacing: 0;
       transform: none;
+    }
+
+    .us__services {
+      /* под контейнерами уже есть место плеера (padding первого экрана) */
+      padding-top: calc(var(--space-section) - var(--inset) - 78px);
     }
 
     .us__big {

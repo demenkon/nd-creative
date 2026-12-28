@@ -2,18 +2,22 @@
 /**
  * Список услуг на странице «Услуги» — чёрный аккордеон в стиле «Подхода» с главной.
  * Справа четыре категории: название, короткий текст, номер. Нажатие плавно раскрывает услуги этой
- * категории, линия над ней заполняется белым. Слева — подпись, заголовок, текст и кнопка той
+ * категории, линия над ней заполняется белым, короткий текст уходит. Каждая услуга — свой контейнер:
+ * заголовок сверху, пояснение снизу; при наведении он становится белым. Весь контейнер — ссылка на форму
+ * «Контактов», где эта услуга уже выбрана (?s=<slug>). Слева — подпись, заголовок, текст и кнопка той
  * категории, что открыта; кнопка стоит на нижнем крае блока и не сдвигается.
  *
  * Разметка одна: левый блок (.sl__info) лежит внутри раскрывающейся части своего пункта, а на
  * компьютере абсолютно поставлен в левую колонку (поэтому .sl__item и .sl__panel без position и transform).
- * Компьютер: открыт всегда один пункт, высота блока постоянная — по самому длинному (--sl-h, меряет скрипт).
+ * Компьютер: открыт всегда один пункт. Раскрытые части одной высоты (--panel-h, меряет скрипт), поэтому
+ * список не меняет высоту, а кнопка слева всегда стоит на его нижней линии.
  * Телефон: пункты открываются и закрываются независимо, чтобы список не прыгал под пальцем;
  * заголовок, текст и кнопка — внутри открытого пункта.
  *
  * Ссылки #sayty, #brend, … (контейнеры первого экрана) открывают свой пункт и плавно ведут к нему.
  */
 import { groups } from '../data/services';
+import { CONTACTS_URL } from '../data/site';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
@@ -53,11 +57,13 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
                 </a>
               </div>
 
-              <ul class="sl__services" role="list">
+              <ul class={`sl__services sl__services--${g.items.length}`} role="list">
                 {g.items.map((s) => (
                   <li>
-                    <h4>{s.title}</h4>
-                    <p>{s.text}</p>
+                    <a class="sl__card" href={`${CONTACTS_URL}?s=${s.slug}`}>
+                      <h4>{s.title}</h4>
+                      <p>{s.text}</p>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -93,17 +99,21 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       });
     });
 
-    // Высота блока на компьютере: строки + самая высокая раскрытая часть (или самый длинный текст слева)
+    // Высота раскрытой части на компьютере: по самому длинному набору услуг, но не меньше,
+    // чем нужно левой колонке с текстом и кнопкой
     const measure = () => {
+      root.style.removeProperty('--panel-h');
       if (!wide.matches) return;
-      const rows = btns.reduce((h, b) => h + b.offsetHeight, 0) + items.length + 2;
+      const rows = btns.reduce((h, b) => h + b.offsetHeight, 0) + items.length + 1;
       const panel = Math.max(...panels.map((p) => p.querySelector<HTMLElement>('.sl__services')!.offsetHeight));
       const info = Math.max(
         ...panels.map(
           (p) => p.querySelector<HTMLElement>('.sl__text')!.offsetHeight + p.querySelector<HTMLElement>('.sl__cta')!.offsetHeight + 48,
         ),
       );
-      root.style.setProperty('--sl-h', `${Math.max(rows + panel, info)}px`);
+      const h = Math.max(panel, info - rows);
+      root.style.setProperty('--panel-h', `${h}px`);
+      root.style.setProperty('--sl-h', `${rows + h}px`);
     };
     measure();
     document.fonts?.ready.then(measure);
@@ -174,8 +184,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   /* Строка: название, короткий текст, номер у правого края */
-  .sl__btn,
-  .sl__services li {
+  .sl__btn {
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) 2.4em;
     column-gap: clamp(20px, 2.4vw, 44px);
@@ -185,7 +194,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     position: relative;
     align-items: baseline;
     width: 100%;
-    padding: clamp(18px, 2.4vh, 28px) 0;
+    padding: clamp(16px, 2.2vh, 26px) 0;
     text-align: left;
     cursor: pointer;
   }
@@ -234,7 +243,14 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     /* мелкий текст светлее названия: иначе его трудно прочитать */
     color: rgb(255 255 255 / 0.52);
     text-wrap: pretty;
-    transition: color 300ms ease;
+    transition:
+      color 300ms ease,
+      opacity 300ms ease;
+  }
+
+  /* в открытой строке его место занимают сами услуги */
+  .sl__item[data-open] .sl__brief {
+    opacity: 0;
   }
 
   .sl__n {
@@ -244,7 +260,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     transition: color 300ms ease;
   }
 
-  .sl__item[data-open] :is(.sl__name, .sl__brief, .sl__n) {
+  .sl__item[data-open] :is(.sl__name, .sl__n) {
     color: var(--white);
   }
 
@@ -275,6 +291,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   .sl__services {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 8px;
+    min-height: var(--panel-h, 0px);
     margin: 0;
     padding: 0 0 clamp(18px, 2.6vh, 32px);
     list-style: none;
@@ -293,24 +314,67 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       transform 600ms var(--ease-out) 150ms;
   }
 
+  /* три в ряд; пять — три и два; две — пополам */
   .sl__services li {
-    padding: 8px 0;
+    grid-column: span 2;
   }
 
-  .sl__services h4 {
+  .sl__services--2 li,
+  .sl__services--5 li:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .sl__card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    height: 100%;
+    padding: clamp(16px, 1.4vw, 24px);
+    border-radius: clamp(12px, 1.2vw, 18px);
+    background: var(--surface);
+    transition:
+      background-color 300ms ease,
+      color 300ms ease,
+      transform 400ms var(--ease-out);
+  }
+
+  .sl__card h4 {
     margin: 0;
-    font-size: clamp(16px, 1.25vw, 20px);
+    font-size: clamp(18px, 1.45vw, 25px);
     font-weight: 500;
-    line-height: 1.3;
-    letter-spacing: -0.015em;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
 
-  .sl__services p {
+  .sl__card p {
     margin: 0;
-    font-size: var(--fs-body);
-    line-height: 1.45;
+    font-size: clamp(14px, 1.02vw, 17px);
+    line-height: 1.42;
     color: var(--grey-1);
     text-wrap: pretty;
+    transition: color 300ms ease;
+  }
+
+  .sl__card:active {
+    transform: scale(0.98);
+    transition-duration: 160ms;
+  }
+
+  .sl__card:focus-visible {
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sl__card:hover {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .sl__card:hover p {
+      color: rgb(14 16 17 / 0.66);
+    }
   }
 
   /* ---------- Левый блок открытой категории ---------- */
@@ -365,9 +429,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   @media (min-width: 900px) and (max-width: 1199px) {
-    .sl__btn,
-    .sl__services li {
+    .sl__btn {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2em;
+    }
+
+    /* узкая колонка: по два в ряд, нечётный последний — во всю ширину */
+    .sl__services li:nth-child(n) {
+      grid-column: span 3;
+    }
+
+    .sl__services li:last-child:nth-child(odd) {
+      grid-column: span 6;
     }
   }
 
@@ -426,17 +498,31 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     .sl__services {
       order: 1;
-      padding: 24px 0 8px;
+      grid-auto-rows: auto;
+      padding: 28px 0 8px;
     }
 
-    .sl__services li {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 4px;
-      padding: 10px 0;
+    .sl__services li:nth-child(n) {
+      grid-column: 1 / -1;
     }
 
-    .sl__services h4 {
-      font-size: 17px;
+    .sl__card {
+      gap: 8px;
+      padding: 18px;
+      border-radius: 14px;
+    }
+
+    .sl__card h4 {
+      font-size: 19px;
+    }
+
+    .sl__card p {
+      font-size: 15px;
+    }
+
+    /* на телефоне короткий текст не прячем (на его месте осталась бы дыра), он просто серый */
+    .sl__item[data-open] .sl__brief {
+      opacity: 1;
     }
 
     .sl__cta {

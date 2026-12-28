@@ -3,7 +3,7 @@
  * Список услуг на странице «Услуги» — чёрный аккордеон в стиле «Подхода» с главной.
  * Справа четыре категории: название, короткий текст, номер. Нажатие плавно раскрывает услуги этой
  * категории, линия над ней заполняется белым, короткий текст уходит. Каждая услуга — свой контейнер:
- * заголовок сверху, пояснение снизу; при наведении он становится белым. Весь контейнер — ссылка на форму
+ * заголовок сверху, пояснение снизу; при наведении проявляется приглушённый паттерн ND (как в «Соцсетях»). Весь контейнер — ссылка на форму
  * «Контактов», где эта услуга уже выбрана (?s=<slug>). Слева — подпись, заголовок, текст и кнопка той
  * категории, что открыта; кнопка стоит на нижнем крае блока и не сдвигается.
  *
@@ -18,11 +18,12 @@
  */
 import { groups } from '../data/services';
 import { CONTACTS_URL } from '../data/site';
+import patternTile from '../assets/brand/pattern-tile.svg?url';
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
 
-<div class="sl" data-sl>
+<div class="sl" data-sl style={`--pattern-url: url("${patternTile}")`}>
   <ol class="sl__list" role="list">
     {
       groups.map((g, i) => (
@@ -188,11 +189,9 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) 2.4em;
     column-gap: clamp(20px, 2.4vw, 44px);
-  }
-
-  .sl__btn {
     position: relative;
-    align-items: baseline;
+    /* название, текст и цифра — на одном уровне, по центру строки */
+    align-items: center;
     width: 100%;
     padding: clamp(16px, 2.2vh, 26px) 0;
     text-align: left;
@@ -222,6 +221,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     transition:
       transform 800ms var(--ease-out),
       opacity 0s;
+  }
+
+  /* с клавиатуры: подчёркнутое название вместо рамки вокруг всей строки */
+  .sl__btn:focus-visible {
+    outline: none;
+  }
+
+  .sl__btn:focus-visible .sl__name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
   }
 
   .sl__item:first-child {
@@ -325,6 +335,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   .sl__card {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -333,10 +345,29 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     padding: clamp(16px, 1.4vw, 24px);
     border-radius: clamp(12px, 1.2vw, 18px);
     background: var(--surface);
+    transition: transform 400ms var(--ease-out);
+  }
+
+  /* Паттерн ND: та же плитка и тот же приглушённый белый, что в карточках «Соцсетей» */
+  .sl__card::before {
+    --u: 0.42px;
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* под заголовком и пояснением тише, чтобы текст легко читался */
+    background: linear-gradient(rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.08) 38% 52%, rgb(255 255 255 / 0.025) 85%);
+    -webkit-mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    mask: var(--pattern-url) 50% 0 / calc(255.73 * var(--u)) calc(227.94 * var(--u)) repeat;
+    opacity: 0;
+    transform: scale(1.04);
     transition:
-      background-color 300ms ease,
-      color 300ms ease,
-      transform 400ms var(--ease-out);
+      opacity 350ms ease,
+      transform 800ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .sl__card > * {
+    position: relative;
   }
 
   .sl__card h4 {
@@ -367,13 +398,13 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .sl__card:hover {
-      background: var(--paper);
-      color: var(--ink);
+    .sl__card:hover::before {
+      opacity: 1;
+      transform: none;
     }
 
     .sl__card:hover p {
-      color: rgb(14 16 17 / 0.66);
+      color: rgb(255 255 255 / 0.86);
     }
   }
 

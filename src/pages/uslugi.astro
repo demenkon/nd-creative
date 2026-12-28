@@ -18,9 +18,10 @@ import ServiceList from '../components/ServiceList.astro';
 import { groups } from '../data/services';
 import { CONTACTS_URL } from '../data/site';
 
-// Не пересказывает список ниже: почему мне можно доверить продажи (цифра — из «Результата» на главной)
+// Открывает секцию и подводит к списку: где клиент теряется → найдите это место ниже.
+// Без истории про свой бренд и без пересказа услуг.
 const text =
-  'Дизайн, который не продаёт, это просто расход. Свой бренд я построил с нуля и за первый год продал на 150 000 €. Я знаю, за что люди платят, и сделаю так, чтобы платили вам.';
+  'Клиент уходит молча. Закрыл сайт, пролистал рекламу, взял с полки другой товар, а вы даже не узнали почему. Найдите ниже, где вы теряете деньги, и начнём с этого места.';
 const words = text.split(' ');
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
@@ -314,16 +315,8 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   .us__services {
-    /* от контейнеров до линии столько же, сколько от линии до текста: поле первого экрана уже есть */
+    /* от контейнеров до текста — обычный отступ между секциями: поле первого экрана уже есть */
     padding: calc(var(--space-section) - var(--inset) - var(--pad)) calc(var(--inset) + var(--pad)) var(--space-section);
-  }
-
-  .us__services::before {
-    content: '';
-    display: block;
-    height: 1px;
-    margin-bottom: var(--space-section);
-    background: var(--line);
   }
 
   /* Крупный текст во всю ширину; первая строка начинается на линии правой колонки списка */

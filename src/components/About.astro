@@ -1,14 +1,13 @@
 ---
 /**
  * Секция «Обо мне»: тёмная карточка на белом фоне (продолжение калькулятора).
- * Сверху на всю ширину знак ND + имя NKDEMENKO (Inter 600, пропорции шапки) — SVG,
- * масштабируется вместе с шириной без JS-подгонки. Ниже слева два факта, справа текст.
+ * Сверху на всю ширину широкий логотип: знак ND — линия — «Creative» (Lockup). Ниже слева два факта, справа текст.
  *
  * Текст при прокрутке проявляется по словам: серый → белый (как линии в «Подходе»).
  * Двигаем только opacity слов, один requestAnimationFrame на скролл, слушаем скролл
  * только пока секция на экране. Без JS и при prefers-reduced-motion текст сразу белый.
  */
-import Wordmark from './Wordmark.astro';
+import Lockup from './Lockup.astro';
 
 const facts = [
   { value: 'Лично', label: 'веду каждый проект от брифа до запуска' },
@@ -24,7 +23,7 @@ const words = text.split(' ');
   <div class="about__card">
   <h2 class="sr-only" id="about-title">Обо мне — Nikita Demenko</h2>
 
-  <div class="about__logo"><Wordmark /></div>
+  <div class="about__logo"><Lockup /></div>
 
   <div class="about__body">
     <ul class="about__facts">

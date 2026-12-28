@@ -26,7 +26,6 @@ const words = ['NKDEMENKO'];
 
     <div class="hero__top">
       <div class="hero__lead">
-        <p class="hero__kicker kicker" data-intro>Веб-дизайн и разработка</p>
         <h1 class="hero__title">
           <span class="hero__line"><span data-line>Дизайн, который</span></span>
           <span class="hero__line"><span data-line>работает на бизнес</span></span>
@@ -335,29 +334,26 @@ const words = ['NKDEMENKO'];
     /* размер заголовка — от него считаем выравнивание правой колонки */
     --t: var(--fs-h1);
     grid-template-columns: minmax(0, 1fr) var(--col-side);
-    /* правая колонка — от надзаголовка до низа заголовка: кнопка стоит на линии букв,
-       текст — над ней с фиксированным отступом (верх текста между надзаголовком и заголовком) */
-    grid-template-areas:
-      'kicker side'
-      'title side';
+    /* обе колонки прижаты к низу: кнопка стоит на линии букв заголовка,
+       текст — над ней с фиксированным отступом */
+    grid-template-areas: 'title side';
+    /* одна высота строки на главной и на «Услугах»: заголовок и кнопка стоят на одних местах,
+       даже когда текст справа длиннее на строку */
+    grid-template-rows: minmax(clamp(170px, 14.7vw, 229px), auto);
     align-content: end;
     column-gap: var(--col-gap);
     /* место под плашку шапки */
     padding-top: calc(clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
   }
 
-  /* Подпись и заголовок — прямые ячейки сетки, чтобы правая колонка равнялась по заголовку */
+  /* Заголовок — прямая ячейка сетки, чтобы правая колонка равнялась по нему */
   .hero__lead {
     display: contents;
   }
 
-  .hero__kicker {
-    grid-area: kicker;
-  }
-
   .hero__title {
     grid-area: title;
-    align-self: start;
+    align-self: end;
     margin: 0;
     font-size: var(--t);
     /* тот же почерк, что у заголовков секций: обычный регистр, Medium 500, без точки */
@@ -481,12 +477,11 @@ const words = ['NKDEMENKO'];
   /* ---------- Планшет и телефон ---------- */
   @media (max-width: 899px) {
     .hero__top {
+      grid-template-rows: none;
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
-        'kicker'
         'title'
         'side';
-      /* расстояние надзаголовок → заголовок задаёт только .kicker — как во всех секциях */
       row-gap: 0;
       /* под шапкой: её отступ сверху + высота + воздух */
       padding-top: calc(var(--inset) + 8px + 60px + 28px);

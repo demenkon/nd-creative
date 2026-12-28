@@ -1,0 +1,76 @@
+---
+/**
+ * Широкий логотип: знак ND слева, слово «Creative» справа, между ними толстая линия.
+ * Знак и слово одной высоты (--h), линия занимает всё, что осталось, толщиной со штрих буквы.
+ * Буквы — готовые контуры (logo-paths.json → creative: Inter 600, opsz 32, кегль 100, базовая линия y=0),
+ * а не <text>: на iPhone надпись не меняет ширину. Линия вытягивается от знака к слову при прокрутке
+ * (animation-timeline, без JS); где его нет, она просто стоит целиком.
+ */
+import paths from '../assets/brand/logo-paths.json';
+
+// Края букв «Creative»: слева, верх «C», ширина и высота с выносом
+const box = { x: 3.52, y: -73.93, w: 362.74, h: 75.1 };
+---
+
+<div class="lk" aria-hidden="true">
+  <svg class="lk__icon" viewBox="0 0 158.517 160.66" fill="currentColor">
+    <path fill-rule="evenodd" d={paths.iconRing}></path>
+    <path d={paths.iconNd}></path>
+  </svg>
+  <span class="lk__line"></span>
+  <svg class="lk__word" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} fill="currentColor">
+    <path d={paths.creative}></path>
+  </svg>
+</div>
+
+<style>
+  .lk {
+    --h: 6.4vw;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--h) * 0.22);
+  }
+
+  .lk svg {
+    flex: none;
+    display: block;
+    width: auto;
+    height: var(--h);
+  }
+
+  .lk__line {
+    flex: 1;
+    height: calc(var(--h) * 0.195);
+    background: currentColor;
+    transform-origin: 0 50%;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .lk__line {
+        /* по отдельности: сборщик склеил бы короткую запись со шкалой, и браузер бы её отбросил */
+        animation-name: lk-draw;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 60% cover 42%;
+      }
+    }
+  }
+
+  @keyframes lk-draw {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .lk {
+      --h: 9.4vw;
+    }
+  }
+</style>

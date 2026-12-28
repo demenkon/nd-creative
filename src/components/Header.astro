@@ -5,8 +5,8 @@
  * Логотип в шапке: знак ND + слово «Creative» (Inter SemiBold) — всегда, и после скролла тоже.
  * На телефоне — только знак. Подпись «Меню» и язык видны всегда.
  *
- * В самом верху страницы шапка полная. После скролла — компактная: ниже, только логотип,
- * язык и «Меню» (навигация продублирована в мега-меню, музыка живёт в правом нижнем углу).
+ * В самом верху страницы шапка полная. После скролла — чуть ниже по высоте, навигация по центру остаётся.
+ * Часы (София) — только там, где навигация не помещается (окно до 1100px); для всех они есть в футере.
  * Шапка уезжает вверх, когда листают вниз, и возвращается, когда чуть листнули вверх
  * или (мышью) подвели курсор к верхнему краю экрана. В самом верху страницы видна всегда.
  * Пока на шапке курсор или фокус клавиатуры, либо открыто меню — не прячется.
@@ -33,7 +33,7 @@ const here = Astro.url.pathname.replace(/\/?$/, '/');
     {nav.map((item) => <a href={item.href} aria-current={item.href === here ? 'page' : undefined}>{item.label}</a>)}
   </nav>
 
-  <!-- Компактная шапка: на месте навигации — моё время (София). Заполняется скриптом. -->
+  <!-- Узкое окно, компактная шапка: на месте навигации — моё время (София). Заполняется скриптом. -->
   <p class="hdr__time caps" data-clock aria-hidden="true">
     <span>София</span><time data-clock-time>--:--:--</time><span data-clock-zone>GMT+2</span>
   </p>
@@ -168,15 +168,7 @@ const here = Astro.url.pathname.replace(/\/?$/, '/');
     height: 56px;
   }
 
-  .hdr[data-compact] .hdr__nav {
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity 200ms ease,
-      visibility 200ms;
-  }
-
-  /* Часы стоят в той же ячейке, что и навигация; видны только в компактной шапке */
+  /* Часы стоят в той же ячейке, что и навигация: видны в компактной шапке там, где навигации нет */
   .hdr__nav,
   .hdr__time {
     grid-column: 2;
@@ -255,9 +247,6 @@ const here = Astro.url.pathname.replace(/\/?$/, '/');
 
   .hdr__nav {
     justify-self: center;
-    transition:
-      opacity 300ms ease 100ms,
-      visibility 300ms;
     display: flex;
     gap: clamp(20px, 2.4vw, 40px);
     font-size: var(--fs-label);
@@ -369,6 +358,12 @@ const here = Astro.url.pathname.replace(/\/?$/, '/');
 
     .hdr__menu:hover .hdr__round i:last-child {
       transform: translateY(4px);
+    }
+  }
+
+  @media (min-width: 1101px) {
+    .hdr__time {
+      display: none;
     }
   }
 

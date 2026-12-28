@@ -5,8 +5,8 @@
  * Он прилипает, белая секция со скруглённым верхом наезжает на него, как на главной.
  * У нижнего края — четыре невысоких контейнера категорий: нажатие ведёт к карточке. Жидкий металл
  * в них — один холст на все четыре (как на главной по нагрузке), вырезанный по форме контейнеров.
- * На белом: заголовок и серый текст справа, четыре огромные цифры, внутри которых течёт тот же живой
- * металл (курсор режет его, как на главной), затем четыре чёрные карточки категорий, которые при прокрутке
+ * На белом: слева два счётчика, в цифрах течёт тот же живой металл (курсор режет его), и под ними заголовок
+ * секции; справа текст и серые плашки со всем, что я делаю (нажатие ведёт к карточке категории), затем четыре чёрные карточки категорий, которые при прокрутке
  * складываются стопкой (ServiceCard), и секция «Контакты» с главной со своим текстом. В конце белая
  * секция прилипает низом к окну, чёрный футер наезжает на неё.
  *
@@ -28,10 +28,9 @@ import { CONTACTS_URL } from '../data/site';
 const fmt = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ');
 const facts = [
   { value: 5, suffix: '+', label: 'лет в дизайне' },
-  { value: 50, suffix: '+', label: 'сайтов уже работают' },
-  { value: 100, suffix: '+', label: 'проектов для бизнеса' },
-  { value: 150000, suffix: ' €', label: 'оборот моего собственного бренда за первый год' },
+  { value: 100, suffix: '+', label: 'проектов' },
 ];
+const tags = groups.flatMap((g) => g.tags.map((tag) => ({ tag, id: g.id })));
 
 const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M4.5 3H11v6.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 ---
@@ -49,7 +48,6 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     <section class="us__hero" id="top" aria-labelledby="us-title" data-us-hero>
       <div class="us__screen">
         <div class="us__top">
-          <p class="us__kicker kicker">Чем помогу вашему бизнесу</p>
           <h1 class="us__title" id="us-title">
             <span>Услуги, которые</span>
             <span>приводят клиентов</span>
@@ -70,10 +68,11 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
         <nav class="us__index" aria-label="Категории услуг" data-us-index>
           <canvas class="us__canvas" aria-hidden="true" data-us-canvas></canvas>
           {
-            groups.map(({ id, tile }) => (
+            groups.map(({ id, tile }, i) => (
               <a href={`#${id}`}>
                 <span class="us__tile-name">{tile.name}</span>
                 <span class="us__tile-text">{tile.text}</span>
+                <span class="us__tile-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               </a>
             ))
           }
@@ -83,29 +82,36 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
 
     <!-- белая секция; прилипает низом к окну, футер наезжает сверху (--end-h даёт скрипт футера) -->
     <div class="us__body" id="uslugi" data-end>
-      <div class="us__head">
-        <h2 class="h2">Всё для продаж в одних руках</h2>
-        <p class="us__lead">
-          Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать. Всё делаю сам,
-          в одном стиле и до готового результата.
-        </p>
-      </div>
+      <div class="us__intro">
+        <div class="us__facts" data-us-facts>
+          <ul role="list">
+            {
+              facts.map((f) => (
+                <li>
+                  <span class:list={['us__num', { 'us__num--1': String(f.value).startsWith('1') }]}>
+                    <span data-count={f.value}>{fmt(f.value)}</span>
+                    {f.suffix}
+                  </span>
+                  <span class="us__label">{f.label}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <canvas class="us__liquid" aria-hidden="true" data-us-liquid></canvas>
+        </div>
 
-      <div class="us__facts" data-us-facts>
-        <ul role="list">
-          {
-            facts.map((f) => (
-              <li>
-                <span class:list={['us__num', { 'us__num--1': String(f.value).startsWith('1') }]}>
-                  <span data-count={f.value}>{fmt(f.value)}</span>
-                  {f.suffix}
-                </span>
-                <span class="us__label">{f.label}</span>
-              </li>
-            ))
-          }
+        <h2 class="us__h2 h2">Всё для продаж в одних руках</h2>
+
+        <p class="us__lead">
+          Не нужно искать отдельно дизайнера, разработчика и того, кто подготовит макеты в печать, а потом следить,
+          чтобы они поняли друг друга. Сайт, логотип, рекламу и этикетку делаю я сам, поэтому всё выглядит как один
+          бренд. Вы один раз объясняете задачу, говорите с одним человеком и получаете готовый результат: сайт открыт,
+          баннеры запущены, макеты уходят в типографию.
+        </p>
+
+        <ul class="us__tags" role="list" aria-label="Что я делаю">
+          {tags.map(({ tag, id }) => <li><a href={`#${id}`}>{tag}</a></li>)}
         </ul>
-        <canvas class="us__liquid" aria-hidden="true" data-us-liquid></canvas>
       </div>
 
       <div class="us__stack" data-us-stack>
@@ -133,7 +139,7 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   const facts = document.querySelector<HTMLElement>('[data-us-facts]');
   const liquid = document.querySelector<HTMLCanvasElement>('[data-us-liquid]');
   if (facts) startCountUp(facts);
-  if (facts && liquid && startHeroBackground(liquid, facts, null, { zoom: 1.9, gain: 2.8 })) facts.setAttribute('data-gl', '');
+  if (facts && liquid && startHeroBackground(liquid, facts, null, { zoom: 1.1, gain: 2.8 })) facts.setAttribute('data-gl', '');
 
   /* ---------- Живой фон в контейнерах: один холст, вырезанный по их форме ---------- */
   const index = document.querySelector<HTMLElement>('[data-us-index]');
@@ -245,28 +251,25 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     }
   }
 
-  /* Сетка как на первом экране главной: подпись и заголовок слева, текст и кнопка справа,
+  /* Сетка как на первом экране главной: заголовок слева, текст и кнопка справа,
      низ правой колонки — на линии заголовка */
   .us__top {
     --t: var(--fs-h1);
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--col-side);
-    grid-template-areas:
-      'kicker side'
-      'title side';
+    grid-template-areas: 'title side';
+    /* одна высота строки на главной и на «Услугах»: заголовок и кнопка стоят на одних местах,
+       даже когда текст справа длиннее на строку */
+    grid-template-rows: minmax(clamp(170px, 14.7vw, 229px), auto);
     align-content: end;
     column-gap: var(--col-gap);
     /* место под плашку шапки: столько же, сколько на главной вместе с полем её карточки */
     padding-top: calc(var(--inset) + clamp(8px, 1vw, 14px) + 68px + clamp(40px, 7vh, 96px));
   }
 
-  .us__kicker {
-    grid-area: kicker;
-  }
-
   .us__title {
     grid-area: title;
-    align-self: start;
+    align-self: end;
     margin: 0;
     font-size: var(--t);
     font-weight: 500;
@@ -376,6 +379,17 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     text-wrap: balance;
   }
 
+  .us__tile-num {
+    position: absolute;
+    right: clamp(20px, 2vw, 32px);
+    /* на 14px выше плеера: он стоит в этом же углу и не должен закрывать последнюю цифру */
+    bottom: calc(clamp(12px, 1.4vw, 20px) + 48px + 14px - var(--pad));
+    font-size: clamp(36px, 4.2vw, 80px);
+    font-weight: 500;
+    line-height: 0.76;
+    letter-spacing: -0.05em;
+  }
+
   .us__index a:focus-visible {
     outline: 2px solid var(--white);
     outline-offset: 3px;
@@ -398,33 +412,44 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     color: var(--ink);
   }
 
-  .us__head {
+  /* Слева счётчики и под ними заголовок, справа текст и плашки; низ плашек — на линии низа заголовка */
+  .us__intro {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--col-side);
-    align-items: start;
-    gap: var(--col-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'facts lead'
+      'title tags';
+    column-gap: var(--col-gap);
+    row-gap: clamp(40px, 5vw, 96px);
+    margin-bottom: var(--space-section);
     padding: 0 calc(var(--inset) + var(--pad));
   }
 
-  .us__head .h2 {
-    max-width: 11em;
+  .us__h2 {
+    grid-area: title;
+    align-self: end;
+    max-width: 9em;
   }
 
   .us__lead {
+    grid-area: lead;
     margin: 0;
-    font-size: var(--fs-lead);
-    line-height: 1.45;
-    color: var(--ink-muted);
+    font-size: clamp(20px, 1.75vw, 32px);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.025em;
     text-wrap: pretty;
   }
 
-  /* ---------- Цифры: внутри них течёт металл ----------
+  /* ---------- Счётчики: внутри цифр течёт металл ----------
      Холст лежит поверх в режиме lighten: на светлой бумаге его не видно, а в чёрных цифрах видны блики.
      Подписи выше холста. Цифры остаются обычным текстом: без WebGL они просто чёрные. */
   .us__facts {
+    grid-area: facts;
+    align-self: start;
     position: relative;
     isolation: isolate;
-    margin: var(--space-block) 0 var(--space-section);
     background: var(--paper);
   }
 
@@ -445,32 +470,26 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   }
 
   .us__facts ul {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(40px, 5vw, 96px) var(--col-gap);
+    display: flex;
+    gap: clamp(32px, 4.4vw, 88px);
     margin: 0;
-    padding: var(--space-block) calc(var(--inset) + var(--pad)) 0;
+    padding: 0.35em 0 0;
     list-style: none;
   }
 
   .us__facts li {
     display: flex;
     flex-direction: column;
-    gap: clamp(16px, 1.6vw, 28px);
-  }
-
-  /* сумма — главная: во всю ширину страницы */
-  .us__facts li:last-child {
-    grid-column: 1 / -1;
+    gap: clamp(14px, 1.5vw, 28px);
   }
 
   .us__num {
     width: max-content;
     /* у крупной цифры свой отступ слева: сдвигаем, чтобы край стоял на линии текста */
     margin-left: -0.032em;
-    font-size: 11.6vw;
+    font-size: 10.4vw;
     font-weight: 500;
-    line-height: 0.8;
+    line-height: 0.78;
     letter-spacing: -0.06em;
     white-space: nowrap;
     transition: opacity 350ms ease;
@@ -481,15 +500,13 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
     margin-left: -0.018em;
   }
 
-  .us__facts li:last-child .us__num {
-    font-size: 23vw;
-  }
-
   .us__label {
     position: relative;
     z-index: 2;
-    font-size: var(--fs-lead);
-    line-height: 1.35;
+    font-size: clamp(18px, 1.75vw, 32px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     color: var(--ink-muted);
     transition: opacity 350ms ease;
   }
@@ -497,6 +514,53 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   @media (hover: hover) and (pointer: fine) {
     .us__facts ul:has(.us__num:hover) li:not(:has(.us__num:hover)) > * {
       opacity: 0.16;
+    }
+  }
+
+  /* ---------- Плашки: всё, что я делаю ---------- */
+  .us__tags {
+    grid-area: tags;
+    align-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .us__tags a {
+    display: flex;
+    align-items: center;
+    height: clamp(44px, 3.5vw, 60px);
+    padding: 0 clamp(18px, 1.5vw, 26px);
+    border-radius: 999px;
+    background: rgb(14 16 17 / 0.07);
+    font-size: clamp(16px, 1.25vw, 22px);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 400ms var(--ease-out);
+  }
+
+  .us__tags a:active {
+    transform: scale(0.95);
+    transition-duration: 160ms;
+  }
+
+  .us__tags a:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .us__tags a:hover {
+      background: var(--ink);
+      color: var(--white);
     }
   }
 
@@ -514,20 +578,20 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
   @media (min-width: 900px) and (max-width: 1100px) {
     .us__title {
       font-size: 5vw;
-      align-self: end;
     }
   }
 
   @media (max-width: 899px) {
     .us__screen {
       gap: 28px;
-      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      /* контейнеры заканчиваются над плеером: он не закрывает цифру последнего */
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--inset) + 12px + 56px + 10px);
     }
 
     .us__top {
+      grid-template-rows: none;
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
-        'kicker'
         'title'
         'side';
       padding-top: calc(var(--inset) + 8px + 60px + 28px);
@@ -554,8 +618,9 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       height: auto;
     }
 
+    /* снизу место под цифру: подпись в две строки на неё не ложится */
     .us__index a {
-      padding: 14px;
+      padding: 14px 14px 42px;
     }
 
     /* контейнер низкий, текст занимает почти весь: затемняем слабее, чтобы металл был виден */
@@ -574,26 +639,55 @@ const arrow = `<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="
       line-height: 1.3;
     }
 
-    .us__head {
+    .us__tile-num {
+      right: 14px;
+      bottom: 14px;
+      font-size: 28px;
+    }
+
+    .us__intro {
       grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
+      grid-template-rows: auto;
+      grid-template-areas:
+        'facts'
+        'title'
+        'lead'
+        'tags';
+      row-gap: 0;
     }
 
     .us__facts ul {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 36px;
+      gap: 32px;
+      padding-top: 0;
     }
 
     .us__num {
-      font-size: 31vw;
+      font-size: 24vw;
     }
 
-    .us__facts li:last-child {
-      gap: 14px;
+    .us__label {
+      font-size: 17px;
     }
 
-    .us__facts li:last-child .us__num {
-      font-size: 20.4vw;
+    .us__h2 {
+      margin-top: 44px;
+    }
+
+    .us__lead {
+      margin-top: 20px;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    .us__tags {
+      justify-content: flex-start;
+      margin-top: 28px;
+    }
+
+    .us__tags a {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 15px;
     }
 
     .us__stack {
